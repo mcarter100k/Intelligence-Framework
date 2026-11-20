@@ -8697,3 +8697,18 @@ That is a permanent alarm on artifacts that no longer have a live writer. The he
     - `level_sets()` and `visit_history()` have no live caller yet. They are now in `ORPHAN_ALLOWLIST`, with reasons: the parity tests call the first, and the ARRIVAL build wires the second.
   - **The suite after the fix:** 1436 passed, 10 skipped, 3 deselected, 16 xfailed.
   - **What the owner sees is unchanged:** the heartbeat calls `artifact_freshness.check()` only, which never prints no-cadence lines.
+
+
+## 2026-11-19 — WEEK AHEAD: a read-only Sunday data file for the gold page (free zone; branch `feat/sunday-week-ahead`; not scheduled)
+
+**What:** `scripts/week_ahead.py --out PATH [--now ISO8601] [--calendar PATH]` writes one JSON file (schema 1): price, volatility, the 13-week direction (§4.3 of the first-pullback spec, untested on gold), last week, the §13.1 qualifying levels nearest first (up to 6 each side), the coming Mon–Fri high-impact US releases with the 2026 gold reactions (parsed at run time from the verbatim Appendix B of `docs/reports/gold_spec_remediation_2026-11-16.md` and cross-checked against its own summary lines: FOMC 6/7, CPI 6/11, NFP 8/10), the clock and ten evidence items, each with its source. It recommends nothing. It imports `gold_levels`, `gold_briefing`, `news_gate` and `display_time` read-only and changes no protected module. It writes only PATH, atomically; an input failure exits 2 with the reason on stdout and writes nothing.
+
+**Gate 1:** `tests/test_week_ahead.py`, 25 passed (synthetic bars and calendars, no network). Twelve mutants, each one line, each killed and the file restored byte-identical: coverage flag always true; 24-hour window labels; 13-week sign flipped; farthest levels first; visits 0 instead of unknown; stale price unflagged; weekend levels read at now; non-atomic write; unknown trend as flat 0.0; in-progress session hours counted in last week; an empty side not said; "ATR" in a plain-text field.
+
+**Gate 2:** `scripts/reality_run.py --code <worktree> script <worktree>/scripts/week_ahead.py -- --out <scratch>` on Thu 19 Nov 2026 11:13 PM PT: exit 0, stderr empty, `project files : UNCHANGED (verified by hash)`; the worktree's own hash was also unchanged. The script path was passed absolute (team finding T4); the live folder has no `week_ahead.py`, so only the worktree's could run. Real output: price $3,560.84 (13 minutes old); 14-day average daily range $100.15 = 2.763% of price, high third; 13-week change −$894.32 (down); no qualifying level below price; the stored calendar covers Sat 14 Nov 9:00 PM PT to Sat 21 Nov 8:59 PM PT, so `covers_week` is false and the events list is empty with the note.
+
+**Found, not fixed (protected module, for team review):** `gold_levels.levels_now` at a Sunday hour before the 5 PM New York open names the week before last as "the prior week": `trading_week` puts a Sunday hour in the ISO week just ended. Observed on synthetic bars at Sun 22 Nov 12:31 PM PT: PWEEK = week 46 (9 Nov); at the 2:00 PM PT open: week 47 (16 Nov). The BRIEFING never runs then (market gate), so nothing live is affected. `week_ahead.py` reads the levels for the coming open whenever the weekend close is in force.
+
+**Not built:** visit and hold counts per level (null, said as unknown: §14.2 builds them with ARRIVAL). The R50 tercile boundary at exactly 1.480% is "middle" in `gold_briefing` and "high" in `gold_ltf_structure_study`; this script follows `gold_briefing`.
+
+**Suite (2026-11-19, branch):** 1461 passed, 10 skipped, 3 deselected, 16 xfailed.
