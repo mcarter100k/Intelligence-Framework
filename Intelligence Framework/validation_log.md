@@ -8725,3 +8725,10 @@ That is a permanent alarm on artifacts that no longer have a live writer. The he
 **Gate 2:** `scripts/reality_run.py --code <worktree> script <worktree>/scripts/week_ahead.py -- --out <scratch>` on Sat 21 Nov 2026 10:14 PM PT: exit 0, stderr empty, `project files : UNCHANGED (verified by hash)`. Real output: Week of Mon 23 Nov 2026; holidays Thu 26 Nov Thanksgiving (NYSE and SIFMA closed all day) and Fri 27 Nov (NYSE closing early at 10:00 AM PT, SIFMA at 11:00 AM PT), both with gold hours not verified; the stored calendar covers Sat 14 Nov 9:00 PM PT to Sat 21 Nov 8:59 PM PT, so `covers_week` is false until Sunday's 12:00 PM PT fetch.
 
 **Suite (2026-11-21, branch):** 1468 passed, 10 skipped, 3 deselected, 16 xfailed.
+
+## 2026-11-21 — CORRECTION: gold reopens Sunday 3:00 PM PT, not 2:00 PM PT (branch `feat/sunday-week-ahead`)
+- **What was wrong:** `scripts/week_ahead.py` (`week_open`) and `markups/README.md` (the weekly loop) put gold's Sunday open at 5:00 PM New York (2:00 PM PT), the FX open. The same claim was made to the owner in chat on 2026-11-19 and 2026-11-21.
+- **Evidence:** OANDA XAU_USD hourly mid candles, read-only pull 2026-11-21: the last bar of the week starts Fri 13 Nov 1:00 PM PT (so the Friday close is 2:00 PM PT, unchanged); the next bar starts **Sun 15 Nov 3:00 PM PT** (6:00 PM New York). Found by the holiday/markup agent; re-pulled and confirmed by the session before the change.
+- **Fixed:** `week_open` → 6:00 PM New York; docstrings; the W-loop row now reads "before gold's 3:00 PM PT open (FX opens 2:00 PM PT)". The daily-break clock row (5:00–6:00 PM New York) and OANDA's daily-candle labels (sessions "open" 2:00 PM PT) are unchanged and correct as labels.
+- **Test:** `test_gold_reopens_3pm_pt_sunday` pins Sun 22 Nov 3:00 PM PT; the levels-moment pin moved 2:00 → 3:00 PM PT (old → new). Mutant (reverting to 5:00 PM New York) fails 2 tests; restored and checked by grep.
+- **Suite:** 1469 passed, 10 skipped, 3 deselected, 16 xfailed.

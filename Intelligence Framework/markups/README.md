@@ -13,7 +13,7 @@ the weekly scoring is how we find out whether that judgement is any good.
 
 | When | You | Why |
 |---|---|---|
-| **Sunday, before the 2:00 PM PT open** | Screenshot last week's chart. Delete 4-hour and hourly marks, broken zones and stale fibs. Do the top-down read yourself (§2), then send it for review. | The screenshot keeps last week gradeable. Redoing the lower timeframes stops old noise from anchoring you. Reading first, before any review, is how the skill gets built. |
+| **Sunday, before gold's 3:00 PM PT open** (FX opens 2:00 PM PT) | Screenshot last week's chart. Delete 4-hour and hourly marks, broken zones and stale fibs. Do the top-down read yourself (§2), then send it for review. | The screenshot keeps last week gradeable. Redoing the lower timeframes stops old noise from anchoring you. Reading first, before any review, is how the skill gets built. |
 | **Each day** | Update 4-hour and hourly only. Leave weekly and daily zones alone unless one breaks. | Higher-timeframe levels move slowly. Redrawing them mid-week is usually reacting to noise. |
 | **Friday after the 2:00 PM PT close** | Screenshot. Score every zone (§5). Write one lesson and at most one rule change. | Fixed scoring turns the week into evidence instead of a story. One change at a time shows which change helped. |
 

@@ -2,7 +2,8 @@
 week_ahead.py — the Sunday week-ahead data file for the gold page.
 
 Every Sunday the owner plans the coming gold week. The calendar job runs at
-Sunday 12:00 PM PT and gold opens at 2:00 PM PT; this runs between them and
+Sunday 12:00 PM PT and gold opens at 3:00 PM PT (OANDA's first Sunday bar,
+6:00 PM New York); this runs between them and
 writes ONE JSON file that a web page renders. It recommends nothing. Every
 figure carries its source (the US market holiday table cites the NYSE and
 SIFMA calendars per row; gold's own holiday hours are said as not verified), and anything unknown is said as unknown, never a
@@ -189,13 +190,15 @@ def coming_monday(now):
 
 
 def week_open(monday):
-    """Gold reopens 5:00 PM New York on the Sunday before `monday`."""
-    return datetime.combine(monday - timedelta(days=1), time(17), NY).astimezone(UTC)
+    """Gold reopens 6:00 PM New York (3:00 PM PT) on the Sunday before `monday`:
+    OANDA's first Sunday hourly bar starts then (Sun 15 Nov 2026: 3:00 PM PT),
+    an hour after FX's 5:00 PM New York open."""
+    return datetime.combine(monday - timedelta(days=1), time(18), NY).astimezone(UTC)
 
 
 def levels_moment(now, monday):
     """The hour the levels are read for. Inside the weekend close (Friday 5 PM
-    to Sunday 5 PM New York) no bar can form before the open, so the levels in
+    to Sunday 6 PM New York) no bar can form before the open, so the levels in
     force at the coming week's open are read: at a Sunday hour,
     gold_levels.trading_week still names the week just ended, which would
     make "the prior week" the one before it. Otherwise: now."""

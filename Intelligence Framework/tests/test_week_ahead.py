@@ -163,7 +163,7 @@ def test_pinned_sunday_values(sunday):
     assert d["week"] == {"label": "Week of Mon 23 Nov 2026", "start_date": "2026-11-23",
                          "end_date": "2026-11-27"}
     assert d["price"]["as_of_pt"] == "Fri 20 Nov 2026 2:00 PM PT"
-    assert d["levels_meta"]["as_of_pt"] == "Sun 22 Nov 2026 2:00 PM PT"
+    assert d["levels_meta"]["as_of_pt"] == "Sun 22 Nov 2026 3:00 PM PT"
     assert d["last_week"]["week_of"] == "Mon 16 Nov 2026"
     assert d["last_week"]["complete"] is True and d["last_week"]["sessions"] == 5
     assert d["trend_13w"]["last_session_pt"] == "Fri 20 Nov 2:00 PM PT"
@@ -644,3 +644,11 @@ def test_every_holiday_row_cites_a_web_source():
         assert sources and all(u.startswith("https://") for u in sources), name
         assert W.NYSE_URL in sources and W.SIFMA_URL in sources, name
         assert W.HOLIDAYS_COVER[0] <= day <= W.HOLIDAYS_COVER[1], name
+
+
+def test_gold_reopens_3pm_pt_sunday():
+    # OANDA's first Sunday hourly gold bar starts 3:00 PM PT (Sun 15 Nov 2026,
+    # read-only pull 2026-11-21); FX opens an hour earlier. Correction
+    # 2026-11-21: this was 5:00 PM New York (2:00 PM PT) before.
+    opens = W.week_open(datetime(2026, 11, 23).date())
+    assert opens.astimezone(ZoneInfo("America/Los_Angeles")).strftime("%a %d %b %I:%M %p") == "Sun 22 Nov 03:00 PM"
