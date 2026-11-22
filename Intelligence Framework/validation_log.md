@@ -8732,3 +8732,13 @@ That is a permanent alarm on artifacts that no longer have a live writer. The he
 - **Fixed:** `week_open` → 6:00 PM New York; docstrings; the W-loop row now reads "before gold's 3:00 PM PT open (FX opens 2:00 PM PT)". The daily-break clock row (5:00–6:00 PM New York) and OANDA's daily-candle labels (sessions "open" 2:00 PM PT) are unchanged and correct as labels.
 - **Test:** `test_gold_reopens_3pm_pt_sunday` pins Sun 22 Nov 3:00 PM PT; the levels-moment pin moved 2:00 → 3:00 PM PT (old → new). Mutant (reverting to 5:00 PM New York) fails 2 tests; restored and checked by grep.
 - **Suite:** 1469 passed, 10 skipped, 3 deselected, 16 xfailed.
+
+## 2026-11-21 — BRIEFING plist loaded on the owner's word
+- **Owner instruction, 2026-11-21 10:35 PM PT:** the owner pasted the two load commands into the session; they were run as given (copy `scripts/launchd/com.quis.intelligence.briefing.plist` to `~/Library/LaunchAgents/`, then `launchctl load -w` on that copy only; `install.sh` not run).
+- **Observed after loading:** `launchctl list` shows `com.quis.intelligence.briefing` beside heartbeat and calendar; `launchctl print` shows the 3:45 schedule, `runs = 0`; `print-disabled` shows briefing, calendar and heartbeat enabled and outcomes, brief-ny, brief-asia and brief-london still disabled (the M1 stop holds); the installed plist is byte-identical to the repo copy (`diff`).
+- **Not yet observed:** any run. A loaded job is not a working job.
+
+### Gate 3 — PENDING LIVE CONFIRMATION
+- Sun 22 Nov 2026 3:45 AM PT: the first silent weekend morning (market closed: no notification, the closed line in the log).
+- Mon 23 Nov 2026 3:45 AM PT: the first BRIEFING notification on a trading day, with its day log.
+- Note: Thu 26 Nov is US Thanksgiving; the market gate knows only weekends, Dec 25 and Jan 1, so a BRIEFING is expected that morning.
