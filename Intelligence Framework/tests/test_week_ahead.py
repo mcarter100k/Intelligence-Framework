@@ -543,3 +543,104 @@ def test_the_script_has_no_ledger_writer():
     src = open(SCRIPT).read()
     for token in ("ledger_io", "append_row", "atomic_write_rows", "migrate_header", '"a")', "'a')"):
         assert token not in src, token
+
+
+# ── US market holidays (added 2026-11-21) ────────────────────────────────────
+
+GOLD_UNVERIFIED = "not verified for OANDA gold — check before trading"
+NYSE = "https://www.nyse.com/markets/hours-calendars"
+SIFMA = "https://www.sifma.org/resources/guides-playbooks/holiday-schedule"
+HOLIDAY_KEYS = {"date", "day", "name", "markets", "gold_hours", "releases_note", "source"}
+
+
+def table_weeks():
+    """Every Monday the holiday table answers for."""
+    m = W.HOLIDAYS_COVER[0]
+    while m + timedelta(days=4) <= W.HOLIDAYS_COVER[1]:
+        yield m
+        m += timedelta(days=7)
+
+
+def test_thanksgiving_week_shows_thursday_and_the_friday_early_close(sunday):
+    rows = sunday["holidays"]
+    assert [(r["date"], r["day"]) for r in rows] == [("2026-11-26", "Thu"), ("2026-11-27", "Fri")]
+    thu, fri = rows
+    assert thu["name"] == "Thanksgiving (US)"
+    assert thu["markets"] == ("US stock markets (NYSE): closed all day. US bond market "
+                              "(SIFMA recommendation): closed all day.")
+    # NYSE 1:00 PM New York and SIFMA 2:00 PM New York, in PT
+    assert fri["markets"] == ("US stock markets (NYSE): closing early at 10:00 AM PT. US bond "
+                              "market (SIFMA recommendation): closing early at 11:00 AM PT.")
+    for r in rows:
+        assert set(r) == HOLIDAY_KEYS
+        assert r["gold_hours"] == GOLD_UNVERIFIED          # never guessed hours
+        assert NYSE in r["source"] and SIFMA in r["source"]
+        assert "live calendar shows the actual times" in r["releases_note"]
+    assert "moved" in thu["releases_note"] and "early-close" in fri["releases_note"]
+    assert "Gold's own holiday hours are not verified" in sunday["holidays_note"]
+
+
+def test_a_week_with_no_holiday_gives_an_empty_list_and_says_so(tmp_path):
+    late = make_bars(end=datetime(2026, 12, 4, 22, 0, tzinfo=UTC))      # through Fri 4 Dec
+    rc, d = run(tmp_path, late, now="2026-12-06T12:31:00-08:00")
+    assert rc == 0 and d["week"]["start_date"] == "2026-12-07"
+    assert d["holidays"] == []
+    assert d["holidays_note"] == "No US market holidays this week."
+
+
+def test_every_table_week_is_never_silent_and_rows_land_on_their_dates():
+    seen = {}
+    for monday in table_weeks():
+        rows, note = W.holidays_section(monday)
+        assert note, monday
+        if not rows:
+            assert note.startswith(("No US market holidays this week.",
+                                    "No US stock market holidays this week")), (monday, note)
+        for r in rows:
+            day = datetime.strptime(r["date"], "%Y-%m-%d").date()
+            assert monday <= day <= monday + timedelta(days=4)
+            assert r["day"] == f"{day:%a}"
+            seen[r["date"]] = r
+    assert set(seen) == {"2026-11-26", "2026-11-27", "2026-12-24", "2026-12-25", "2026-12-31",
+                         "2027-01-01", "2027-01-18"}
+    assert "closing early at 10:00 AM PT" in seen["2026-12-24"]["markets"]
+    assert "(NYSE): open at normal hours" in seen["2026-12-31"]["markets"]
+    assert "closing early at 11:00 AM PT" in seen["2026-12-31"]["markets"]
+    assert "(SIFMA recommendation): not verified" in seen["2027-01-18"]["markets"]
+
+
+def test_bond_market_after_sifmas_published_list_is_said_unverified():
+    rows, note = W.holidays_section(datetime(2027, 1, 11).date())
+    assert rows == [] and note.startswith("No US stock market holidays this week (NYSE).")
+    assert "not verified for this week" in note
+    _, dec = W.holidays_section(datetime(2026, 11, 30).date())
+    assert dec == "No US market holidays this week."
+
+
+def test_a_week_outside_the_table_is_unknown_never_holiday_free():
+    for monday in (datetime(2026, 11, 9).date(), datetime(2027, 2, 1).date()):
+        rows, note = W.holidays_section(monday)
+        assert rows == []
+        assert "not known" in note and "No US" not in note
+
+
+def test_holiday_fields_are_plain_and_12_hour_in_every_table_week():
+    swept = set()
+    for monday in table_weeks():
+        rows, note = W.holidays_section(monday)
+        for k, s in strings({"holidays": rows, "holidays_note": note}):
+            swept.add(k)
+            assert not BANNED.search(s), f"banned token in {k}: {s!r}"
+            assert not CLOCK_24.findall(s), f"24-hour time in {k}: {s!r}"
+            if k in TECH_KEYS or k in ENUM_KEYS or k == "date":
+                continue
+            assert not re.search(r"\bATR\b", s), f"'ATR' in plain text {k}: {s!r}"
+            assert not BANNED_RAW.search(s), f"internal name in {k}: {s!r}"
+    assert swept == HOLIDAY_KEYS | {"holidays_note"}
+
+
+def test_every_holiday_row_cites_a_web_source():
+    for day, name, stocks, bonds, sources in W.HOLIDAYS:
+        assert sources and all(u.startswith("https://") for u in sources), name
+        assert W.NYSE_URL in sources and W.SIFMA_URL in sources, name
+        assert W.HOLIDAYS_COVER[0] <= day <= W.HOLIDAYS_COVER[1], name

@@ -4,7 +4,8 @@ week_ahead.py — the Sunday week-ahead data file for the gold page.
 Every Sunday the owner plans the coming gold week. The calendar job runs at
 Sunday 12:00 PM PT and gold opens at 2:00 PM PT; this runs between them and
 writes ONE JSON file that a web page renders. It recommends nothing. Every
-figure carries its source, and anything unknown is said as unknown, never a
+figure carries its source (the US market holiday table cites the NYSE and
+SIFMA calendars per row; gold's own holiday hours are said as not verified), and anything unknown is said as unknown, never a
 zero (AGENTS.md rule 9).
 
     python3 scripts/week_ahead.py --out PATH [--now ISO8601] [--calendar PATH]
@@ -81,6 +82,33 @@ BREAK_TEXT = ("gold's daily break: no prices. The spread on the last bar before 
               "above $1.54; Sep 14 – Nov 13 2026)")
 BREAK_SOURCE = ("validation_log.md 2026-11-16 GOLD SPEC REMEDIATION "
                 "(studies/gold_spread_windows.py)")
+
+# US market holidays and early closes. Every row is from a cited calendar,
+# read on Sat 21 Nov 2026, never from memory. Columns: date, name, NYSE stocks,
+# SIFMA bonds, sources. A market value is "closed", a New York close time
+# (early close), None (normal hours) or "unpublished" (the calendar has no
+# entry yet: said as not verified, never as open). Gold's own holiday hours
+# are not verified: no 2026 OANDA notice was found, and CME's site refused
+# automated reading (21 Nov 2026), so every row says so.
+NYSE_URL = "https://www.nyse.com/markets/hours-calendars"
+SIFMA_URL = "https://www.sifma.org/resources/guides-playbooks/holiday-schedule"
+SIFMA_TG_URL = ("https://www.sifma.org/news/press-releases/sifma-fixed-income-market-close-"
+                "recommendations-in-the-u-s-the-u-k-and-japan-for-thanksgiving-day-2026")
+HOLIDAYS = (
+    (date(2026, 11, 26), "Thanksgiving (US)", "closed", "closed", (NYSE_URL, SIFMA_URL, SIFMA_TG_URL)),
+    (date(2026, 11, 27), "Day after Thanksgiving (US early close)", time(13), time(14),
+     (NYSE_URL, SIFMA_URL, SIFMA_TG_URL)),
+    (date(2026, 12, 24), "Christmas Eve (US early close)", time(13), time(14), (NYSE_URL, SIFMA_URL)),
+    (date(2026, 12, 25), "Christmas Day (US)", "closed", "closed", (NYSE_URL, SIFMA_URL)),
+    (date(2026, 12, 31), "New Year's Eve (US bond market early close)", None, time(14),
+     (NYSE_URL, SIFMA_URL)),
+    (date(2027, 1, 1), "New Year's Day (US)", "closed", "closed", (NYSE_URL, SIFMA_URL)),
+    (date(2027, 1, 18), "Martin Luther King Jr. Day (US)", "closed", "unpublished",
+     (NYSE_URL, SIFMA_URL)),
+)
+HOLIDAYS_COVER = (date(2026, 11, 16), date(2027, 1, 29))   # Mon to Fri the table answers for
+SIFMA_THROUGH = date(2027, 1, 1)    # SIFMA's last published US entry (its 2027 list is partial)
+GOLD_HOURS_UNVERIFIED = "not verified for OANDA gold — check before trading"
 
 EVIDENCE = (
     ("Gold's 4–8 AM PT hours carry a median 67% of the day's whole range, far "
@@ -412,6 +440,50 @@ def clock_section(monday):
     return out
 
 
+def _market_sentence(who, status, day):
+    if status == "closed":
+        return f"{who} closed all day."
+    if status is None:
+        return f"{who} open at normal hours."
+    if status == "unpublished":
+        return f"{who} not verified (no recommendation for this day is published yet)."
+    return f"{who} closing early at {to_display(datetime.combine(day, status, NY), 'time')}."
+
+
+def holidays_section(monday):
+    """(rows, note) for the Mon–Fri week starting `monday`. A week the table
+    does not answer for is said as unknown, never as a week with no holiday."""
+    friday = monday + timedelta(days=4)
+    rows = []
+    for day, name, stocks, bonds, sources in HOLIDAYS:
+        if not monday <= day <= friday:
+            continue
+        markets = " ".join((_market_sentence("US stock markets (NYSE):", stocks, day),
+                            _market_sentence("US bond market (SIFMA recommendation):", bonds, day)))
+        moved = ("US releases normally due on a closed day are moved, often earlier in the week"
+                 if "closed" in (stocks, bonds) else "US releases can still come out on an early-close day")
+        rows.append({"date": day.isoformat(), "day": f"{day:%a}", "name": name, "markets": markets,
+                     "gold_hours": GOLD_HOURS_UNVERIFIED,
+                     "releases_note": f"{moved}; the live calendar shows the actual times.",
+                     "source": "; ".join(sources) + " (read 21 Nov 2026)"})
+    lo, hi = HOLIDAYS_COVER
+    if monday < lo or friday > hi:
+        note = (f"The holiday table covers Mon {lo:%d %b %Y} to Fri {hi:%d %b %Y}, not this whole "
+                f"week: this week's US market holidays are not known. Check the NYSE and SIFMA "
+                f"calendars.")
+    elif rows:
+        note = ("US stock and bond market holidays and early closes this week, from the NYSE and "
+                "SIFMA calendars. Gold's own holiday hours are not verified.")
+    elif friday > SIFMA_THROUGH:
+        note = "No US stock market holidays this week (NYSE)."
+    else:
+        note = "No US market holidays this week."
+    if friday > SIFMA_THROUGH and not (monday < lo or friday > hi):
+        note += (f" The US bond market's recommendations after {SIFMA_THROUGH:%a %d %b %Y} are not "
+                 f"published yet, so the bond market is not verified for this week.")
+    return rows, note
+
+
 def evidence_section(reactions):
     out = [{"claim": c, "status": s, "source": src} for c, s, src in EVIDENCE]
     n = sum(v["n"] for v in reactions.values())
@@ -457,6 +529,8 @@ def build(now, bars, cal_rows, reactions):
         },
         "levels": (levels := levels_section(bars, lv, price, atr)),
         "calendar": calendar_section(cal_rows, monday, reactions),
+        "holidays": (hol := holidays_section(monday))[0],
+        "holidays_note": hol[1],
         "clock": clock_section(monday),
         "evidence": evidence_section(reactions),
     }

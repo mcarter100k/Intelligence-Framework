@@ -8712,3 +8712,16 @@ That is a permanent alarm on artifacts that no longer have a live writer. The he
 **Not built:** visit and hold counts per level (null, said as unknown: §14.2 builds them with ARRIVAL). The R50 tercile boundary at exactly 1.480% is "middle" in `gold_briefing` and "high" in `gold_ltf_structure_study`; this script follows `gold_briefing`.
 
 **Suite (2026-11-19, branch):** 1461 passed, 10 skipped, 3 deselected, 16 xfailed.
+
+
+## 2026-11-21 — WEEK AHEAD: US market holidays added (free zone; branch `feat/sunday-week-ahead`; not scheduled)
+
+**What:** `scripts/week_ahead.py` gains two top-level fields, `holidays` (one row per US market holiday or early close in the coming Mon–Fri: date, day, name, a plain sentence on the NYSE and SIFMA status with early-close times in 12-hour PT through `display_time`, `gold_hours`, `releases_note`, source URLs) and `holidays_note` (never empty). The table is one tuple, `HOLIDAYS`, covering Mon 16 Nov 2026 to Fri 29 Jan 2027: Thanksgiving, the day after (early close), Christmas Eve (early close), Christmas, New Year's Eve (bond early close only), New Year's Day, MLK Day 2027. A week outside the table is said as "not known", never as holiday-free (rule 9). A week after SIFMA's last published US entry (Fri 1 Jan 2027) says the bond market is not verified.
+
+**Sources, read 2026-11-21 (VERIFIED by fetch):** NYSE https://www.nyse.com/markets/hours-calendars (2026: Thanksgiving Thu 26 Nov closed; Fri 27 Nov and Thu 24 Dec close 1:00 PM ET; Christmas Fri 25 Dec closed; no NYSE early close on 31 Dec. 2027: New Year's Fri 1 Jan closed; MLK Mon 18 Jan closed). SIFMA https://www.sifma.org/resources/guides-playbooks/holiday-schedule and its Thanksgiving 2026 release of 12 Nov 2026 (full close Thu 26 Nov; 2:00 PM ET early close Fri 27 Nov, Thu 24 Dec, Thu 31 Dec; full close Fri 25 Dec and Fri 1 Jan 2027). **NOT VERIFIED:** SIFMA has published no MLK 2027 entry (the row says so); gold's own holiday hours. No 2026 OANDA notice was found, and cmegroup.com refused automated reading (a scraping block returned in place of the PDF), so every row says "not verified for OANDA gold — check before trading". No hours were guessed.
+
+**Gate 1:** `tests/test_week_ahead.py`, 32 passed (7 new). Eight mutants, each killed and the file restored byte-identical: the Friday early-close row dropped; Thanksgiving on Wed 25 Nov; an empty week with an empty note; the NYSE early close at 2:00 PM ET; an out-of-table week said as holiday-free; gold hours guessed; an early-close time printed 24-hour; the 2027 bond-market caveat dropped.
+
+**Gate 2:** `scripts/reality_run.py --code <worktree> script <worktree>/scripts/week_ahead.py -- --out <scratch>` on Sat 21 Nov 2026 10:14 PM PT: exit 0, stderr empty, `project files : UNCHANGED (verified by hash)`. Real output: Week of Mon 23 Nov 2026; holidays Thu 26 Nov Thanksgiving (NYSE and SIFMA closed all day) and Fri 27 Nov (NYSE closing early at 10:00 AM PT, SIFMA at 11:00 AM PT), both with gold hours not verified; the stored calendar covers Sat 14 Nov 9:00 PM PT to Sat 21 Nov 8:59 PM PT, so `covers_week` is false until Sunday's 12:00 PM PT fetch.
+
+**Suite (2026-11-21, branch):** 1468 passed, 10 skipped, 3 deselected, 16 xfailed.
