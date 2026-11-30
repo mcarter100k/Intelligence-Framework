@@ -24,7 +24,8 @@ def test_snap_abs_closes_only_small_gaps():
 
 
 def test_snap_abs_boundary_is_strict():
-    assert cpo.snap_abs([1.0, 2.10], [2.0, 2.2], 0.10)[1] == 2.10   # exactly the tolerance stays
+    # binary-exact values: 2.5 - 2.0 is exactly 0.5 (2.10 - 2.0 is not exactly 0.10)
+    assert cpo.snap_abs([1.0, 2.5], [2.0, 2.6], 0.5)[1] == 2.5      # exactly the tolerance stays
 
 
 def test_snap_rel_uses_previous_five_ranges():
