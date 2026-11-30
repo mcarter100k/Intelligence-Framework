@@ -8797,7 +8797,7 @@ The parts:
 - **Heartbeat** gains the briefing line, and BRIEFING CHECK UNAVAILABLE counts as needing attention.
 
 **Gate 1:**
-- 51 new tests, plus two heartbeat fixtures given a week of BRIEFINGs.
+- 55 new tests (full suite 1469 → 1524), plus two heartbeat fixtures given a week of BRIEFINGs.
 - 23 mutants, all killed. Each edit was confirmed applied by `git diff --numstat`, each file was restored and checked clean, bytecode was cleared, and the tests passed again.
 - **M12 (the window read in the Mac's zone) survived the first tests.** In New York the date never differs from PT's between 3:45 AM and 2:00 PM PT, so a New York-only test could not fail. It was killed after adding Tokyo and UTC process-zone cases.
 
