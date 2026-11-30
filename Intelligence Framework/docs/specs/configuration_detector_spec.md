@@ -757,6 +757,94 @@ gate sends nothing to the owner.
 **Gate 3, PENDING after the plist is loaded:** the first scheduled 3:45 AM PT
 BRIEFING on a trading day, and the first silent weekend morning.
 
+### 14.3 Catch-up after sleep or shutdown (owner rulings, 2026-11-30)
+
+**What happened.**
+- **Wed 25 to Fri 27 Nov 2026: three of the five trading-day BRIEFINGs
+  failed** with "OANDA unreachable":
+  - The Mac was asleep on battery.
+  - launchd started the job during a maintenance wake lasting seconds, and
+    the fetch failed.
+  - Nothing tried again that day.
+- **The Sunday heartbeat read "healthy"** because it never watched the
+  BRIEFING.
+- **Separately, the Mac's system zone changed to America/New_York** on Wed
+  25 Nov (10:47 AM New York time). "3:45 local" in §14.2's plist row
+  therefore no longer means 3:45 AM PT.
+
+**Rulings.**
+1. A missed BRIEFING is still sent, late, until gold's session closes at
+   2:00 PM PT. After that the day counts as missed, and the next morning's
+   BRIEFING covers it.
+2. No always-on machine: the Mac catches up when it wakes.
+
+**The rule. Times are PT whatever the Mac's zone.**
+- **Due window:** 3:45 AM to 2:00 PM PT, every day. The market gate keeps
+  weekends and holidays silent, as before.
+- **Done:** a block in the day logs (`logs/briefing_*.log`) whose header
+  time is inside today's window and whose exit is 0 (sent) or 3 (market
+  closed). There is no new state file.
+- **Triggers:**
+  - launchd calendar slots every 5 minutes (Minute 0, 5, …, 55, any hour),
+    plus RunAtLoad for a login after shutdown.
+  - A calendar slot missed during sleep runs once on wake (launchd.plist(5),
+    StartCalendarInterval).
+  - Minute-only slots do not depend on the Mac's zone, and 3:45 AM PT is a
+    slot in every whole-hour zone.
+  - StartInterval is not used: launchd drops its firings during sleep (the
+    same man page).
+- **Every run first asks `scripts/briefing_catchup.py decide`:**
+  - Outside the window, or already done: the run exits, writing and sending
+    nothing.
+  - **If the check itself fails, the BRIEFING runs anyway** and the error
+    goes in the day log. A broken check must never silence the BRIEFING.
+- **A due run:**
+  1. Keeps the Mac awake while it runs (`caffeinate -i -w`).
+  2. Waits up to 120 seconds for a connection to OANDA's API host.
+  3. Then runs `gold_briefing.py` as before, whether or not the wait
+     succeeded.
+- **Late:** a BRIEFING sent at or after 4:00 AM PT, when gold's 4–8 AM
+  window opens, says so first in the notification: "LATE (due 3:45 AM PT)".
+  The content is live when sent; missed mornings are not replayed.
+- **Missed mornings:** the notification and the day log name the weekdays
+  in the previous 7 days that have no done block, counting only days since
+  the first BRIEFING record. For example: "missed: Wed 25, Thu 26 Nov".
+- **Failures:**
+  - The first failed run of a day sends "BRIEFING FAILED: …" as before.
+  - Later failed runs that day are logged, not sent.
+  - A later success is sent as usual (LATE when it applies) and names the
+    earlier failure's time.
+- **Heartbeat:**
+  - A "briefing (last 7d)" line gives each trading day (Mon–Fri PT) as on
+    time, late, closed or missed.
+  - Any missed day is a SHORTFALL, so the heartbeat reads NEEDS ATTENTION.
+  - Today is not judged until 2:00 PM PT.
+  - If the BRIEFING plist is not installed, the line says so and expects
+    nothing. If launchd marks it disabled, the line says "stopped".
+- **The live guard** runs only on due runs, so the 5-minute slots never
+  repeat its alert.
+
+**Tests (Gate 1), each with a named mutant:**
+- the window edges (3:44 and 3:45 AM, 1:59 and 2:00 PM PT);
+- done on exit 0 and 3, not on 2;
+- the late edge (3:59 and 4:00 AM PT);
+- the missed list, with weekends and days before the first record excluded;
+- header zones (EST and PST);
+- the failure banner sent once;
+- a broken check still lets the BRIEFING run;
+- the heartbeat line: shortfall, today pending, not installed, stopped;
+- the plist: twelve minute slots including 45, RunAtLoad, TZ;
+- the network wait, with the connection stubbed;
+- should it reach the owner (AGENTS rule 12), through the real wrapper.
+
+**Gate 2:** `decide` and the heartbeat line on the real day logs, run
+read-only; the wrapper on a copy of the project with the sender stubbed.
+
+**Gate 3, PENDING after the plist is reloaded (a live change, made only on
+the owner's word):**
+- the first catch-up on a real wake after a missed 3:45 AM PT;
+- the first Sunday heartbeat carrying the briefing line.
+
 ## 15. Fire-rate calibration (A10)
 
 **This calibration is not a hypothesis test, and M41 does not apply.**
