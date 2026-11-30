@@ -145,6 +145,30 @@ try:
 except Exception as e:
     lines.append(f"skills: SKILL CHECK UNAVAILABLE ({e})")
 
+# 8. the live checkout itself (docs/specs/live_guard_tiers_spec.md, ruling
+# Y2): git unavailable on the live path is GUARD BLIND; elsewhere a test copy.
+try:
+    def _git(*a):
+        return subprocess.run(["git", "-C", os.getcwd(), *a], capture_output=True, text=True)
+    live = os.environ.get("INTEL_LIVE_PROJ_PATH") or "/Users/quis/Intelligence Framework"
+    r = _git("rev-parse", "--is-inside-work-tree")
+    if r.returncode != 0:
+        if os.path.realpath(os.getcwd()) == os.path.realpath(live):
+            why = (r.stderr.strip().splitlines() or ["no reason given"])[0][:100]
+            lines.append(f"live checkout: GUARD BLIND (git unavailable: {why})")
+        else:
+            lines.append("live checkout: not a git checkout (a test copy)")
+    else:
+        br = _git("symbolic-ref", "--short", "-q", "HEAD").stdout.strip()
+        sha = _git("log", "-1", "--format=%h").stdout.strip()
+        if br == "main":
+            lines.append(f"live checkout: on main at {sha}")
+        else:
+            where = f"on branch {br}" if br else f"detached at {sha}"
+            lines.append(f"live checkout: LIVE BRANCH, {where}")
+except Exception as e:
+    lines.append(f"live checkout: GUARD BLIND (check failed: {e})")
+
 print("\n".join(lines))
 PY
 )"
@@ -157,7 +181,7 @@ HB_STAMP="$(python3 -c 'from datetime import datetime, timezone; from display_ti
   echo "$REPORT"; echo; } >> "$LOG"
 
 # One-line summary for the notification: worst signal first.
-ATTN='UNHEALTHY|NO LOG|ERRORS PRESENT|MISSING|STALE|SHORTFALL|RUN COUNT UNAVAILABLE|BRIEFING CHECK UNAVAILABLE|SKILL DRIFT|SKILL CHECK UNAVAILABLE'
+ATTN='UNHEALTHY|NO LOG|ERRORS PRESENT|MISSING|STALE|SHORTFALL|RUN COUNT UNAVAILABLE|BRIEFING CHECK UNAVAILABLE|SKILL DRIFT|SKILL CHECK UNAVAILABLE|LIVE BRANCH|GUARD BLIND'
 if printf '%s\n' "$REPORT" | grep -qE "$ATTN"; then
     SUMMARY="NEEDS ATTENTION | $(printf '%s\n' "$REPORT" \
         | grep -E "$ATTN" | head -1)"

@@ -35,7 +35,7 @@ def _proj(tmp_path):
 
 def _run(tmp_path, tn_body=None, watchdog="2",
          call='notify "SHADOW" "hello world" "logs/brief_2026-09-09.log"',
-         muted=False):
+         muted=False, live=None):
     """Source the helper under a fake HOME + stub osascript; return
     (tn_argv_or_None, osa_argv_or_None)."""
     home = tmp_path / "home"
@@ -55,10 +55,13 @@ def _run(tmp_path, tn_body=None, watchdog="2",
     osa.write_text(f'#!/bin/bash\nprintf \'%s\\n\' "$@" > "{osa_log}"\n')
     osa.chmod(0o755)
 
+    proj = _proj(tmp_path)
+    # The temp project stands in for the live checkout unless a test says
+    # otherwise (live_guard_tiers_spec.md: anything else is marked TEST COPY).
     env = dict(os.environ, HOME=str(home),
                PATH=f"{stub_bin}:/usr/bin:/bin",
-               NOTIFY_WATCHDOG_SECS=watchdog)
-    proj = _proj(tmp_path)
+               NOTIFY_WATCHDOG_SECS=watchdog,
+               INTEL_LIVE_PROJ_PATH=str(proj) if live is None else live)
     if muted:
         (proj / "ALERTS_MUTED").write_text("")
     script = f'PROJ="{proj}"; . "{_HELPER}"; {call}'
@@ -175,3 +178,34 @@ def test_notify_is_the_only_sender():
                 if "osascript" in code or "terminal-notifier" in code:
                     offenders.append(os.path.relpath(path, _ROOT))
     assert offenders == []
+
+
+# ── Y3: a test copy is never mistakable for the live system (I35) ───────────
+
+def test_a_test_copy_is_marked_in_title_and_message(tmp_path):
+    tn, _, _ = _run(tmp_path, tn_body="exit 0", live="/somewhere/else")
+    args = dict(zip(tn[0::2], tn[1::2]))
+    assert args["-title"] == "Intelligence Framework · TEST COPY"
+    assert args["-message"] == ("TEST COPY, not the live system · hello world "
+                                "→ logs/brief_2026-09-09.log")
+    assert args["-subtitle"] == "SHADOW"            # unchanged: the exemption reads it
+
+
+def test_a_test_copy_is_marked_on_the_osascript_path_too(tmp_path):
+    _, osa, _ = _run(tmp_path, tn_body=None, live="/somewhere/else")
+    assert "TEST COPY, not the live system · hello world" in osa
+    assert 'with title "Intelligence Framework · TEST COPY"' in osa
+
+
+def test_the_live_checkout_is_not_marked(tmp_path):
+    tn, _, _ = _run(tmp_path, tn_body="exit 0")     # live path == PROJ
+    args = dict(zip(tn[0::2], tn[1::2]))
+    assert args["-title"] == "Intelligence Framework" and "TEST COPY" not in args["-message"]
+
+
+def test_the_default_live_path_is_the_project_folder(tmp_path):
+    script = (f'. "{_HELPER}"; PROJ="/Users/quis/Intelligence Framework"; '
+              '_nt_is_live && echo live; PROJ=/tmp/x; _nt_is_live || echo copy')
+    env = {k: v for k, v in os.environ.items() if k != "INTEL_LIVE_PROJ_PATH"}
+    r = subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True)
+    assert r.stdout.split() == ["live", "copy"]
