@@ -12,13 +12,27 @@
     <dict>
         <key>TZ</key><string>America/Los_Angeles</string>
     </dict>
+    <!-- Every 5 minutes, any hour (spec §14.3). The wrapper decides, in PT,
+         whether the BRIEFING is due (3:45 AM to 2:00 PM PT, once a day).
+         A calendar slot missed during sleep runs once on wake; minute-only
+         slots do not depend on this Mac's zone. -->
     <key>StartCalendarInterval</key>
-    <dict>
-        <key>Hour</key><integer>3</integer>
-        <key>Minute</key><integer>45</integer>
-    </dict>
+    <array>
+        <dict><key>Minute</key><integer>0</integer></dict>
+        <dict><key>Minute</key><integer>5</integer></dict>
+        <dict><key>Minute</key><integer>10</integer></dict>
+        <dict><key>Minute</key><integer>15</integer></dict>
+        <dict><key>Minute</key><integer>20</integer></dict>
+        <dict><key>Minute</key><integer>25</integer></dict>
+        <dict><key>Minute</key><integer>30</integer></dict>
+        <dict><key>Minute</key><integer>35</integer></dict>
+        <dict><key>Minute</key><integer>40</integer></dict>
+        <dict><key>Minute</key><integer>45</integer></dict>
+        <dict><key>Minute</key><integer>50</integer></dict>
+        <dict><key>Minute</key><integer>55</integer></dict>
+    </array>
     <key>StandardOutPath</key><string>/Users/quis/Intelligence Framework/logs/launchd_briefing.out</string>
     <key>StandardErrorPath</key><string>/Users/quis/Intelligence Framework/logs/launchd_briefing.err</string>
-    <key>RunAtLoad</key><false/>
+    <key>RunAtLoad</key><true/>
 </dict>
 </plist>

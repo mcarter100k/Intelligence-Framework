@@ -80,7 +80,7 @@ def _project(tmp_path, brief=STAND_ASIDE, outcome="print('graded 0')",
     return proj
 
 
-def _run(tmp_path, proj, wrapper, *args, disabled=""):
+def _run(tmp_path, proj, wrapper, *args, disabled="", env=None):
     home = tmp_path / "home"
     home.mkdir(exist_ok=True)
     # INTEL_LAUNCHD_DISABLED stands in for launchd's disabled list (run_count),
@@ -88,7 +88,7 @@ def _run(tmp_path, proj, wrapper, *args, disabled=""):
     # (2026-11-17: the real GBP jobs are disabled by owner ruling M1).
     env = {"HOME": str(home), "PATH": f"{tmp_path / 'bin'}:/usr/bin:/bin",
            "INTEL_NO_ENV_FILE": "1", "INTEL_PROJ": str(proj),
-           "INTEL_LAUNCHD_DISABLED": disabled}
+           "INTEL_LAUNCHD_DISABLED": disabled, **(env or {})}
     r = subprocess.run(["/bin/bash", str(proj / "scripts" / wrapper), *args],
                        env=env, capture_output=True, text=True, timeout=60)
     assert r.returncode == 0, r.stderr           # exit-0 discipline, always
@@ -618,6 +618,20 @@ def _write_week_of_runs(proj, skip=lambda kind, t: False):
     return dropped
 
 
+def _write_week_of_briefings(proj):
+    """One sent BRIEFING at 3:46 AM PT each of the last 8 days, so the
+    installed BRIEFING plist reads as on time (spec §14.3)."""
+    from datetime import datetime, timedelta, timezone
+    from zoneinfo import ZoneInfo
+    pt, now = ZoneInfo("America/Los_Angeles"), datetime.now(timezone.utc)
+    for back in range(8, -1, -1):
+        day = (now.astimezone(pt) - timedelta(days=back)).date()
+        t = datetime(day.year, day.month, day.day, 3, 46, tzinfo=pt).astimezone(timezone.utc)
+        if t <= now:
+            with open(proj / "logs" / f"briefing_{day.isoformat()}.log", "a") as f:
+                f.write(f"===== briefing {t:%Y-%m-%d %H:%M:%S} UTC =====\nGOLD BRIEFING\nexit 0\n\n")
+
+
 def _install_schedule(tmp_path):
     agents = tmp_path / "home" / "Library" / "LaunchAgents"
     agents.mkdir(parents=True, exist_ok=True)
@@ -630,6 +644,7 @@ def _heartbeat_project(tmp_path, storylines_age_h=1, health=None, skip=None):
     proj = _project(tmp_path, storylines_age_h=storylines_age_h)
     _install_schedule(tmp_path)
     _write_week_of_runs(proj, **({"skip": skip} if skip else {}))
+    _write_week_of_briefings(proj)
     if health is not None:
         (proj / "logs" / "health_state.json").write_text(json.dumps(health))
     return proj
@@ -1089,9 +1104,11 @@ _GBP_JOBS = ("com.quis.intelligence.brief-asia,com.quis.intelligence.brief-londo
 
 def _stopped_project(tmp_path):
     """Installed schedule, no runs for a week, ledgers last written long ago:
-    what the live project looks like after the GBP jobs were stopped."""
+    what the live project looks like after the GBP jobs were stopped. The
+    gold BRIEFING (installed since 2026-11-21) runs daily (spec §14.3)."""
     proj = _project(tmp_path)
     _install_schedule(tmp_path)
+    _write_week_of_briefings(proj)
     old = time.time() - 30 * 86400
     for rel in ("regime_classification_log.csv", "session_context_log.csv", "shadow_signal_log.csv"):
         p = proj / rel

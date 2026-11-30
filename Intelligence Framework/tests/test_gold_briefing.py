@@ -312,6 +312,15 @@ def test_main_renders_and_writes_the_summary(monkeypatch, capsys, bars, tmp_path
 
 # ── should it reach the owner (AGENTS rule 12), through the real wrapper ────
 
+DUE_NOW = "2026-11-30T03:46:00-08:00"    # a Monday, inside the due window (§14.3)
+
+
+def _brun(tmp_path, proj, now=DUE_NOW, **env):
+    """The real wrapper at a fixed PT time, with no network wait."""
+    from test_wrapper_behavior import _run
+    _run(tmp_path, proj, "scheduled_briefing.sh",
+         env={"INTEL_NOW": now, "INTEL_NET_WAIT": "0", **env})
+
 def _stub(proj, rc, out, summary=""):
     body = f"""
         import sys
@@ -331,7 +340,7 @@ def test_a_good_briefing_reaches_the_owner_muted_or_not(tmp_path, muted):
     if muted:
         (proj / "ALERTS_MUTED").write_text("")
     _stub(proj, 0, "GOLD BRIEFING — text", "Gold $3,550.22 at 3:45 AM PT · above none")
-    _run(tmp_path, proj, "scheduled_briefing.sh")
+    _brun(tmp_path, proj)
     notes = _notes(tmp_path)
     assert "Gold $3,550.22 at 3:45 AM PT" in notes and "BRIEFING" in notes
     log = _log(proj, "briefing")
@@ -345,7 +354,7 @@ def test_a_closed_market_sends_nothing(tmp_path):
     from test_wrapper_behavior import _project, _run, _log, _notes
     proj = _project(tmp_path)
     _stub(proj, 3, "gold market closed at Sat: no BRIEFING")
-    _run(tmp_path, proj, "scheduled_briefing.sh")
+    _brun(tmp_path, proj)
     assert _notes(tmp_path) == ""
     assert "gold market closed" in _log(proj, "briefing")
 
@@ -359,7 +368,7 @@ def test_a_failed_briefing_reaches_the_owner_as_a_failure(tmp_path, rc, out, why
     proj = _project(tmp_path)
     (proj / "ALERTS_MUTED").write_text("")
     _stub(proj, rc, out)
-    _run(tmp_path, proj, "scheduled_briefing.sh")
+    _brun(tmp_path, proj)
     assert why in _notes(tmp_path)
 
 
@@ -382,3 +391,108 @@ def test_mute_exemption_exactly_five(tmp_path, sub, sent):
     assert ("msg" in _notes(tmp_path)) is sent
     log = (proj / "logs" / "x.log").read_text()
     assert ("MUTED (not sent" in log) is (not sent)
+
+
+# ── catch-up after sleep or shutdown (§14.3, owner rulings 2026-11-30) ──────
+
+GOOD = (0, "GOLD BRIEFING — text", "Gold $3,550.22 at 3:45 AM PT · above none")
+
+
+def _blocks(proj):
+    from test_wrapper_behavior import _log
+    return _log(proj, "briefing").count("===== briefing ")
+
+
+def _past(proj, day, hm, rc, zone="PST"):
+    """A run block as the wrapper writes it, header in the given zone."""
+    with open(proj / "logs" / f"briefing_{day}.log", "a") as f:
+        f.write(f"===== briefing {day} {hm}:00 {zone} =====\nout\nexit {rc}\n\n")
+
+
+def test_an_on_time_briefing_is_not_labelled_late(tmp_path):
+    from test_wrapper_behavior import _project, _notes
+    proj = _project(tmp_path)
+    _stub(proj, *GOOD)
+    _brun(tmp_path, proj, "2026-11-30T03:59:00-08:00")
+    assert "Gold $3,550.22" in _notes(tmp_path) and "LATE" not in _notes(tmp_path)
+
+
+def test_a_late_briefing_is_sent_and_says_late_first(tmp_path):
+    from test_wrapper_behavior import _project, _notes
+    proj = _project(tmp_path)
+    _stub(proj, *GOOD)
+    _brun(tmp_path, proj, "2026-11-30T09:00:00-08:00")
+    assert "LATE (due 3:45 AM PT) · Gold $3,550.22" in _notes(tmp_path)
+
+
+@pytest.mark.parametrize("now", ["2026-11-30T03:44:00-08:00", "2026-11-30T14:00:00-08:00",
+                                 "2026-11-30T23:30:00-08:00"])
+def test_outside_the_window_nothing_is_written_or_sent(tmp_path, now):
+    from test_wrapper_behavior import _project, _notes
+    proj = _project(tmp_path)
+    _stub(proj, *GOOD)
+    _brun(tmp_path, proj, now)
+    assert _notes(tmp_path) == "" and list((proj / "logs").glob("briefing_*")) == []
+
+
+@pytest.mark.parametrize("rc,out,summary", [GOOD, (3, "gold market closed: no BRIEFING", "")])
+def test_once_done_the_five_minute_runs_send_and_write_nothing(tmp_path, rc, out, summary):
+    from test_wrapper_behavior import _project, _notes
+    proj = _project(tmp_path)
+    _stub(proj, rc, out, summary)
+    _brun(tmp_path, proj, "2026-11-30T03:46:00-08:00")
+    first = _notes(tmp_path)
+    for now in ("2026-11-30T03:51:00-08:00", "2026-11-30T09:00:00-08:00"):
+        _brun(tmp_path, proj, now)
+    assert _notes(tmp_path) == first and _blocks(proj) == 1
+
+
+def test_a_failure_is_sent_once_and_a_later_success_names_it(tmp_path):
+    from test_wrapper_behavior import _project, _notes, _log
+    proj = _project(tmp_path)
+    _stub(proj, 2, "BRIEFING FAILED: no D bars for gold (connection failed)")
+    _brun(tmp_path, proj, "2026-11-30T03:46:00-08:00")
+    _brun(tmp_path, proj, "2026-11-30T03:51:00-08:00")
+    assert _notes(tmp_path).count("BRIEFING FAILED") == 1
+    assert "not sent: today's first failure was already sent" in _log(proj, "briefing")
+    _stub(proj, *GOOD)
+    _brun(tmp_path, proj, "2026-11-30T09:00:00-08:00")
+    notes = _notes(tmp_path)
+    assert "LATE (due 3:45 AM PT) · Gold $3,550.22" in notes
+    assert "an earlier try failed at 3:46 AM PT" in notes
+    assert _blocks(proj) == 3
+
+
+def test_missed_mornings_are_named_in_the_next_briefing(tmp_path):
+    from test_wrapper_behavior import _project, _notes
+    proj = _project(tmp_path)
+    _past(proj, "2026-11-23", "03:52", 0)
+    _past(proj, "2026-11-24", "03:45", 0)
+    for d in ("2026-11-25", "2026-11-26", "2026-11-27"):
+        _past(proj, d, "03:55", 2)
+    _past(proj, "2026-11-28", "03:49", 3)
+    _stub(proj, *GOOD)
+    _brun(tmp_path, proj, "2026-11-30T09:00:00-08:00")
+    assert "missed: Wed 25 Nov, Thu 26 Nov, Fri 27 Nov" in _notes(tmp_path)
+
+
+def test_a_broken_check_still_runs_the_briefing(tmp_path):
+    from test_wrapper_behavior import _project, _notes, _log
+    proj = _project(tmp_path)
+    (proj / "scripts" / "briefing_catchup.py").write_text("raise RuntimeError('broken check')\n")
+    _stub(proj, *GOOD)
+    _brun(tmp_path, proj)
+    assert "Gold $3,550.22" in _notes(tmp_path)
+    assert "##ALERT## catch-up check failed" in _log(proj, "briefing")
+
+
+@pytest.mark.parametrize("now,sent", [("2026-11-30T03:46:00-08:00", True),
+                                      ("2026-11-30T00:46:00-08:00", False)])
+def test_the_window_is_pt_whatever_the_macs_zone(tmp_path, now, sent):
+    """The Mac moved to New York time on 25 Nov 2026: 3:46 AM there is
+    12:46 AM PT, not due."""
+    from test_wrapper_behavior import _project, _notes
+    proj = _project(tmp_path)
+    _stub(proj, *GOOD)
+    _brun(tmp_path, proj, now, TZ="America/New_York")
+    assert ("Gold $3,550.22" in _notes(tmp_path)) is sent

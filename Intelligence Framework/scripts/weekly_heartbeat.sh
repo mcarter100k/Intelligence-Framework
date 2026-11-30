@@ -73,6 +73,16 @@ try:
 except Exception as e:
     lines.append(f"runs: RUN COUNT UNAVAILABLE ({e})")
 
+# 2c. the gold BRIEFING, per trading day: on time, late, market closed or
+# missed (spec §14.3). run_count counts fixed slots; the BRIEFING catches up
+# from 5-minute slots, so it is judged by its own day logs. Before this, a
+# week with 3 of 5 BRIEFINGs failed read "healthy" (29 Nov 2026).
+try:
+    import briefing_catchup
+    lines.extend(briefing_catchup.report())
+except Exception as e:
+    lines.append(f"briefing: BRIEFING CHECK UNAVAILABLE ({e})")
+
 # 3. shadow rows graded per candidate (valid rows only, via the guard)
 try:
     from shadow_signals import get_shadow_tally
@@ -139,7 +149,7 @@ HB_STAMP="$(python3 -c 'from datetime import datetime, timezone; from display_ti
   echo "$REPORT"; echo; } >> "$LOG"
 
 # One-line summary for the notification: worst signal first.
-ATTN='UNHEALTHY|NO LOG|ERRORS PRESENT|MISSING|STALE|SHORTFALL|RUN COUNT UNAVAILABLE'
+ATTN='UNHEALTHY|NO LOG|ERRORS PRESENT|MISSING|STALE|SHORTFALL|RUN COUNT UNAVAILABLE|BRIEFING CHECK UNAVAILABLE'
 if printf '%s\n' "$REPORT" | grep -qE "$ATTN"; then
     SUMMARY="NEEDS ATTENTION | $(printf '%s\n' "$REPORT" \
         | grep -E "$ATTN" | head -1)"
