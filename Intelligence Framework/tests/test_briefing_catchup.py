@@ -47,6 +47,22 @@ def test_the_window_runs_from_3_45_am_to_2_pm_pt(logs, now, due):
     assert C.decide(pt(now), str(logs))["run"] is due
 
 
+@pytest.mark.parametrize("zone", ["America/New_York", "Asia/Tokyo", "UTC"])
+def test_the_window_is_pt_whatever_the_process_zone(logs, monkeypatch, zone):
+    """9:00 AM PT on Mon 30 Nov is already Tue 1 Dec in Tokyo. A window read
+    in the Mac's own zone would look for Tuesday's BRIEFING and skip
+    Monday's (New York alone cannot show this: its date never differs from
+    PT's between 3:45 AM and 2:00 PM PT)."""
+    import time
+    monkeypatch.setenv("TZ", zone)
+    time.tzset()
+    try:
+        assert C.decide(pt("11-30T09:00"), str(logs))["run"] is True
+    finally:
+        monkeypatch.undo()
+        time.tzset()
+
+
 def test_the_window_ignores_the_offset_the_time_arrives_in(logs):
     ny = datetime.fromisoformat("2026-11-30T06:46:00-05:00")     # 3:46 AM PT
     assert C.decide(ny, str(logs))["run"] is True
