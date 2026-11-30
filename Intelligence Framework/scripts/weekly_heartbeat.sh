@@ -137,6 +137,14 @@ try:
 except Exception as e:
     lines.append(f"freshness: check unavailable ({e})")
 
+# 7. installed skills vs a fresh build of their source (owner ruling U1,
+# docs/specs/skill_freshness_spec.md). Reported, never repaired.
+try:
+    import skill_freshness
+    lines.extend(skill_freshness.report())
+except Exception as e:
+    lines.append(f"skills: SKILL CHECK UNAVAILABLE ({e})")
+
 print("\n".join(lines))
 PY
 )"
@@ -149,7 +157,7 @@ HB_STAMP="$(python3 -c 'from datetime import datetime, timezone; from display_ti
   echo "$REPORT"; echo; } >> "$LOG"
 
 # One-line summary for the notification: worst signal first.
-ATTN='UNHEALTHY|NO LOG|ERRORS PRESENT|MISSING|STALE|SHORTFALL|RUN COUNT UNAVAILABLE|BRIEFING CHECK UNAVAILABLE'
+ATTN='UNHEALTHY|NO LOG|ERRORS PRESENT|MISSING|STALE|SHORTFALL|RUN COUNT UNAVAILABLE|BRIEFING CHECK UNAVAILABLE|SKILL DRIFT|SKILL CHECK UNAVAILABLE'
 if printf '%s\n' "$REPORT" | grep -qE "$ATTN"; then
     SUMMARY="NEEDS ATTENTION | $(printf '%s\n' "$REPORT" \
         | grep -E "$ATTN" | head -1)"

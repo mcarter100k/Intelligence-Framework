@@ -640,8 +640,21 @@ def _install_schedule(tmp_path):
             shutil.copy(os.path.join(_ROOT, "scripts", "launchd", p), agents / p)
 
 
+def _install_skills(tmp_path, proj):
+    """The heartbeat hashes installed skills against a fresh build of
+    foundation/ (docs/specs/skill_freshness_spec.md): give the project its
+    source and the fake HOME a matching install."""
+    shutil.copytree(os.path.join(_ROOT, "foundation"), proj / "foundation",
+                    ignore=shutil.ignore_patterns("__pycache__"))
+    dest = tmp_path / "home" / ".claude" / "skills"
+    subprocess.run(["/bin/bash", str(proj / "foundation" / "build_skill.sh"), str(dest)],
+                   check=True, capture_output=True)
+    return dest
+
+
 def _heartbeat_project(tmp_path, storylines_age_h=1, health=None, skip=None):
     proj = _project(tmp_path, storylines_age_h=storylines_age_h)
+    _install_skills(tmp_path, proj)
     _install_schedule(tmp_path)
     _write_week_of_runs(proj, **({"skip": skip} if skip else {}))
     _write_week_of_briefings(proj)
@@ -1107,6 +1120,7 @@ def _stopped_project(tmp_path):
     what the live project looks like after the GBP jobs were stopped. The
     gold BRIEFING (installed since 2026-11-21) runs daily (spec §14.3)."""
     proj = _project(tmp_path)
+    _install_skills(tmp_path, proj)
     _install_schedule(tmp_path)
     _write_week_of_briefings(proj)
     old = time.time() - 30 * 86400
@@ -1169,3 +1183,34 @@ def test_a_broken_briefing_check_makes_the_heartbeat_need_attention(tmp_path):
     _run(tmp_path, proj, "weekly_heartbeat.sh")
     assert "BRIEFING CHECK UNAVAILABLE" in _log(proj, "heartbeat")
     assert "NEEDS ATTENTION | briefing: BRIEFING CHECK UNAVAILABLE" in _notes(tmp_path)
+
+
+# ── U1: installed skills vs their source (docs/specs/skill_freshness_spec.md;
+# AGENTS rule 12: whether it should reach the owner) ────────────────────────
+
+def test_u1_skills_in_step_keep_the_heartbeat_healthy(tmp_path):
+    proj = _heartbeat_project(tmp_path)
+    _run(tmp_path, proj, "weekly_heartbeat.sh")
+    log = _log(proj, "heartbeat")
+    assert "skills: trading-foundation in step with source" in log, log
+    assert "skills: evidence-validation in step with source" in log, log
+    assert "healthy |" in _notes(tmp_path)
+
+
+def test_u1_an_installed_skill_edited_by_hand_needs_attention(tmp_path):
+    proj = _heartbeat_project(tmp_path)
+    skill = tmp_path / "home" / ".claude" / "skills" / "trading-foundation" / "SKILL.md"
+    skill.write_text(skill.read_text().replace("description: ", "description: Edited. ", 1))
+    _run(tmp_path, proj, "weekly_heartbeat.sh")
+    notes, log = _notes(tmp_path), _log(proj, "heartbeat")
+    assert "skills: SKILL DRIFT trading-foundation: changed SKILL.md" in log, log
+    assert "NEEDS ATTENTION" in notes and "SKILL DRIFT" in notes, notes
+
+
+def test_u1_no_skill_source_is_unavailable_and_needs_attention(tmp_path):
+    proj = _heartbeat_project(tmp_path)
+    shutil.rmtree(proj / "foundation")
+    _run(tmp_path, proj, "weekly_heartbeat.sh")
+    notes = _notes(tmp_path)
+    assert "SKILL CHECK UNAVAILABLE" in _log(proj, "heartbeat")
+    assert "NEEDS ATTENTION" in notes and "SKILL CHECK UNAVAILABLE" in notes, notes
