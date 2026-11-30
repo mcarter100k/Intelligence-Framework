@@ -8826,3 +8826,62 @@ These start once the updated plist is reloaded, which is a live change made only
 - The first catch-up on a real wake after a missed 3:45 AM PT: one BRIEFING, marked LATE if 4:00 AM PT or later, then silence for the rest of the day.
 - The first Sunday heartbeat carrying the briefing line.
 - The first morning that is quiet in the day logs while the plist fires every 5 minutes (no blocks outside the window).
+
+---
+
+## 2026-11-30 — CANDLESTICK PATTERNS ON GOLD (R51): mostly penny-driven or near zero; labelling DECLINED. Incident I34: the live engulfing rule's yes/no turns on a hair at the open (free zone; branch `feat/candle-finding`)
+
+**Owner rulings 2026-11-30 (T1–T6, after S1–S5 the same day):** decline every candlestick labelling and tagging build (T1, reversing S4); record the research as a finding; record the live-rule defect with the corrected framing and commit the measuring script (T2); a relative gap tolerance if one is ever needed (T3); TA-Lib's own sizes for any TA-Lib label, median-of-14 for the framework's own measures (T4); accept that labels would not match TradingView (T5); "GBR-1" was shorthand, not a repo id (T6).
+
+**Premises that failed inspection before the T rulings (reported, not worked around):**
+- S1 assumed two cases (meaningful rate, or near zero for lack of gaps). Exact TA-Lib has a third: patterns that fire at meaningful rates *because of* penny gaps (15 on 4-hour, 19 on 1-hour).
+- S1's reason (agreement with TradingView) fails: TradingView's published library, extracted from its built-in "All Candlestick Patterns", uses a body average, a moving-average trend condition and other engulfing and piercing rules. Its source is not published.
+- S1 and S3 contradicted each other: TA-Lib sizes use a mean of 10 and cannot use a median.
+- S5 said the live rule runs on gold. It runs in the GBP brief (15-minute; those jobs are not loaded). On gold it was used only by R50's study.
+- S4(b) had nothing to tag: `idea_journal.csv` did not exist, and `trades.csv` holds one GBP/JPY trade.
+- T6: no "gold break-and-retest screen" exists under any name in the repo or its branches. The futility arithmetic T1 and S4 lean on is recorded in `docs/reports/gold_program_screen.md` §3.
+- T1's "three external studies agree, on three different markets": the record is two US-stock studies (Marshall, Young & Rose 2006; Duvinage, Mazza & Petitjean 2013) and one unpublished gold/EUR-USD thesis, against two Taiwan studies that found some value (Goo, Chen & Chang 2007; Lu et al. 2014). Recorded that way in R51. T1's decision does not rest on it.
+
+**Disclosed (exploratory, not pre-registered):**
+- The bucket thresholds were set after the first look.
+- In exploration, the 4-hour split (23 / 1 / 15 / 22) was computed from rounded shares, which happens to give the same answer. The hourly split reported to the owner the same day (20 stable, 4 in between) was also rounded; unrounded it is **19 and 5**. The committed script uses unrounded shares.
+- Exploration also looked once at GBP/AUD 15-minute 2005–2013 (STUDY) candles for the open-side property only: 38% of flags plus refusals were refusals by under 1 pip. No outcome was examined. That span is not in the committed script.
+
+**Method:** `studies/candle_pattern_occurrence.py` (commits 7b5e0ab, 55a57c7, final 3e6bcc4).
+- `live` half: the live engulfing rule's refusals by distance from its own open line. Every candle's call is cross-checked against the imported `entry_confirmation._detect_engulfing`, and a disagreement aborts the run.
+- `talib` half: all 61 TA-Lib 0.8.1 pattern functions, exact definitions. The penny test sets every open within $0.10 of the previous close (or within 5% of the 5-candle mean range) equal to that close, and counts firings that change.
+- Data: 2021-04-26 onward only, hash-pinned archives.
+
+**Gate 1:** `tests/test_candle_pattern_occurrence.py`, 16 tests on hand-made candles (gap closers, buckets, near-miss count, cross-check abort, units, hash check). Mutants, each confirmed applied (`git diff --numstat` 1/1) and reverted (`grep -c MUTANT` 0), with bytecode off:
+- the open line measured from the body high: 3 failed;
+- `<=` in the absolute gap closer: **survived** at first (the boundary test used 2.10 − 2.0, which is not exactly 0.10 in floating point); after switching to binary-exact values, 1 failed;
+- `>= 50` in the bucket: 1 failed;
+- the open exactly on the line counted as a refusal: 2 failed.
+- Clean after clearing `__pycache__`: 16 passed.
+
+**Gate 2:**
+- `live`: framework Python 3.14.7 via `reality_run.py --code` (exit 0; project UNCHANGED by hash). Its output was identical to the run before the bucket fix.
+- `talib`: Python 3.9.6, from an empty temp directory. The project digest (1,257 files) was identical before and after, and the temp directory stayed empty.
+- The 4-hour engulfing numbers in the S2 ruling (557 dropped, 76% under 10 cents) reproduced exactly.
+
+**Result (verbatim in `studies/candle_pattern_occurrence_result.md`):**
+- **Buckets at $0.10 (stable / in between / penny-driven / near zero):** D 21 / 4 / 0 / 36; 4-hour 23 / 1 / 15 / 22; 1-hour 19 / 5 / 19 / 18; 30-minute 13 / 10 / 21 / 17; 15-minute 7 / 15 / 23 / 16.
+- **Relative tolerance:** daily 3 / 15 / 7 / 36. A fixed $0.10 misses daily noise: daily engulfing changes 10% at $0.10, 96% at the relative tolerance.
+- **Engulfing, 4-hour:** exact 60 / 60 per 1,000 candles (bull / bear), close-only 127 / 119. 76% / 84% of the difference opened under $0.10 from the previous close (median $0.045).
+- **Live rule, refusals by under $0.10 as a share of flags plus those refusals:** gold 45% (4-hour), 48% (1-hour), 50% (30-minute), 52% (15-minute), 9% (daily).
+- **Live rule, refusals by under 1 pip:** GBP/AUD 45%, GBP/JPY 44% (1-hour, 2021–2026).
+
+**Recorded:**
+- R51 in `foundation/research_findings.md`;
+- a dated caveat on R50's engulfing cells there and in `docs/reports/gold_ltf_structure_report.md`;
+- I34 in `foundation/incident_catalogue.md`;
+- the candlestick row in `docs/capability_inventory.md`;
+- finding counts 50 → 51.
+
+**Also fixed:** the installed `trading-foundation` skill's description carried a sports-edge disambiguation sentence that was never in its repo source (`foundation/skills/trading-foundation/SKILL.md`). A rebuild would have dropped it, so it is now in the source.
+
+**Not built:** no labelling, no tagging, no change to `entry_confirmation.py` (T1, S5).
+
+**Suite on the branch:** 1540 passed, 10 skipped, 3 deselected, 16 xfailed.
+
+**Gate 3:** none. Nothing here depends on time.
