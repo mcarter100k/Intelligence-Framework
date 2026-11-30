@@ -67,6 +67,9 @@ ledger is touched.
 - So until the owner unmutes or exempts it, a drift line reaches the weekly
   heartbeat log (`logs/heartbeat_<date>.log`) but not the owner's screen.
 - This spec does not change the mute. That is the owner's decision.
+- **Resolved 2026-11-30 (ruling V1):** the heartbeat is now exempt from
+  the mute (`alert_mute_spec.md` amendment), so a drift line reaches the
+  owner every Sunday.
 
 ## Tests (AGENTS rule 12: whether it should reach the owner)
 
