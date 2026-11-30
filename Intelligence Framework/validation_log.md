@@ -9047,3 +9047,22 @@ These start once the updated plist is reloaded, which is a live change made only
 ### Gate 3 — PENDING LIVE CONFIRMATION
 - After merge: the first due run regenerates `logs/latest_briefing.log` in the live project.
 - The first battery-sleep morning on the 12-slot schedule (§14.3a).
+
+---
+
+## 2026-11-30 — GATE 3: the first BRIEFING on the reloaded 12-slot schedule (awake Mac) CONFIRMED; W2 view merged (ruling Y4)
+
+- **Mon 30 Nov 2026, 3:45 AM PT:** `logs/briefing_2026-11-30.log` holds exactly one block:
+  - header `2026-11-30 03:45:13 PST`;
+  - `network: api-fxtrade.oanda.com reachable after 0s`;
+  - the full BRIEFING (gold $3,655.07);
+  - `catch-up: missed: Wed 25 Nov, Thu 26 Nov, Fri 27 Nov`;
+  - `exit 0`;
+  - `SENT WHILE MUTED (exempt category) BRIEFING`.
+- **`notification_log.csv`:** `2026-11-30T11:45:15Z,BRIEFING,XAU_USD,,"Gold $3,655.07 at 3:45 AM PT · … · missed: …"`. On time (not LATE).
+- **launchd:** `runs = 9` since the reload, with last exit 0. The 3:10 to 3:40 slots ran and wrote nothing, as designed (not due). No `caffeinate` process was left.
+- **Status of the §14.3 / §14.3a Gate 3 items:**
+  - "The first morning quiet in the day logs while the plist fires every 5 minutes": CONFIRMED for the 3:10–3:40 AM PT slots today.
+  - The first catch-up on a real wake after a missed 3:45 AM PT, and the first battery-sleep morning: still PENDING. The Mac was awake and charging at 3:45 today.
+- **Ruling Y4:** with the brief confirmed, `feat/briefing-view` (W2) is merged.
+  - `feat/guard-tiers` (Y1–Y3) stays held until the next BRIEFING (Tue 1 Dec 3:45 AM PT) is confirmed on the merged view. Y4's reason: one change at a time on the BRIEFING path, and the guard runs inside every due run.
