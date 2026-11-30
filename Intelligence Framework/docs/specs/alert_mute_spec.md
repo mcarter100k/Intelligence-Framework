@@ -53,3 +53,29 @@ In `tests/test_notify_helper.py`:
 3. Unmuted: the existing tests still pass (alerts are still sent).
 4. Single path: no script under `scripts/` other than `notify.sh` calls
    osascript or terminal-notifier, so nothing can go around the switch.
+
+## Amendment 2026-11-30: the heartbeat is exempt (owner ruling V1)
+
+**Owner ruling V1:** "Exempt the heartbeat from ALERTS_MUTED entirely. Not
+just NEEDS ATTENTION - every heartbeat, including the clean ones."
+
+- **Why:** it runs once a week, so one message a week is not fatigue.
+  Delivering it only on failure would make silence read as "fine" again.
+  With every heartbeat delivered, a missing Sunday message means delivery
+  itself is broken, which is information. This is the principle behind
+  `scripts/artifact_freshness.py`.
+- **Change:** `notify()` treats the subtitle's first word `HEARTBEAT` like the
+  gold categories: sent while muted, noted in the log as `SENT WHILE MUTED
+  (exempt category) HEARTBEAT`, and recorded in `notification_log.csv` as
+  usual.
+- **Old → new:** six exempt first words instead of five. The pinned list in
+  `tests/test_gold_briefing.py::test_mute_exemption_exactly_six` (formerly
+  `exactly_five`) moves HEARTBEAT from not sent to sent, and adds
+  `XHEARTBEAT` as not sent.
+- **Supersedes** "Cost, stated plainly" above for the heartbeat. While
+  muted, a broken job, a live checkout off `main`, or a drifted skill now
+  reaches the owner on Sunday through the heartbeat. Every other category
+  stays muted.
+- **Test (AGENTS rule 12):** the real heartbeat wrapper in a muted project
+  delivers its notification, both healthy and NEEDS ATTENTION
+  (`tests/test_wrapper_behavior.py`).
