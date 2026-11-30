@@ -266,3 +266,20 @@ starts; 246 and 281 failed swings; 8,321 base windows.
     stricter reading was added after the run.
   - The 4-hour deciding number is low partly by construction.
   - There is no correction for the many cells; nothing here is a test.
+
+## Caveat added 2026-11-30 (incident I34, finding R51)
+
+The engulfing and "engulfing at a level" cells use the live rule
+(`entry_confirmation._detect_engulfing`), as the spec required. That rule
+needs the candle to open at or beyond the previous candle's body. On gold,
+each open sits within cents of the previous close, so that condition is
+often decided by cents:
+- on 30-minute candles, for every 8,352 the rule flagged, another 8,272 were
+  refused because the open missed the line by under $0.10;
+- on 15-minute candles, 16,663 flagged and 17,890 refused by under $0.10;
+- 5-minute candles were not measured.
+
+So these cells describe a shape about half decided by cents at the open.
+Whether their result ("no difference from drift") would change under
+another definition was not tested. Read them as evidence about this rule,
+not about engulfing candles as traders mean them. Source: `studies/candle_pattern_occurrence_result.md`.

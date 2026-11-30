@@ -1,0 +1,384 @@
+# Candle pattern occurrence (R51, I34): run output, verbatim
+
+**Exploratory measurement, not pre-registered** (owner rulings 2026-11-30, T1
+and T2). The bucket thresholds were chosen after the first look. Descriptive
+only: counts of candle shapes, no outcomes, no R. 2021-04-26 onward only
+(USED: learning, never proof).
+
+- Script: `studies/candle_pattern_occurrence.py` at commit 3e6bcc4.
+- `live` half: framework Python 3.14.7, through `scripts/reality_run.py
+  --code` (exit 0; project files UNCHANGED, verified by hash). Every
+  candle's call was cross-checked against the live
+  `entry_confirmation._detect_engulfing`; a disagreement would have aborted.
+- `talib` half: TA-Lib 0.8.1 under Python 3.9.6 (TA-Lib has no package for
+  Python 3.14), run from an empty temp directory. The project digest
+  (1,257 files) was identical before and after; the temp directory was
+  still empty after the run.
+- Reading the TA-Lib table: "lost, gained, changed%" = firings that vanish,
+  firings that appear, and their sum as a share of the original firings,
+  when every open within the tolerance of the previous close is set equal
+  to it. "$0.10" is the rulings' fixed line; "relative" is 5% of the mean
+  high-low of the 5 previous candles (modelled on TA-Lib's "Equal").
+  Buckets: NEAR-ZERO if under 10 firings or under 0.5 per 1,000 candles;
+  PENNY-DRIVEN if more than 50% changed; PARTLY if more than 10%; else
+  STABLE.
+
+## live
+
+```
+LIVE ENGULFING RULE (entry_confirmation._detect_engulfing): open-side near misses
+Every candle's call cross-checked against the live function; a disagreement aborts.
+gold D [2021-04-26..2026-09-08] candles 1388: fires 167; refused 812 (median miss 8.635 $); missed by under 0.1 $: 16 = 9% of (fires + these)
+gold H4 [2021-04-26..2026-09-09] candles 8321: fires 1045; refused 5086 (median miss 3.085 $); missed by under 0.1 $: 870 = 45% of (fires + these)
+gold H1 [2021-04-26..2026-09-09] candles 31816: fires 4195; refused 19118 (median miss 1.445 $); missed by under 0.1 $: 3865 = 48% of (fires + these)
+gold M30 [2021-04-27..2026-09-09] candles 63563: fires 8352; refused 38330 (median miss 0.990 $); missed by under 0.1 $: 8272 = 50% of (fires + these)
+gold M15 [2021-04-27..2026-09-09] candles 127112: fires 16663; refused 76207 (median miss 0.705 $); missed by under 0.1 $: 17890 = 52% of (fires + these)
+GBP/AUD H1 [2021-04-26..2026-11-06] candles 34468: fires 5360; refused 19664 (median miss 6.600 pips); missed by under 0.1 pips: 300 = 5% of (fires + these); missed by under 1.0 pips: 4326 = 45% of (fires + these)
+GBP/JPY H1 [2021-04-26..2026-11-06] candles 34468: fires 5220; refused 19841 (median miss 7.200 pips); missed by under 0.1 pips: 169 = 3% of (fires + these); missed by under 1.0 pips: 4028 = 44% of (fires + these)
+```
+
+## talib
+
+```
+TA-LIB 0.8.1, 61 pattern functions, exact definitions; Python 3.9.6
+
+## gold D: 1388 candles, 2021-04-26 -> 2026-09-08
+pattern | per 1,000 | firings | $0.10: lost, gained, changed% | relative: lost, gained, changed% | bucket ($0.10) | bucket (relative)
+2CROWS | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+3BLACKCROWS | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+3INSIDE | 20.17 | 28 | 2, 0, 7% | 18, 0, 64% | STABLE | PENNY-DRIVEN
+3LINESTRIKE | 1.44 | 2 | 1, 0, 50% | 1, 0, 50% | NEAR-ZERO | NEAR-ZERO
+3OUTSIDE | 44.67 | 62 | 9, 0, 15% | 52, 1, 85% | PARTLY | PENNY-DRIVEN
+3STARSINSOUTH | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+3WHITESOLDIERS | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+ABANDONEDBABY | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+ADVANCEBLOCK | 13.69 | 19 | 0, 0, 0% | 0, 5, 26% | STABLE | PARTLY
+BELTHOLD | 149.86 | 208 | 1, 0, 0% | 22, 19, 20% | STABLE | PARTLY
+BREAKAWAY | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+CLOSINGMARUBOZU | 126.08 | 175 | 0, 0, 0% | 0, 2, 1% | STABLE | STABLE
+CONCEALBABYSWALL | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+COUNTERATTACK | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+DARKCLOUDCOVER | 2.88 | 4 | 0, 0, 0% | 1, 0, 25% | NEAR-ZERO | NEAR-ZERO
+DOJI | 134.01 | 186 | 0, 0, 0% | 10, 18, 15% | STABLE | PARTLY
+DOJISTAR | 12.97 | 18 | 5, 0, 28% | 12, 0, 67% | PARTLY | PENNY-DRIVEN
+DRAGONFLYDOJI | 5.76 | 8 | 0, 0, 0% | 2, 1, 38% | NEAR-ZERO | NEAR-ZERO
+ENGULFING | 111.67 | 155 | 0, 16, 10% | 3, 146, 96% | PARTLY | PENNY-DRIVEN
+EVENINGDOJISTAR | 2.16 | 3 | 1, 0, 33% | 3, 0, 100% | NEAR-ZERO | NEAR-ZERO
+EVENINGSTAR | 8.65 | 12 | 1, 0, 8% | 10, 0, 83% | STABLE | PENNY-DRIVEN
+GAPSIDESIDEWHITE | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+GRAVESTONEDOJI | 10.09 | 14 | 0, 0, 0% | 0, 3, 21% | STABLE | PARTLY
+HAMMER | 7.93 | 11 | 0, 0, 0% | 2, 1, 27% | STABLE | PARTLY
+HANGINGMAN | 9.37 | 13 | 0, 0, 0% | 1, 2, 23% | STABLE | PARTLY
+HARAMI | 95.10 | 132 | 0, 3, 2% | 4, 45, 37% | STABLE | PARTLY
+HARAMICROSS | 28.10 | 39 | 0, 0, 0% | 3, 14, 44% | STABLE | PARTLY
+HIGHWAVE | 139.77 | 194 | 0, 1, 1% | 37, 32, 36% | STABLE | PARTLY
+HIKKAKE | 138.33 | 192 | 0, 0, 0% | 0, 0, 0% | STABLE | STABLE
+HIKKAKEMOD | 0.72 | 1 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+HOMINGPIGEON | 4.32 | 6 | 0, 0, 0% | 3, 0, 50% | NEAR-ZERO | NEAR-ZERO
+IDENTICAL3CROWS | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+INNECK | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+INVERTEDHAMMER | 4.32 | 6 | 2, 0, 33% | 5, 0, 83% | NEAR-ZERO | NEAR-ZERO
+KICKING | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+KICKINGBYLENGTH | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+LADDERBOTTOM | 0.72 | 1 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+LONGLEGGEDDOJI | 134.01 | 186 | 0, 0, 0% | 10, 18, 15% | STABLE | PARTLY
+LONGLINE | 208.21 | 289 | 0, 0, 0% | 6, 4, 3% | STABLE | STABLE
+MARUBOZU | 48.27 | 67 | 0, 0, 0% | 3, 4, 10% | STABLE | PARTLY
+MATCHINGLOW | 15.85 | 22 | 0, 0, 0% | 7, 2, 41% | STABLE | PARTLY
+MATHOLD | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+MORNINGDOJISTAR | 1.44 | 2 | 1, 0, 50% | 2, 0, 100% | NEAR-ZERO | NEAR-ZERO
+MORNINGSTAR | 3.60 | 5 | 1, 0, 20% | 5, 0, 100% | NEAR-ZERO | NEAR-ZERO
+ONNECK | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+PIERCING | 0.72 | 1 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+RICKSHAWMAN | 111.67 | 155 | 0, 0, 0% | 11, 16, 17% | STABLE | PARTLY
+RISEFALL3METHODS | 0.72 | 1 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+SEPARATINGLINES | 5.76 | 8 | 0, 0, 0% | 3, 7, 125% | NEAR-ZERO | NEAR-ZERO
+SHOOTINGSTAR | 10.81 | 15 | 1, 0, 7% | 9, 0, 60% | STABLE | PENNY-DRIVEN
+SHORTLINE | 113.83 | 158 | 0, 0, 0% | 6, 10, 10% | STABLE | PARTLY
+SPINNINGTOP | 226.22 | 314 | 2, 0, 1% | 32, 30, 20% | STABLE | PARTLY
+STALLEDPATTERN | 4.32 | 6 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+STICKSANDWICH | 0.72 | 1 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+TAKURI | 5.04 | 7 | 0, 0, 0% | 2, 1, 43% | NEAR-ZERO | NEAR-ZERO
+TASUKIGAP | 4.32 | 6 | 1, 0, 17% | 5, 0, 83% | NEAR-ZERO | NEAR-ZERO
+THRUSTING | 0.72 | 1 | 0, 0, 0% | 1, 0, 100% | NEAR-ZERO | NEAR-ZERO
+TRISTAR | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+UNIQUE3RIVER | 0.72 | 1 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+UPSIDEGAP2CROWS | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+XSIDEGAP3METHODS | 18.01 | 25 | 8, 0, 32% | 24, 0, 96% | PARTLY | PENNY-DRIVEN
+buckets ($0.10): STABLE 21; PARTLY 4; PENNY-DRIVEN 0; NEAR-ZERO 36
+buckets (relative): STABLE 3; PARTLY 15; PENNY-DRIVEN 7; NEAR-ZERO 36
+ENGULFING bullish: exact 61 (43.9 per 1,000) | close-only 173 (124.6 per 1,000) | difference 112, of which 3 (3%) opened under $0.10 from the previous close; median gap $0.850
+ENGULFING bearish: exact 94 (67.7 per 1,000) | close-only 170 (122.5 per 1,000) | difference 76, of which 12 (16%) opened under $0.10 from the previous close; median gap $0.520
+
+## gold H4: 8321 candles, 2021-04-26 -> 2026-09-09
+pattern | per 1,000 | firings | $0.10: lost, gained, changed% | relative: lost, gained, changed% | bucket ($0.10) | bucket (relative)
+2CROWS | 0.24 | 2 | 2, 0, 100% | 2, 0, 100% | NEAR-ZERO | NEAR-ZERO
+3BLACKCROWS | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+3INSIDE | 8.77 | 73 | 50, 0, 68% | 61, 0, 84% | PENNY-DRIVEN | PENNY-DRIVEN
+3LINESTRIKE | 6.37 | 53 | 49, 0, 92% | 51, 0, 96% | PENNY-DRIVEN | PENNY-DRIVEN
+3OUTSIDE | 55.40 | 461 | 390, 1, 85% | 430, 0, 93% | PENNY-DRIVEN | PENNY-DRIVEN
+3STARSINSOUTH | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+3WHITESOLDIERS | 1.44 | 12 | 0, 0, 0% | 0, 0, 0% | STABLE | STABLE
+ABANDONEDBABY | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+ADVANCEBLOCK | 14.78 | 123 | 2, 3, 4% | 1, 4, 4% | STABLE | STABLE
+BELTHOLD | 137.24 | 1142 | 7, 13, 2% | 17, 19, 3% | STABLE | STABLE
+BREAKAWAY | 0.12 | 1 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+CLOSINGMARUBOZU | 99.99 | 832 | 2, 4, 1% | 7, 10, 2% | STABLE | STABLE
+CONCEALBABYSWALL | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+COUNTERATTACK | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+DARKCLOUDCOVER | 0.24 | 2 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+DOJI | 166.81 | 1388 | 18, 7, 2% | 38, 24, 4% | STABLE | STABLE
+DOJISTAR | 15.50 | 129 | 96, 0, 74% | 115, 0, 89% | PENNY-DRIVEN | PENNY-DRIVEN
+DRAGONFLYDOJI | 26.56 | 221 | 5, 1, 3% | 14, 9, 10% | STABLE | PARTLY
+ENGULFING | 120.42 | 1002 | 7, 841, 85% | 16, 930, 94% | PENNY-DRIVEN | PENNY-DRIVEN
+EVENINGDOJISTAR | 1.56 | 13 | 10, 0, 77% | 12, 0, 92% | PENNY-DRIVEN | PENNY-DRIVEN
+EVENINGSTAR | 4.21 | 35 | 31, 0, 89% | 33, 0, 94% | PENNY-DRIVEN | PENNY-DRIVEN
+GAPSIDESIDEWHITE | 1.80 | 15 | 7, 0, 47% | 10, 0, 67% | PARTLY | PENNY-DRIVEN
+GRAVESTONEDOJI | 25.00 | 208 | 2, 2, 2% | 13, 12, 12% | STABLE | PARTLY
+HAMMER | 28.00 | 233 | 2, 2, 2% | 12, 8, 9% | STABLE | STABLE
+HANGINGMAN | 16.10 | 134 | 0, 2, 1% | 1, 6, 5% | STABLE | STABLE
+HARAMI | 59.49 | 495 | 5, 398, 81% | 9, 453, 93% | PENNY-DRIVEN | PENNY-DRIVEN
+HARAMICROSS | 17.19 | 143 | 4, 101, 73% | 8, 117, 87% | PENNY-DRIVEN | PENNY-DRIVEN
+HIGHWAVE | 137.96 | 1148 | 47, 38, 7% | 94, 79, 15% | STABLE | PARTLY
+HIKKAKE | 160.68 | 1337 | 0, 0, 0% | 0, 0, 0% | STABLE | STABLE
+HIKKAKEMOD | 3.73 | 31 | 0, 0, 0% | 0, 0, 0% | STABLE | STABLE
+HOMINGPIGEON | 1.68 | 14 | 1, 0, 7% | 3, 0, 21% | STABLE | PARTLY
+IDENTICAL3CROWS | 0.84 | 7 | 0, 0, 0% | 0, 1, 14% | NEAR-ZERO | NEAR-ZERO
+INNECK | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+INVERTEDHAMMER | 8.65 | 72 | 43, 0, 60% | 53, 0, 74% | PENNY-DRIVEN | PENNY-DRIVEN
+KICKING | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+KICKINGBYLENGTH | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+LADDERBOTTOM | 0.12 | 1 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+LONGLEGGEDDOJI | 166.45 | 1385 | 18, 7, 2% | 39, 24, 5% | STABLE | STABLE
+LONGLINE | 157.07 | 1307 | 12, 11, 2% | 19, 21, 3% | STABLE | STABLE
+MARUBOZU | 36.29 | 302 | 1, 4, 2% | 5, 8, 4% | STABLE | STABLE
+MATCHINGLOW | 16.82 | 140 | 5, 7, 9% | 10, 10, 14% | STABLE | PARTLY
+MATHOLD | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+MORNINGDOJISTAR | 1.20 | 10 | 7, 0, 70% | 10, 0, 100% | PENNY-DRIVEN | PENNY-DRIVEN
+MORNINGSTAR | 3.36 | 28 | 23, 0, 82% | 28, 0, 100% | PENNY-DRIVEN | PENNY-DRIVEN
+ONNECK | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+PIERCING | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+RICKSHAWMAN | 121.50 | 1011 | 13, 8, 2% | 33, 24, 6% | STABLE | STABLE
+RISEFALL3METHODS | 0.48 | 4 | 2, 0, 50% | 2, 0, 50% | NEAR-ZERO | NEAR-ZERO
+SEPARATINGLINES | 6.37 | 53 | 2, 2, 8% | 6, 4, 19% | STABLE | PARTLY
+SHOOTINGSTAR | 12.86 | 107 | 70, 0, 65% | 84, 0, 79% | PENNY-DRIVEN | PENNY-DRIVEN
+SHORTLINE | 229.66 | 1911 | 19, 13, 2% | 49, 43, 5% | STABLE | STABLE
+SPINNINGTOP | 236.51 | 1968 | 42, 43, 4% | 87, 89, 9% | STABLE | STABLE
+STALLEDPATTERN | 2.52 | 21 | 0, 0, 0% | 0, 0, 0% | STABLE | STABLE
+STICKSANDWICH | 0.24 | 2 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+TAKURI | 24.52 | 204 | 4, 3, 3% | 11, 10, 10% | STABLE | PARTLY
+TASUKIGAP | 1.32 | 11 | 9, 0, 82% | 11, 0, 100% | PENNY-DRIVEN | PENNY-DRIVEN
+THRUSTING | 0.60 | 5 | 0, 0, 0% | 1, 0, 20% | NEAR-ZERO | NEAR-ZERO
+TRISTAR | 0.72 | 6 | 4, 0, 67% | 4, 0, 67% | NEAR-ZERO | NEAR-ZERO
+UNIQUE3RIVER | 0.48 | 4 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+UPSIDEGAP2CROWS | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+XSIDEGAP3METHODS | 14.06 | 117 | 114, 0, 97% | 117, 0, 100% | PENNY-DRIVEN | PENNY-DRIVEN
+buckets ($0.10): STABLE 23; PARTLY 1; PENNY-DRIVEN 15; NEAR-ZERO 22
+buckets (relative): STABLE 16; PARTLY 7; PENNY-DRIVEN 16; NEAR-ZERO 22
+ENGULFING bullish: exact 503 (60.4 per 1,000) | close-only 1060 (127.4 per 1,000) | difference 557, of which 422 (76%) opened under $0.10 from the previous close; median gap $0.045
+ENGULFING bearish: exact 499 (60.0 per 1,000) | close-only 986 (118.5 per 1,000) | difference 487, of which 407 (84%) opened under $0.10 from the previous close; median gap $0.045
+
+## gold H1: 31816 candles, 2021-04-26 -> 2026-09-09
+pattern | per 1,000 | firings | $0.10: lost, gained, changed% | relative: lost, gained, changed% | bucket ($0.10) | bucket (relative)
+2CROWS | 0.06 | 2 | 2, 0, 100% | 2, 0, 100% | NEAR-ZERO | NEAR-ZERO
+3BLACKCROWS | 0.28 | 9 | 9, 0, 100% | 9, 0, 100% | NEAR-ZERO | NEAR-ZERO
+3INSIDE | 9.96 | 317 | 286, 0, 90% | 305, 0, 96% | PENNY-DRIVEN | PENNY-DRIVEN
+3LINESTRIKE | 6.41 | 204 | 191, 1, 94% | 203, 1, 100% | PENNY-DRIVEN | PENNY-DRIVEN
+3OUTSIDE | 59.06 | 1879 | 1732, 6, 92% | 1833, 3, 98% | PENNY-DRIVEN | PENNY-DRIVEN
+3STARSINSOUTH | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+3WHITESOLDIERS | 0.88 | 28 | 0, 0, 0% | 0, 0, 0% | STABLE | STABLE
+ABANDONEDBABY | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+ADVANCEBLOCK | 14.14 | 450 | 7, 14, 5% | 13, 14, 6% | STABLE | STABLE
+BELTHOLD | 141.97 | 4517 | 141, 134, 6% | 168, 160, 7% | STABLE | STABLE
+BREAKAWAY | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+CLOSINGMARUBOZU | 105.29 | 3350 | 23, 21, 1% | 27, 27, 2% | STABLE | STABLE
+CONCEALBABYSWALL | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+COUNTERATTACK | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+DARKCLOUDCOVER | 0.28 | 9 | 6, 1, 78% | 6, 1, 78% | NEAR-ZERO | NEAR-ZERO
+DOJI | 163.28 | 5195 | 153, 139, 6% | 192, 165, 7% | STABLE | STABLE
+DOJISTAR | 14.99 | 477 | 429, 0, 90% | 466, 0, 98% | PENNY-DRIVEN | PENNY-DRIVEN
+DRAGONFLYDOJI | 26.87 | 855 | 44, 35, 9% | 59, 39, 11% | STABLE | PARTLY
+ENGULFING | 126.48 | 4024 | 56, 3548, 90% | 67, 3779, 96% | PENNY-DRIVEN | PENNY-DRIVEN
+EVENINGDOJISTAR | 1.45 | 46 | 38, 0, 83% | 44, 0, 96% | PENNY-DRIVEN | PENNY-DRIVEN
+EVENINGSTAR | 4.56 | 145 | 129, 0, 89% | 140, 0, 97% | PENNY-DRIVEN | PENNY-DRIVEN
+GAPSIDESIDEWHITE | 2.58 | 82 | 67, 1, 83% | 73, 0, 89% | PENNY-DRIVEN | PENNY-DRIVEN
+GRAVESTONEDOJI | 25.36 | 807 | 39, 44, 10% | 46, 54, 12% | PARTLY | PARTLY
+HAMMER | 33.44 | 1064 | 49, 37, 8% | 55, 46, 9% | STABLE | STABLE
+HANGINGMAN | 20.30 | 646 | 16, 25, 6% | 21, 30, 8% | STABLE | STABLE
+HARAMI | 56.76 | 1806 | 24, 1617, 91% | 27, 1724, 97% | PENNY-DRIVEN | PENNY-DRIVEN
+HARAMICROSS | 14.87 | 473 | 22, 380, 85% | 28, 408, 92% | PENNY-DRIVEN | PENNY-DRIVEN
+HIGHWAVE | 130.34 | 4147 | 275, 268, 13% | 338, 325, 16% | PARTLY | PARTLY
+HIKKAKE | 147.13 | 4681 | 0, 0, 0% | 0, 0, 0% | STABLE | STABLE
+HIKKAKEMOD | 3.55 | 113 | 0, 0, 0% | 0, 0, 0% | STABLE | STABLE
+HOMINGPIGEON | 0.75 | 24 | 10, 0, 42% | 10, 0, 42% | PARTLY | PARTLY
+IDENTICAL3CROWS | 1.85 | 59 | 0, 1, 2% | 0, 1, 2% | STABLE | STABLE
+INNECK | 0.03 | 1 | 1, 0, 100% | 1, 0, 100% | NEAR-ZERO | NEAR-ZERO
+INVERTEDHAMMER | 9.21 | 293 | 231, 1, 79% | 242, 1, 83% | PENNY-DRIVEN | PENNY-DRIVEN
+KICKING | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+KICKINGBYLENGTH | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+LADDERBOTTOM | 0.13 | 4 | 2, 1, 75% | 2, 1, 75% | NEAR-ZERO | NEAR-ZERO
+LONGLEGGEDDOJI | 161.21 | 5129 | 157, 137, 6% | 193, 163, 7% | STABLE | STABLE
+LONGLINE | 158.22 | 5034 | 85, 63, 3% | 93, 77, 3% | STABLE | STABLE
+MARUBOZU | 37.50 | 1193 | 37, 29, 6% | 45, 35, 7% | STABLE | STABLE
+MATCHINGLOW | 18.04 | 574 | 30, 31, 11% | 39, 35, 13% | PARTLY | PARTLY
+MATHOLD | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+MORNINGDOJISTAR | 1.57 | 50 | 45, 0, 90% | 49, 0, 98% | PENNY-DRIVEN | PENNY-DRIVEN
+MORNINGSTAR | 4.75 | 151 | 141, 0, 93% | 148, 0, 98% | PENNY-DRIVEN | PENNY-DRIVEN
+ONNECK | 0.06 | 2 | 1, 0, 50% | 1, 0, 50% | NEAR-ZERO | NEAR-ZERO
+PIERCING | 0.41 | 13 | 12, 0, 92% | 12, 0, 92% | NEAR-ZERO | NEAR-ZERO
+RICKSHAWMAN | 112.43 | 3577 | 138, 132, 8% | 174, 160, 9% | STABLE | STABLE
+RISEFALL3METHODS | 0.50 | 16 | 15, 0, 94% | 16, 0, 100% | PENNY-DRIVEN | PENNY-DRIVEN
+SEPARATINGLINES | 5.22 | 166 | 25, 31, 34% | 31, 32, 38% | PARTLY | PARTLY
+SHOOTINGSTAR | 11.50 | 366 | 279, 0, 76% | 303, 1, 83% | PENNY-DRIVEN | PENNY-DRIVEN
+SHORTLINE | 220.93 | 7029 | 103, 116, 3% | 129, 153, 4% | STABLE | STABLE
+SPINNINGTOP | 221.49 | 7047 | 291, 282, 8% | 355, 339, 10% | STABLE | STABLE
+STALLEDPATTERN | 3.30 | 105 | 4, 1, 5% | 3, 1, 4% | STABLE | STABLE
+STICKSANDWICH | 0.35 | 11 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+TAKURI | 25.08 | 798 | 37, 41, 10% | 50, 50, 13% | STABLE | PARTLY
+TASUKIGAP | 0.94 | 30 | 29, 0, 97% | 30, 0, 100% | PENNY-DRIVEN | PENNY-DRIVEN
+THRUSTING | 0.57 | 18 | 12, 0, 67% | 14, 0, 78% | PENNY-DRIVEN | PENNY-DRIVEN
+TRISTAR | 1.26 | 40 | 31, 0, 78% | 34, 0, 85% | PENNY-DRIVEN | PENNY-DRIVEN
+UNIQUE3RIVER | 0.09 | 3 | 2, 0, 67% | 2, 0, 67% | NEAR-ZERO | NEAR-ZERO
+UPSIDEGAP2CROWS | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+XSIDEGAP3METHODS | 13.86 | 441 | 436, 0, 99% | 441, 0, 100% | PENNY-DRIVEN | PENNY-DRIVEN
+buckets ($0.10): STABLE 19; PARTLY 5; PENNY-DRIVEN 19; NEAR-ZERO 18
+buckets (relative): STABLE 17; PARTLY 7; PENNY-DRIVEN 19; NEAR-ZERO 18
+ENGULFING bullish: exact 2041 (64.2 per 1,000) | close-only 4094 (128.7 per 1,000) | difference 2053, of which 1789 (87%) opened under $0.10 from the previous close; median gap $0.044
+ENGULFING bearish: exact 1983 (62.3 per 1,000) | close-only 3904 (122.7 per 1,000) | difference 1921, of which 1700 (88%) opened under $0.10 from the previous close; median gap $0.044
+
+## gold M30: 63563 candles, 2021-04-27 -> 2026-09-09
+pattern | per 1,000 | firings | $0.10: lost, gained, changed% | relative: lost, gained, changed% | bucket ($0.10) | bucket (relative)
+2CROWS | 0.06 | 4 | 4, 0, 100% | 4, 0, 100% | NEAR-ZERO | NEAR-ZERO
+3BLACKCROWS | 0.41 | 26 | 26, 0, 100% | 26, 0, 100% | NEAR-ZERO | NEAR-ZERO
+3INSIDE | 9.94 | 632 | 588, 2, 93% | 607, 2, 96% | PENNY-DRIVEN | PENNY-DRIVEN
+3LINESTRIKE | 5.40 | 343 | 316, 2, 93% | 326, 2, 96% | PENNY-DRIVEN | PENNY-DRIVEN
+3OUTSIDE | 57.63 | 3663 | 3396, 2, 93% | 3517, 2, 96% | PENNY-DRIVEN | PENNY-DRIVEN
+3STARSINSOUTH | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+3WHITESOLDIERS | 0.76 | 48 | 1, 1, 4% | 1, 2, 6% | STABLE | STABLE
+ABANDONEDBABY | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+ADVANCEBLOCK | 13.33 | 847 | 24, 22, 5% | 24, 23, 6% | STABLE | STABLE
+BELTHOLD | 153.44 | 9753 | 445, 386, 9% | 460, 420, 9% | STABLE | STABLE
+BREAKAWAY | 0.02 | 1 | 1, 0, 100% | 1, 0, 100% | NEAR-ZERO | NEAR-ZERO
+CLOSINGMARUBOZU | 114.82 | 7298 | 79, 73, 2% | 73, 86, 2% | STABLE | STABLE
+CONCEALBABYSWALL | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+COUNTERATTACK | 0.02 | 1 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+DARKCLOUDCOVER | 0.79 | 50 | 45, 0, 90% | 42, 0, 84% | PENNY-DRIVEN | PENNY-DRIVEN
+DOJI | 155.66 | 9894 | 439, 442, 9% | 473, 467, 10% | STABLE | STABLE
+DOJISTAR | 14.19 | 902 | 811, 0, 90% | 859, 0, 95% | PENNY-DRIVEN | PENNY-DRIVEN
+DRAGONFLYDOJI | 23.60 | 1500 | 121, 109, 15% | 121, 114, 16% | PARTLY | PARTLY
+ENGULFING | 126.08 | 8014 | 195, 7380, 95% | 202, 7640, 98% | PENNY-DRIVEN | PENNY-DRIVEN
+EVENINGDOJISTAR | 1.38 | 88 | 81, 0, 92% | 87, 0, 99% | PENNY-DRIVEN | PENNY-DRIVEN
+EVENINGSTAR | 4.69 | 298 | 279, 0, 94% | 293, 0, 98% | PENNY-DRIVEN | PENNY-DRIVEN
+GAPSIDESIDEWHITE | 2.11 | 134 | 121, 2, 92% | 124, 1, 93% | PENNY-DRIVEN | PENNY-DRIVEN
+GRAVESTONEDOJI | 22.86 | 1453 | 117, 116, 16% | 116, 122, 16% | PARTLY | PARTLY
+HAMMER | 28.55 | 1815 | 88, 97, 10% | 95, 105, 11% | PARTLY | PARTLY
+HANGINGMAN | 16.28 | 1035 | 51, 53, 10% | 53, 55, 10% | PARTLY | PARTLY
+HARAMI | 58.97 | 3748 | 88, 3346, 92% | 96, 3493, 96% | PENNY-DRIVEN | PENNY-DRIVEN
+HARAMICROSS | 15.31 | 973 | 90, 796, 91% | 98, 827, 95% | PENNY-DRIVEN | PENNY-DRIVEN
+HIGHWAVE | 130.36 | 8286 | 864, 841, 21% | 915, 887, 22% | PARTLY | PARTLY
+HIKKAKE | 138.81 | 8823 | 0, 0, 0% | 0, 0, 0% | STABLE | STABLE
+HIKKAKEMOD | 2.67 | 170 | 0, 0, 0% | 0, 0, 0% | STABLE | STABLE
+HOMINGPIGEON | 0.90 | 57 | 35, 0, 61% | 40, 0, 70% | PENNY-DRIVEN | PENNY-DRIVEN
+IDENTICAL3CROWS | 1.79 | 114 | 0, 3, 3% | 0, 0, 0% | STABLE | STABLE
+INNECK | 0.08 | 5 | 5, 0, 100% | 4, 0, 80% | NEAR-ZERO | NEAR-ZERO
+INVERTEDHAMMER | 8.06 | 512 | 456, 0, 89% | 474, 0, 93% | PENNY-DRIVEN | PENNY-DRIVEN
+KICKING | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+KICKINGBYLENGTH | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+LADDERBOTTOM | 0.17 | 11 | 5, 2, 64% | 5, 1, 55% | NEAR-ZERO | NEAR-ZERO
+LONGLEGGEDDOJI | 154.96 | 9850 | 437, 445, 9% | 471, 472, 10% | STABLE | STABLE
+LONGLINE | 168.86 | 10733 | 255, 227, 4% | 256, 244, 5% | STABLE | STABLE
+MARUBOZU | 42.27 | 2687 | 132, 103, 9% | 134, 115, 9% | STABLE | STABLE
+MATCHINGLOW | 18.56 | 1180 | 106, 126, 20% | 113, 133, 21% | PARTLY | PARTLY
+MATHOLD | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+MORNINGDOJISTAR | 1.59 | 101 | 93, 0, 92% | 97, 0, 96% | PENNY-DRIVEN | PENNY-DRIVEN
+MORNINGSTAR | 4.89 | 311 | 294, 0, 95% | 303, 0, 97% | PENNY-DRIVEN | PENNY-DRIVEN
+ONNECK | 0.17 | 11 | 10, 0, 91% | 9, 0, 82% | NEAR-ZERO | NEAR-ZERO
+PIERCING | 0.39 | 25 | 23, 1, 96% | 22, 1, 92% | NEAR-ZERO | NEAR-ZERO
+RICKSHAWMAN | 110.69 | 7036 | 384, 386, 11% | 424, 412, 12% | PARTLY | PARTLY
+RISEFALL3METHODS | 0.55 | 35 | 33, 0, 94% | 34, 0, 97% | PENNY-DRIVEN | PENNY-DRIVEN
+SEPARATINGLINES | 5.93 | 377 | 90, 68, 42% | 98, 79, 47% | PARTLY | PARTLY
+SHOOTINGSTAR | 10.38 | 660 | 581, 1, 88% | 598, 1, 91% | PENNY-DRIVEN | PENNY-DRIVEN
+SHORTLINE | 195.07 | 12399 | 356, 363, 6% | 377, 377, 6% | STABLE | STABLE
+SPINNINGTOP | 221.91 | 14105 | 904, 889, 13% | 971, 937, 14% | PARTLY | PARTLY
+STALLEDPATTERN | 2.83 | 180 | 8, 8, 9% | 7, 7, 8% | STABLE | STABLE
+STICKSANDWICH | 0.31 | 20 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+TAKURI | 22.59 | 1436 | 120, 111, 16% | 120, 117, 17% | PARTLY | PARTLY
+TASUKIGAP | 0.82 | 52 | 51, 0, 98% | 50, 0, 96% | PENNY-DRIVEN | PENNY-DRIVEN
+THRUSTING | 0.93 | 59 | 46, 0, 78% | 50, 0, 85% | PENNY-DRIVEN | PENNY-DRIVEN
+TRISTAR | 0.69 | 44 | 33, 0, 75% | 33, 1, 77% | PENNY-DRIVEN | PENNY-DRIVEN
+UNIQUE3RIVER | 0.13 | 8 | 5, 1, 75% | 7, 1, 100% | NEAR-ZERO | NEAR-ZERO
+UPSIDEGAP2CROWS | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+XSIDEGAP3METHODS | 14.06 | 894 | 888, 0, 99% | 891, 0, 100% | PENNY-DRIVEN | PENNY-DRIVEN
+buckets ($0.10): STABLE 13; PARTLY 10; PENNY-DRIVEN 21; NEAR-ZERO 17
+buckets (relative): STABLE 13; PARTLY 10; PENNY-DRIVEN 21; NEAR-ZERO 17
+ENGULFING bullish: exact 3988 (62.7 per 1,000) | close-only 8077 (127.1 per 1,000) | difference 4089, of which 3667 (90%) opened under $0.10 from the previous close; median gap $0.040
+ENGULFING bearish: exact 4026 (63.3 per 1,000) | close-only 7984 (125.6 per 1,000) | difference 3958, of which 3576 (90%) opened under $0.10 from the previous close; median gap $0.040
+
+## gold M15: 127112 candles, 2021-04-27 -> 2026-09-09
+pattern | per 1,000 | firings | $0.10: lost, gained, changed% | relative: lost, gained, changed% | bucket ($0.10) | bucket (relative)
+2CROWS | 0.02 | 2 | 2, 0, 100% | 2, 0, 100% | NEAR-ZERO | NEAR-ZERO
+3BLACKCROWS | 0.32 | 41 | 40, 0, 98% | 37, 0, 90% | NEAR-ZERO | NEAR-ZERO
+3INSIDE | 10.12 | 1287 | 1209, 5, 94% | 1185, 6, 93% | PENNY-DRIVEN | PENNY-DRIVEN
+3LINESTRIKE | 5.35 | 680 | 633, 1, 93% | 624, 6, 93% | PENNY-DRIVEN | PENNY-DRIVEN
+3OUTSIDE | 57.25 | 7277 | 6834, 6, 94% | 6743, 14, 93% | PENNY-DRIVEN | PENNY-DRIVEN
+3STARSINSOUTH | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+3WHITESOLDIERS | 0.98 | 125 | 6, 3, 7% | 6, 2, 6% | STABLE | STABLE
+ABANDONEDBABY | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+ADVANCEBLOCK | 13.92 | 1770 | 57, 104, 9% | 48, 103, 9% | STABLE | STABLE
+BELTHOLD | 164.48 | 20908 | 1279, 1263, 12% | 1088, 1058, 10% | PARTLY | PARTLY
+BREAKAWAY | 0.02 | 2 | 2, 0, 100% | 2, 0, 100% | NEAR-ZERO | NEAR-ZERO
+CLOSINGMARUBOZU | 132.49 | 16841 | 263, 237, 3% | 227, 215, 3% | STABLE | STABLE
+CONCEALBABYSWALL | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+COUNTERATTACK | 0.01 | 1 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+DARKCLOUDCOVER | 1.01 | 129 | 112, 0, 87% | 100, 0, 78% | PENNY-DRIVEN | PENNY-DRIVEN
+DOJI | 143.41 | 18229 | 1224, 1168, 13% | 1020, 1018, 11% | PARTLY | PARTLY
+DOJISTAR | 14.23 | 1809 | 1652, 3, 91% | 1656, 4, 92% | PENNY-DRIVEN | PENNY-DRIVEN
+DRAGONFLYDOJI | 18.48 | 2349 | 276, 277, 24% | 227, 247, 20% | PARTLY | PARTLY
+ENGULFING | 124.59 | 15837 | 535, 15363, 100% | 470, 14788, 96% | PENNY-DRIVEN | PENNY-DRIVEN
+EVENINGDOJISTAR | 1.55 | 197 | 184, 0, 93% | 175, 0, 89% | PENNY-DRIVEN | PENNY-DRIVEN
+EVENINGSTAR | 5.13 | 652 | 607, 1, 93% | 599, 1, 92% | PENNY-DRIVEN | PENNY-DRIVEN
+GAPSIDESIDEWHITE | 1.61 | 205 | 193, 6, 97% | 194, 1, 95% | PENNY-DRIVEN | PENNY-DRIVEN
+GRAVESTONEDOJI | 18.79 | 2389 | 286, 275, 23% | 250, 242, 21% | PARTLY | PARTLY
+HAMMER | 28.83 | 3665 | 276, 281, 15% | 217, 250, 13% | PARTLY | PARTLY
+HANGINGMAN | 14.46 | 1838 | 137, 147, 15% | 114, 124, 13% | PARTLY | PARTLY
+HARAMI | 60.62 | 7705 | 279, 7119, 96% | 255, 7099, 95% | PENNY-DRIVEN | PENNY-DRIVEN
+HARAMICROSS | 15.64 | 1988 | 260, 1605, 94% | 209, 1614, 92% | PENNY-DRIVEN | PENNY-DRIVEN
+HIGHWAVE | 123.94 | 15754 | 2423, 2418, 31% | 2128, 2125, 27% | PARTLY | PARTLY
+HIKKAKE | 132.82 | 16883 | 0, 0, 0% | 0, 0, 0% | STABLE | STABLE
+HIKKAKEMOD | 2.02 | 257 | 0, 0, 0% | 0, 0, 0% | STABLE | STABLE
+HOMINGPIGEON | 1.20 | 153 | 117, 2, 78% | 99, 2, 66% | PENNY-DRIVEN | PENNY-DRIVEN
+IDENTICAL3CROWS | 1.92 | 244 | 2, 33, 14% | 2, 6, 3% | PARTLY | STABLE
+INNECK | 0.20 | 26 | 25, 0, 96% | 20, 0, 77% | NEAR-ZERO | NEAR-ZERO
+INVERTEDHAMMER | 8.75 | 1112 | 1021, 0, 92% | 991, 2, 89% | PENNY-DRIVEN | PENNY-DRIVEN
+KICKING | 0.01 | 1 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+KICKINGBYLENGTH | 0.01 | 1 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+LADDERBOTTOM | 0.17 | 22 | 14, 1, 68% | 13, 2, 68% | NEAR-ZERO | NEAR-ZERO
+LONGLEGGEDDOJI | 143.10 | 18190 | 1229, 1178, 13% | 1022, 1026, 11% | PARTLY | PARTLY
+LONGLINE | 184.99 | 23514 | 764, 682, 6% | 638, 610, 5% | STABLE | STABLE
+MARUBOZU | 49.57 | 6301 | 433, 389, 13% | 364, 331, 11% | PARTLY | PARTLY
+MATCHINGLOW | 16.84 | 2141 | 342, 327, 31% | 298, 306, 28% | PARTLY | PARTLY
+MATHOLD | 0.00 | 0 | 0, 0, 0% | 0, 0, 0% | NEAR-ZERO | NEAR-ZERO
+MORNINGDOJISTAR | 1.36 | 173 | 160, 1, 93% | 163, 1, 95% | PENNY-DRIVEN | PENNY-DRIVEN
+MORNINGSTAR | 4.93 | 627 | 585, 1, 93% | 573, 1, 92% | PENNY-DRIVEN | PENNY-DRIVEN
+ONNECK | 0.29 | 37 | 36, 0, 97% | 28, 0, 76% | NEAR-ZERO | NEAR-ZERO
+PIERCING | 0.67 | 85 | 71, 0, 84% | 65, 0, 76% | PENNY-DRIVEN | PENNY-DRIVEN
+RICKSHAWMAN | 102.15 | 12985 | 1099, 1035, 16% | 903, 902, 14% | PARTLY | PARTLY
+RISEFALL3METHODS | 0.50 | 64 | 57, 2, 92% | 61, 1, 97% | PENNY-DRIVEN | PENNY-DRIVEN
+SEPARATINGLINES | 6.12 | 778 | 255, 268, 67% | 235, 232, 60% | PENNY-DRIVEN | PENNY-DRIVEN
+SHOOTINGSTAR | 10.41 | 1323 | 1197, 1, 91% | 1178, 1, 89% | PENNY-DRIVEN | PENNY-DRIVEN
+SHORTLINE | 163.59 | 20794 | 1089, 1049, 10% | 937, 912, 9% | PARTLY | STABLE
+SPINNINGTOP | 212.35 | 26992 | 2598, 2592, 19% | 2196, 2235, 16% | PARTLY | PARTLY
+STALLEDPATTERN | 3.32 | 422 | 14, 17, 7% | 12, 18, 7% | STABLE | STABLE
+STICKSANDWICH | 0.44 | 56 | 1, 2, 5% | 1, 2, 5% | NEAR-ZERO | NEAR-ZERO
+TAKURI | 17.83 | 2266 | 270, 276, 24% | 218, 245, 20% | PARTLY | PARTLY
+TASUKIGAP | 0.84 | 107 | 106, 0, 99% | 94, 0, 88% | PENNY-DRIVEN | PENNY-DRIVEN
+THRUSTING | 1.53 | 194 | 173, 2, 90% | 148, 3, 78% | PENNY-DRIVEN | PENNY-DRIVEN
+TRISTAR | 0.50 | 64 | 59, 2, 95% | 54, 2, 88% | PENNY-DRIVEN | PENNY-DRIVEN
+UNIQUE3RIVER | 0.30 | 38 | 29, 0, 76% | 30, 0, 79% | NEAR-ZERO | NEAR-ZERO
+UPSIDEGAP2CROWS | 0.01 | 1 | 1, 0, 100% | 1, 0, 100% | NEAR-ZERO | NEAR-ZERO
+XSIDEGAP3METHODS | 15.15 | 1926 | 1915, 0, 99% | 1869, 0, 97% | PENNY-DRIVEN | PENNY-DRIVEN
+buckets ($0.10): STABLE 7; PARTLY 15; PENNY-DRIVEN 23; NEAR-ZERO 16
+buckets (relative): STABLE 9; PARTLY 13; PENNY-DRIVEN 23; NEAR-ZERO 16
+ENGULFING bullish: exact 8029 (63.2 per 1,000) | close-only 16150 (127.1 per 1,000) | difference 8121, of which 7443 (92%) opened under $0.10 from the previous close; median gap $0.040
+ENGULFING bearish: exact 7808 (61.4 per 1,000) | close-only 15946 (125.4 per 1,000) | difference 8138, of which 7520 (92%) opened under $0.10 from the previous close; median gap $0.040
+```
