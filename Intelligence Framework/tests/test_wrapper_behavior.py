@@ -1146,3 +1146,26 @@ def test_m1_one_brief_job_disabled_still_counts_the_others(tmp_path):
     _run(tmp_path, proj, "weekly_heartbeat.sh", disabled="com.quis.intelligence.brief-london")
     log = _log(proj, "heartbeat")
     assert "brief stopped" not in log and "runs: SHORTFALL" in log, log
+
+
+# ── the gold BRIEFING in the heartbeat (spec §14.3) ─────────────────────────
+
+def test_missed_briefings_make_the_heartbeat_need_attention(tmp_path):
+    """The 29 Nov 2026 shape: GBP runs complete, BRIEFINGs missing, and the
+    heartbeat used to read "healthy"."""
+    proj = _project(tmp_path)
+    _install_schedule(tmp_path)
+    _write_week_of_runs(proj)
+    _run(tmp_path, proj, "weekly_heartbeat.sh")
+    log = _log(proj, "heartbeat")
+    assert "briefing: SHORTFALL" in log, log
+    assert "NEEDS ATTENTION | briefing: SHORTFALL" in _notes(tmp_path)
+
+
+def test_a_broken_briefing_check_makes_the_heartbeat_need_attention(tmp_path):
+    proj = _heartbeat_project(tmp_path)
+    with open(proj / "logs" / "briefing_2026-01-01.log", "a") as f:
+        f.write("===== briefing 2026-01-01 03:46:00 XYZ =====\nexit 0\n\n")
+    _run(tmp_path, proj, "weekly_heartbeat.sh")
+    assert "BRIEFING CHECK UNAVAILABLE" in _log(proj, "heartbeat")
+    assert "NEEDS ATTENTION | briefing: BRIEFING CHECK UNAVAILABLE" in _notes(tmp_path)
