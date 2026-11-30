@@ -28,6 +28,7 @@ it, and add a Gate 3 PENDING entry until the next scheduled run fires.
 - `daily_digest.py`: the one-line DIGEST text.
 - `latest_view.py`: `logs/latest_brief.log`, the page the DIGEST opens.
 - `run_count.py`: expected vs on-time scheduled runs, for the heartbeat.
+- `skill_freshness.py`: hashes each installed skill (`~/.claude/skills`) against a fresh build of its source in `foundation/`, for the heartbeat; reports SKILL DRIFT, never repairs it (docs/specs/skill_freshness_spec.md). Runnable by hand: `python3 scripts/skill_freshness.py`.
 
 ## Manual tools
 
