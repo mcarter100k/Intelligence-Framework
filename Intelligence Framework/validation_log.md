@@ -8742,3 +8742,87 @@ That is a permanent alarm on artifacts that no longer have a live writer. The he
 - Sun 22 Nov 2026 3:45 AM PT: the first silent weekend morning (market closed: no notification, the closed line in the log).
 - Mon 23 Nov 2026 3:45 AM PT: the first BRIEFING notification on a trading day, with its day log.
 - Note: Thu 26 Nov is US Thanksgiving; the market gate knows only weekends, Dec 25 and Jan 1, so a BRIEFING is expected that morning.
+
+## 2026-11-30 — BRIEFING week one: Gate 3 results, three missed mornings, and the catch-up build (free zone; branch `feat/briefing-catchup`)
+
+### Gate 3 — results for the 2026-11-21 entry
+- **First silent weekend morning: CLEARED 2026-11-30.**
+  - Sun 22 Nov 3:58 AM PT: `exit 3`, "gold market closed".
+  - Sat 28 Nov 3:49 AM PT and Sun 29 Nov 3:58 AM PT: the same.
+  - `notification_log.csv` has no row dated 21, 22, 28 or 29 Nov.
+- **First trading-day BRIEFING: sent; your sighting not confirmed.**
+  - Sent Mon 23 Nov at 3:52 AM PT: the day log shows `exit 0`, and a BRIEFING ledger row exists. A row is written only when the sender exits 0.
+  - Sent Tue 24 Nov at 3:45 AM PT, the same way.
+- **NOT cleared: three trading days failed.**
+  - Wed 25 Nov (3:59 AM PT), Thu 26 Nov (3:52 AM PT) and Fri 27 Nov (3:55 AM PT) each logged "BRIEFING FAILED: no D bars for gold (connection failed: network down or OANDA unreachable …)" and `exit 2`.
+  - One failure notification was sent each day.
+  - So 2 of 5 trading days were delivered. The §14.3 Gate 3 below supersedes this item.
+- **What the power log shows (`pmset -g log`), OBSERVED:**
+  - The Mac was asleep on battery each morning.
+  - Each failing run's log header came 4–6 seconds after a maintenance wake: Wed 3:59:06 → 3:59:10, Thu 3:52:45 → 3:52:51, Fri 3:55:38 → 3:55:42 AM PT.
+  - Those wakes lasted from 5 seconds to about 2 minutes.
+- **Why the network was down: INFERRED, not shown.** The Thursday wake lasted about 2 minutes and the run still failed.
+- **The Sunday 29 Nov heartbeat read "healthy"** and was not sent (muted). It never watched the BRIEFING: `run_count` counts only the GBP wrappers, and those are stopped.
+- **The Mac's system zone is now America/New_York.**
+  - `/etc/localtime` was changed Wed 25 Nov at 10:47 AM New York time.
+  - launchd still fired at about 3:45 AM *Pacific* through Sun 29 Nov.
+  - INFERRED: launchd keeps the zone it started with until a restart. The 3:45 slot would then fire at 12:45 AM PT.
+  - The catch-up build does not depend on the zone.
+
+### CORRECTION (chat report of 2026-11-23, recorded here because it was not logged elsewhere)
+- **R45 was cited outside its scope.**
+  - R45 covers breaks of a *daily swing*, judged on the daily close. $3,636.93 was the previous session's high and not a daily swing: Wednesday's session high, $3,758.72, was higher.
+  - Monday closed back below it, at $3,634.80.
+  - Corrected: no tested finding covers breaks of a previous day's high on gold.
+- **"Reached your phone" was wrong.** The notifications are Mac banners (terminal-notifier, falling back to osascript), not phone pushes.
+
+### The build: spec §14.3 (owner rulings 2026-11-30)
+The two rulings:
+1. A missed BRIEFING is sent late until 2:00 PM PT.
+2. Catch up when the Mac wakes; no always-on machine.
+
+The parts:
+- **`scripts/briefing_catchup.py` (new) decides whether the BRIEFING is due, in PT.**
+  - The window is 3:45 AM to 2:00 PM PT.
+  - Done means a block in the day logs with `exit 0` or `exit 3`; there is no state file.
+  - It names missed weekdays (from the first record on) and the time of an earlier failure.
+  - It waits up to 120 seconds for a connection to OANDA's host, stamps run headers in PT, and gives the heartbeat a per-trading-day line in which a missed day is a SHORTFALL.
+- **The wrapper:**
+  - asks the check first, and fails open (a broken check runs the BRIEFING anyway and says so in the day log);
+  - runs the live guard only on due runs, and keeps the Mac awake (`caffeinate -i -w`);
+  - puts "LATE (due 3:45 AM PT)" first from 4:00 AM PT;
+  - sends one failure notification a day.
+- **The plist** fires every 5 minutes on minute-only calendar slots (a slot missed during sleep runs on wake, per `man launchd.plist`), plus RunAtLoad. StartInterval is not used: launchd drops those firings during sleep.
+- **`scripts/notify.sh`** now trims by character, not byte. See Gate 2.
+- **Heartbeat** gains the briefing line, and BRIEFING CHECK UNAVAILABLE counts as needing attention.
+
+**Gate 1:**
+- 51 new tests, plus two heartbeat fixtures given a week of BRIEFINGs.
+- 23 mutants, all killed. Each edit was confirmed applied by `git diff --numstat`, each file was restored and checked clean, bytecode was cleared, and the tests passed again.
+- **M12 (the window read in the Mac's zone) survived the first tests.** In New York the date never differs from PT's between 3:45 AM and 2:00 PM PT, so a New York-only test could not fail. It was killed after adding Tokyo and UTC process-zone cases.
+
+**Gate 2, all through `scripts/reality_run.py` on Mon 30 Nov 2026 about 1:30 AM PT, `project files : UNCHANGED (verified by hash)` each time:**
+- **The check on the real day logs, read-only:**
+  - 1:27 AM PT: not due.
+  - 3:45 AM PT and 9:00 AM PT: due, with "missed: Wed 25 Nov, Thu 26 Nov, Fri 27 Nov" (late only at 9:00 AM).
+  - 2:00 PM PT: not due.
+- **The heartbeat line on the real logs, with the real LaunchAgents and the real launchctl lookup:** "Mon 23 Nov on time; Tue 24 Nov on time; Wed 25 Nov MISSED (1 failed try); Thu 26 Nov MISSED (1 failed try); Fri 27 Nov MISSED (1 failed try)" and "briefing: SHORTFALL — 3 of 5 trading days missed".
+- **The real wrapper on a copy of the project**, with the live venv, `.env`, day logs and ledgers, and the production sender (terminal-notifier) stubbed:
+  - At the real time: not due, nothing written or sent.
+  - At a simulated 9:00 AM PT: OANDA's host was reachable after 0 seconds, and the real BRIEFING rendered from real OANDA bars. Exactly one notification was sent: "LATE (due 3:45 AM PT) · Gold $3,657.10 at 1:30 AM PT · … · missed: Wed 25 Nov, Thu 26 Nov, Fri 27 Nov → logs/briefing_2026-11-30.log". The ledger copy went 74 → 75 rows.
+  - Five minutes later: nothing written or sent.
+  - No `caffeinate` was left running.
+  - Only the check's clock was simulated: the BRIEFING text used the real time (1:31 AM PT).
+- **Found by Gate 2 and fixed:**
+  - The first wrapper run's osascript-path notification was invalid UTF-8.
+  - Cause: `cut -c` counts bytes when no locale is set (launchd sets none), so the 220-character trim split the "→".
+  - Fix: both trims run under `LC_ALL=en_US.UTF-8`.
+  - Test: both sending paths are covered, with a one-byte offset. The first version used an even offset and did not catch the byte cut on the 400-character path.
+
+**Suite (2026-11-30, branch):** 1524 passed, 10 skipped, 3 deselected, 16 xfailed.
+
+### Gate 3 — PENDING LIVE CONFIRMATION
+These start once the updated plist is reloaded, which is a live change made only on the owner's word. Until then launchd keeps the single 3:45 slot, while the new wrapper (live on merge) still does the due check, the network wait and the labels.
+- The first catch-up on a real wake after a missed 3:45 AM PT: one BRIEFING, marked LATE if 4:00 AM PT or later, then silence for the rest of the day.
+- The first Sunday heartbeat carrying the briefing line.
+- The first morning that is quiet in the day logs while the plist fires every 5 minutes (no blocks outside the window).
