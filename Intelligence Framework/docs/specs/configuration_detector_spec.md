@@ -867,8 +867,8 @@ relying on it.
 - **What the retries actually are while the Mac sleeps:**
   - Calendar slots missed during sleep are coalesced into **one** launch on
     wake (launchd.plist(5)). Asleep, the tries come one per wake, not 12 an
-    hour. This Mac's battery maintenance sleeps last about 15 minutes
-    (840–1,079 s observed on 23–27 Nov).
+    hour. The battery sleeps just before 3:45 AM PT on 23–27 Nov lasted
+    367 to 1,079 s (902, 367, 903, 1,079 and 840 s).
   - The 120-second network wait counts `time.monotonic()`, which is
     `mach_absolute_time()` on this Mac and does not advance in sleep. A run
     frozen in the wait resumes probing every 5 s at each later wake, until
