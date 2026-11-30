@@ -9003,3 +9003,47 @@ These start once the updated plist is reloaded, which is a live change made only
 ### V4: the parked candlestick guide is deleted
 - The worktree `/Users/quis/.worktrees/candle-guide` and branch `feat/candle-guide` were removed. The branch had no commits; the worktree held the uncommitted guide and three registration edits.
 - No file in `foundation/` or the installed skill names `candlestick_patterns.md`.
+
+---
+
+## 2026-11-30 — THE LATEST BRIEFING ON DEMAND (ruling W2); THE RETRY SCHEDULE RELOADED AND THE KEEP-AWAKE CHECKED (ruling W1) (free zone; branch `feat/briefing-view`; merge held by ruling Y4)
+
+### W1: the schedule reload, and what the keep-awake can do
+- **Reloaded on the owner's word** (2026-11-30 about 3:06 AM PT). Only `com.quis.intelligence.briefing.plist`: copied from `scripts/launchd/`, then `launchctl unload` and `load -w`. **Never `install.sh`:** it loads every plist with `load -w`, which would re-enable the stopped GBP jobs.
+- **Observed afterwards:**
+  - the installed file equals the repo plist;
+  - `launchctl print` lists 12 Minute triggers;
+  - the RunAtLoad run exited 0 and wrote and sent nothing (not due before 3:45 AM PT); the 3:10 slot did the same (runs 1 → 2);
+  - `brief-asia`, `brief-london`, `brief-ny` and `outcomes` are still disabled.
+- **The keep-awake does not hold a dark wake on battery:**
+  - `caffeinate -i` creates a PreventUserIdleSystemSleep assertion (`pmset -g assertions`).
+  - In `pmset -g log` (2026-11-23 to 11-30), **683 of 1,273** battery sleeps ending a dark wake had `PrevIdle` in the system summary logged 0 to 10 s before. One of them is the 23 Nov BRIEFING run's own wake (06:52:20 ET).
+  - Recorded in spec §14.3a. The wrapper comment now says the retries are the fix.
+- **How the retries work while asleep:**
+  - Missed calendar slots coalesce into one launch on wake (launchd.plist(5)), so the tries come one per wake.
+  - The network wait counts `time.monotonic()` = `mach_absolute_time()`, which does not advance in sleep (`time.get_clock_info`, Python 3.14.7 and 3.9.6).
+  - INFERRED (documented only for StartInterval): a calendar slot does not start a second instance while one is running.
+
+### W2: `scripts/briefing_view.py` (spec §14.4)
+- **Before:** the BRIEFING existed only in day logs. A day with no run has no file, so nothing showed staleness.
+- **Now:**
+  - The view's first line is the last BRIEFING sent (exit 0). Then comes the last try with its outcome (sent, market closed, or FAILED with its exit and first line), a fixed "if that date is not today…" sentence, and the last sent text.
+  - `python3 scripts/briefing_view.py` prints it with "ago"; the wrapper regenerates `logs/latest_briefing.log` after every due run, using absolute times. A failure is logged and never breaks the run.
+  - Times go through `display_time.to_display`.
+- **Gate 1:** 13 tests (10 unit, 3 through the real wrapper). Mutants, each applied (`git diff --numstat` 1/1) and reverted (`grep -c MUTANT` 0):
+
+  | Mutant | Result |
+  |---|---|
+  | any block counts as sent | 4 failed |
+  | market closed read as a failure | 1 failed |
+  | lines after the exit kept | 1 failed |
+  | the wrapper never regenerates the view | 3 failed |
+
+  Clean: 13 passed.
+- **Gate 2:** the view on the real day logs, read-only, at about 3:00 AM PT. First lines: "LAST BRIEFING SENT: Tue 24 Nov 2026 3:45 AM PT (5 days 23 h ago)" and "LAST TRY: Sun 29 Nov 2026 3:58 AM PT (23 h 11 min ago), market closed, no BRIEFING due", then the 24 Nov text.
+- **Suite on the branch:** 1574 passed, 10 skipped, 3 deselected, 16 xfailed.
+- **Merge held (ruling Y4)** until today's 3:45 AM PT BRIEFING on the reloaded schedule is confirmed.
+
+### Gate 3 — PENDING LIVE CONFIRMATION
+- After merge: the first due run regenerates `logs/latest_briefing.log` in the live project.
+- The first battery-sleep morning on the 12-slot schedule (§14.3a).
