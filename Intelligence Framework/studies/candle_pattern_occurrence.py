@@ -180,7 +180,7 @@ def talib_main():
             fa = a != 0
             k = int(fa.sum())
             rate = 1000 * k / n
-            cells = [f[3:], f"{rate:.2f}", str(k)]
+            cells, buckets = [f[3:], f"{rate:.2f}", str(k)], []
             for v, O2 in variants.items():
                 b = fn(O2, H, L, C)
                 fb = b != 0
@@ -188,9 +188,9 @@ def talib_main():
                 lost, gained = int((fa & ~same).sum()), int((fb & ~same).sum())
                 ch = 100 * (lost + gained) / k if k else 0.0
                 cells.append(f"{lost}, {gained}, {ch:.0f}%")
-                tally[v].setdefault(bucket(rate, k, ch), []).append(f[3:])
-            cells += [bucket(rate, k, float(cells[3].split(", ")[2][:-1])),
-                      bucket(rate, k, float(cells[4].split(", ")[2][:-1]))]
+                buckets.append(bucket(rate, k, ch))      # the unrounded share decides
+                tally[v].setdefault(buckets[-1], []).append(f[3:])
+            cells += buckets
             print(" | ".join(cells))
         for v, label in (("abs", "$0.10"), ("rel", "relative")):
             print(f"buckets ({label}): " + "; ".join(
