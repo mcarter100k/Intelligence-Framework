@@ -22,7 +22,7 @@
 # hang on that dialog. A hung or failing post falls back to osascript, so a
 # notification is never silently lost. Always returns 0 (exit-0 discipline).
 # Muted while $PROJ/ALERTS_MUTED exists (docs/specs/alert_mute_spec.md),
-# except the five gold alert categories below.
+# except the five gold alert categories and HEARTBEAT below.
 
 TN_BIN="$HOME/Applications/terminal-notifier.app/Contents/MacOS/terminal-notifier"
 NOTIFY_WATCHDOG_SECS="${NOTIFY_WATCHDOG_SECS:-15}"
@@ -46,11 +46,12 @@ notify() {
     # the log instead, so it is never lost.
     # Exempt (configuration_detector_spec.md §10, §14.2, §17; rulings M4,
     # L2): the gold BRIEFING, ARRIVAL, RELEASE, BREAK and LEVEL BREAK alerts,
-    # matched on the subtitle's first word. They are sent while muted, and
+    # and the weekly HEARTBEAT (ruling V1, alert_mute_spec.md amendment
+    # 2026-11-30), matched on the subtitle's first word. They are sent while muted, and
     # each such send is noted in the log and recorded in the ledger as usual.
     if [ -e "$PROJ/ALERTS_MUTED" ]; then
         case "${_nt_sub%% *}" in
-            BRIEFING|ARRIVAL|RELEASE|BREAK|LEVEL)
+            BRIEFING|ARRIVAL|RELEASE|BREAK|LEVEL|HEARTBEAT)
                 printf 'SENT WHILE MUTED (exempt category) %s\n' "$_nt_sub" >> "$PROJ/$_nt_rec" ;;
             *)
                 printf 'MUTED (not sent; ALERTS_MUTED present) %s: %s\n' "$_nt_sub" "$_nt_text" \

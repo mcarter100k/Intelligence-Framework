@@ -1214,3 +1214,35 @@ def test_u1_no_skill_source_is_unavailable_and_needs_attention(tmp_path):
     notes = _notes(tmp_path)
     assert "SKILL CHECK UNAVAILABLE" in _log(proj, "heartbeat")
     assert "NEEDS ATTENTION" in notes and "SKILL CHECK UNAVAILABLE" in notes, notes
+
+
+# ── V1: the heartbeat reaches the owner while muted (alert_mute_spec.md
+# amendment 2026-11-30; AGENTS rule 12) ─────────────────────────────────────
+
+def test_v1_a_healthy_heartbeat_is_delivered_while_muted(tmp_path):
+    proj = _heartbeat_project(tmp_path)
+    (proj / "ALERTS_MUTED").write_text("")
+    _run(tmp_path, proj, "weekly_heartbeat.sh")
+    notes = _notes(tmp_path)
+    assert 'subtitle "HEARTBEAT"' in notes and "healthy |" in notes, notes
+    assert "SENT WHILE MUTED (exempt category) HEARTBEAT" in _log(proj, "heartbeat")
+
+
+def test_v1_a_needs_attention_heartbeat_is_delivered_while_muted(tmp_path):
+    proj = _heartbeat_project(tmp_path)
+    (proj / "ALERTS_MUTED").write_text("")
+    skill = tmp_path / "home" / ".claude" / "skills" / "evidence-validation" / "SKILL.md"
+    skill.write_text(skill.read_text() + "\nedited\n")
+    _run(tmp_path, proj, "weekly_heartbeat.sh")
+    notes = _notes(tmp_path)
+    assert "NEEDS ATTENTION" in notes and "SKILL DRIFT" in notes, notes
+
+
+def test_v1_other_categories_stay_muted(tmp_path):
+    proj = _heartbeat_project(tmp_path)
+    (proj / "ALERTS_MUTED").write_text("")
+    script = f'PROJ="{proj}"; . "{proj}/scripts/notify.sh"; notify "DIGEST" "digest text" "logs/x.log"'
+    env = {"HOME": str(tmp_path / "home"), "PATH": f"{tmp_path / 'bin'}:/usr/bin:/bin"}
+    subprocess.run(["/bin/bash", "-c", script], env=env, check=True, timeout=60)
+    assert "digest text" not in _notes(tmp_path)
+    assert "MUTED (not sent" in (proj / "logs" / "x.log").read_text()

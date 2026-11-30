@@ -372,14 +372,17 @@ def test_a_failed_briefing_reaches_the_owner_as_a_failure(tmp_path, rc, out, why
     assert why in _notes(tmp_path)
 
 
-# ── the mute exemption: exactly five, by first word ─────────────────────────
+# ── the mute exemption: exactly six, by first word ──────────────────────────
+# 2026-11-30 (ruling V1, alert_mute_spec.md amendment): HEARTBEAT moved from
+# not sent to sent; XHEARTBEAT added as not sent. Five gold categories before.
 
 @pytest.mark.parametrize("sub,sent", [
     ("BRIEFING", True), ("ARRIVAL", True), ("RELEASE", True), ("BREAK", True), ("LEVEL BREAK", True),
-    ("ALERT", False), ("DIGEST", False), ("HEARTBEAT", False), ("DECISION", False), ("RECOVERED", False),
+    ("HEARTBEAT", True), ("XHEARTBEAT", False),
+    ("ALERT", False), ("DIGEST", False), ("DECISION", False), ("RECOVERED", False),
     ("REVIEW", False), ("BREAKING", False), ("XBRIEFING", False), ("SHADOW", False),
 ])
-def test_mute_exemption_exactly_five(tmp_path, sub, sent):
+def test_mute_exemption_exactly_six(tmp_path, sub, sent):
     import subprocess
     from test_wrapper_behavior import _project, _notes
     proj = _project(tmp_path)

@@ -8929,3 +8929,77 @@ These start once the updated plist is reloaded, which is a live change made only
 
 ### Gate 3 — PENDING LIVE CONFIRMATION
 - The scheduled Sunday heartbeat on 2026-12-06 at 12:30 PM PT writes `skills:` lines in `logs/heartbeat_2026-12-06.log`.
+
+---
+
+## 2026-11-30 — HEARTBEAT EXEMPT FROM THE MUTE (ruling V1); the cause of the three missed BRIEFINGs (ruling V3); parked candlestick guide deleted (ruling V4) (free zone; branch `feat/heartbeat-unmuted`)
+
+### V1: the heartbeat is exempt from ALERTS_MUTED
+- **Spec first:** the amendment to `docs/specs/alert_mute_spec.md` (bba83e0). Build c11ef14: `scripts/notify.sh` adds `HEARTBEAT` to the exempt first words. Every heartbeat is sent while muted, healthy or not.
+- **Pinned list, old → new:** `test_mute_exemption_exactly_five` became `exactly_six`. HEARTBEAT moved from not sent to sent, and XHEARTBEAT was added as not sent.
+- **New wrapper tests (rule 12):** a healthy heartbeat is delivered while muted; a NEEDS ATTENTION one (a drifted skill) is delivered while muted; DIGEST stays muted.
+- **Mutants,** each applied (`git diff --numstat` 1/1) and reverted (`grep -c MUTANT` 0):
+  - HEARTBEAT removed from the exemption: 3 failed;
+  - DIGEST added to it: 2 failed;
+  - clean: 18 passed.
+- **Gate 2:** the real `weekly_heartbeat.sh` and branch `notify.sh` on a copy of the live project, with `ALERTS_MUTED` present, the real HOME, the real terminal-notifier and launchd's bare environment.
+  - The log shows `SENT WHILE MUTED (exempt category) HEARTBEAT`.
+  - The copy's `notification_log.csv` went 74 → 75 rows: `2026-11-30T10:53:29Z,HEARTBEAT,,,"NEEDS ATTENTION | briefing: SHORTFALL — 3 of 5 trading days missed (Wed 25 Nov, Thu 26 Nov, Fri 27 Nov) …"`. A row is written only when the send exits 0.
+  - The same run's ALERT (the copy is not a git checkout, so the live guard fired) stayed MUTED.
+  - The live project was UNCHANGED (digest of 1,257 files).
+- **Suite on the branch:** 1561 passed, 10 skipped, 3 deselected, 16 xfailed (1557, plus 3 new tests and 1 new exemption case).
+- **Gate 3, PENDING:** the scheduled heartbeat on Sun 2026-12-06 at 12:30 PM PT is delivered while `ALERTS_MUTED` is present: a `SENT WHILE MUTED (exempt category) HEARTBEAT` line and a HEARTBEAT ledger row dated 2026-12-06.
+
+### V3: what caused the three missed BRIEFINGs (investigation; no code)
+**Sources:**
+- `pmset -g log`: 36,779 lines, printed in the Mac's current zone (−0500);
+- the day logs `logs/briefing_2026-11-2[3-7].log`;
+- `notification_log.csv`;
+- the wrapper as it ran then (`git show 28dafb5:…/scheduled_briefing.sh`).
+
+**Two corrections to how the earlier entry reads:**
+- **The day-log header is the run's *end*, not its start.** The 28dafb5 wrapper ran `gold_briefing.py` first and then wrote `===== briefing $(date)`. The send times agree, 1–2 s after each header: Mon 03:52:20, Tue 03:45:19, Wed 03:59:12, Thu 03:52:52, Fri 03:55:44 PT. A three-attempt failure needs at least 3 s of retry waits (`oanda_feed._RETRY_WAITS`), so a header written at the start could not precede the send by 2 s.
+- **The two delivered days ran under the same conditions as the three misses.**
+
+**Every morning, Mon 23 to Fri 27 Nov (OBSERVED):**
+- At the 3:45 AM PT slot the Mac was asleep on battery. The last power events before the slot were Sleep entries at 06:37:13, 06:39:07, 06:44:03, 06:34:46 and 06:41:38 ET.
+- launchd ran the missed slot at the first wake after it, always a **DarkWake on battery**.
+- Each run lasted 3–6 s, inside one dark wake.
+
+| Day | Wake (PT) | Wake length | Wake cause | Run ended (PT) | Result |
+|---|---|---|---|---|---|
+| Mon 23 | 03:52:15 | 5 s | rtc/SleepService | 03:52:18 | sent |
+| Tue 24 | 03:45:14 | 6 s | wifibt wlan | 03:45:18 | sent |
+| Wed 25 | 03:59:06 | 5 s | rtc/SleepService | 03:59:10 | FAILED: 3 connection errors |
+| Thu 26 | 03:52:45 | 128 s | rtc/SleepService | 03:52:51 | FAILED: 3 connection errors |
+| Fri 27 | 03:55:38 | 7 s | wifibt bluetooth-pcie | 03:55:42 | FAILED: 3 connection errors |
+
+**What failed:**
+- All three failed the same way. `requests` raised ConnectionError on every attempt, which `oanda_feed._classify` reports as "connection failed: network down or OANDA unreachable". There were three attempts about 3 s apart, all inside the first seconds of the dark wake.
+- Thursday's wake lasted 128 s, but the run had given up after about 6 s.
+
+**What the two delivered days did differently:**
+- Nothing in their starting conditions: the same sleep, battery and dark wake, and a wake cause that also occurs on failure days (rtc on Mon and Wed/Thu).
+- The difference is only that the network answered within those seconds.
+- So the design worked by luck. It made one run in whichever dark wake followed 3:45, with about 3 s of retries.
+
+**Not determined:**
+- Why the network answered on Mon and Tue but not Wed to Fri. The unified system log (`/usr/bin/log show`) returns nothing for those windows: aged out.
+- Candidate, INFERRED and not confirmed: a change of location or network. `/etc/localtime` changed to New York on Wed 25 Nov at 10:47 AM ET, and Thu 26 Nov was Thanksgiving.
+
+**Against the catch-up fix (merged 93c28c0):**
+- It targets this cause: it waits up to 120 s for OANDA's host, keeps the Mac awake with `caffeinate -i -w`, and retries every 5 minutes until 2:00 PM PT.
+- **Two limits, observed today:**
+  1. **The installed plist is still the old one,** with one `Minute` key (the 3:45 slot), against 12 in `scripts/launchd/`. Until the owner's word to reload it, a failed 3:45 run has no retry that day.
+  2. **NOT CHECKED:** whether `caffeinate -i` holds a *dark wake* open on battery. If it does not, the 120 s wait runs on across later wakes (the process is frozen in sleep) rather than within one.
+
+### V2: its premise, checked
+- **The BRIEFING was already exempt.** Its failures are sent the same day under the BRIEFING subtitle, exempt since 28dafb5.
+- **Each failing day's log shows `SENT WHILE MUTED (exempt category) BRIEFING`,** and `notification_log.csv` holds a failure row on Wed, Thu and Fri at 03:59:12, 03:52:52 and 03:55:44 PT.
+- They were posted during a dark wake with the screen off. Whether the owner saw them is something only the owner can say.
+- **Not covered by any notification:** a day on which the BRIEFING never runs at all (the Mac off, or no wake before 2:00 PM PT). Nothing on this Mac can report that the same day.
+- No code changed for V2. Reported to the owner.
+
+### V4: the parked candlestick guide is deleted
+- The worktree `/Users/quis/.worktrees/candle-guide` and branch `feat/candle-guide` were removed. The branch had no commits; the worktree held the uncommitted guide and three registration edits.
+- No file in `foundation/` or the installed skill names `candlestick_patterns.md`.
