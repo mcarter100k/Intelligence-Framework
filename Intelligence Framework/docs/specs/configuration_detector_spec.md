@@ -845,6 +845,84 @@ the owner's word):**
 - the first catch-up on a real wake after a missed 3:45 AM PT;
 - the first Sunday heartbeat carrying the briefing line.
 
+### 14.3a Amendment 2026-11-30 (ruling W1): the retry schedule is the fix; the keep-awake is not
+
+**Ruling W1:** reload the schedule; treat the retry schedule as the primary
+mechanism and the keep-awake as a bonus; verify the keep-awake claim or stop
+relying on it.
+
+- **Reloaded 2026-11-30 about 3:06 AM PT on the owner's word.** Only the
+  BRIEFING plist, never `install.sh`: that script loads every plist with
+  `load -w` and would re-enable the stopped GBP jobs.
+- **The keep-awake does not hold a dark wake on battery.**
+  - `caffeinate -i` creates a PreventUserIdleSystemSleep assertion
+    (`pmset -g assertions`, observed).
+  - In this Mac's power log (2026-11-23 to 11-30), **683 of 1,273**
+    battery sleeps ending a dark wake happened with that assertion type in
+    force system-wide (`[System: PrevIdle …]` logged 0 to 10 s before). One
+    of them is the 23 Nov BRIEFING run's own wake (06:52:20 ET).
+  - So step 1 of "A due run" above is not a mechanism for the
+    dark-wake case. It only stops idle sleep while the Mac is fully awake.
+    Kept as harmless; nothing may rely on it.
+- **What the retries actually are while the Mac sleeps:**
+  - Calendar slots missed during sleep are coalesced into **one** launch on
+    wake (launchd.plist(5)). Asleep, the tries come one per wake, not 12 an
+    hour. This Mac's battery maintenance sleeps last about 15 minutes
+    (840–1,079 s observed on 23–27 Nov).
+  - The 120-second network wait counts `time.monotonic()`, which is
+    `mach_absolute_time()` on this Mac and does not advance in sleep. A run
+    frozen in the wait resumes probing every 5 s at each later wake, until
+    120 s of awake time pass or a probe connects.
+  - INFERRED, not documented for calendar slots: launchd does not start a
+    second instance while one is still running, so while a run is frozen in
+    the wait, that run's probes are the retries.
+- **Gate 3 (PENDING):** the first battery-sleep morning after the reload.
+  The day log should show one block per attempt, and the power log the
+  wakes they ran in. The first awake-Mac run is the 3:45 AM PT slot on
+  2026-11-30.
+
+### 14.4 The latest BRIEFING, on demand (ruling W2, 2026-11-30)
+
+**Ruling W2:** no off-machine monitoring. A machine cannot report its own
+absence. Instead, the latest BRIEFING must be readable on demand, with when
+it last ran shown prominently, so that a missed push is recoverable and a
+stale date is itself the "it didn't run" signal.
+
+**Before this:** the BRIEFING existed only in day logs
+(`logs/briefing_<date>.log`). A day with no run has no file, so nothing
+showed staleness. The GBP brief's `logs/latest_brief.log` does not cover
+gold.
+
+**The view** (`scripts/briefing_view.py`, reading only the day logs, which
+stay the one record):
+
+```
+LAST BRIEFING SENT: Tue 24 Nov 2026, 3:45 AM PT
+LAST TRY: Fri 27 Nov 2026, 3:55 AM PT, FAILED: no D bars for gold (…)
+If the date of the last BRIEFING sent is not today, today's BRIEFING has
+not been sent. Weekends and market holidays send none.
+------------------------------------------------------------
+<the full text of the last BRIEFING sent>
+```
+
+- **"Sent"** means a block with exit 0. The last try is the newest block of
+  any kind: sent, market closed (exit 3) or failed (any other exit, with
+  the block's first line as the reason).
+- **On demand:** `python3 scripts/briefing_view.py` prints the view with
+  how long ago each time was, computed when it is read.
+- **Always on disk:** after every due run the wrapper regenerates
+  `logs/latest_briefing.log` (`briefing_view.py write`). It uses absolute
+  times only, because a file read later cannot know "ago". A failure to
+  write never breaks the run.
+- **No BRIEFING yet:** the first line reads "LAST BRIEFING SENT: none
+  recorded".
+- **Unchanged:** the notifications, their click targets and the day logs.
+
+**Tests:** last sent vs last try (sent, closed, failed with its reason);
+none recorded; a block without an exit line; PST and EST headers; the ago
+line; the written file; the wrapper regenerating it after a sent and after
+a failed run, keeping the last sent text.
+
 ## 15. Fire-rate calibration (A10)
 
 **This calibration is not a hypothesis test, and M41 does not apply.**
