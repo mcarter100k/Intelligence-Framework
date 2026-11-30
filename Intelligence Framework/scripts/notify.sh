@@ -37,7 +37,9 @@ _nt_record() {
 notify() {
     _nt_sub="$1"; _nt_msg="$2"; _nt_log="$3"; _nt_pairs="${4:-}"; _nt_state="${5:-}"
     _nt_rec="${6:-$3}"
-    _nt_text="$(printf '%s → %s' "$_nt_msg" "$_nt_log" | cut -c1-400)"
+    # Trims count characters, not bytes: launchd sets no locale, and a byte
+    # cut split the "→" of a 2026-11-30 LATE BRIEFING into invalid text.
+    _nt_text="$(printf '%s → %s' "$_nt_msg" "$_nt_log" | LC_ALL=en_US.UTF-8 cut -c1-400)"
 
     # Mute switch (docs/specs/alert_mute_spec.md): while $PROJ/ALERTS_MUTED
     # exists nothing is sent and no ledger row is written; the alert goes to
@@ -75,7 +77,7 @@ notify() {
         [ "$_nt_ok" -eq 0 ] && { _nt_record; return 0; }
     fi
 
-    _nt_safe="$(printf '%s' "$_nt_text" | sed 's/"/\\"/g' | cut -c1-220)"
+    _nt_safe="$(printf '%s' "$_nt_text" | sed 's/"/\\"/g' | LC_ALL=en_US.UTF-8 cut -c1-220)"
     _nt_subsafe="$(printf '%s' "$_nt_sub" | sed 's/"/\\"/g')"
     osascript -e "display notification \"$_nt_safe\" with title \"Intelligence Framework\" subtitle \"$_nt_subsafe\"" >/dev/null 2>&1 \
         && _nt_record

@@ -496,3 +496,27 @@ def test_the_window_is_pt_whatever_the_macs_zone(tmp_path, now, sent):
     _stub(proj, *GOOD)
     _brun(tmp_path, proj, now, TZ="America/New_York")
     assert ("Gold $3,550.22" in _notes(tmp_path)) is sent
+
+
+@pytest.mark.parametrize("tn", [False, True])
+def test_a_long_notification_is_trimmed_on_a_character_boundary(tmp_path, tn):
+    """launchd sets no locale. A byte trim split the "→" of a LATE BRIEFING
+    (Gate 2, 2026-11-30); both sending paths must cut whole characters."""
+    import subprocess
+    from test_wrapper_behavior import _project
+    proj = _project(tmp_path)
+    home = tmp_path / "home"
+    home.mkdir(exist_ok=True)
+    if tn:                                     # the terminal-notifier path, cut at 400
+        app = home / "Applications" / "terminal-notifier.app" / "Contents" / "MacOS"
+        app.mkdir(parents=True)
+        (app / "terminal-notifier").write_text(
+            f'#!/bin/bash\nwhile [ $# -gt 0 ]; do [ "$1" = -message ] && printf "%s\\n" "$2" '
+            f'>> "{tmp_path / "notifications.txt"}"; shift; done\n')
+        (app / "terminal-notifier").chmod(0o755)
+    msg = "x" + "·" * 390            # odd offset: a byte cut at 220 or 400 splits a "·"
+    script = f'PROJ="{proj}"; . "{proj}/scripts/notify.sh"; notify BRIEFING "{msg}" "logs/x.log"'
+    subprocess.run(["/bin/bash", "-c", script], check=True, timeout=60,
+                   env={"HOME": str(home), "PATH": f"{tmp_path / 'bin'}:/usr/bin:/bin"})
+    sent = (tmp_path / "notifications.txt").read_bytes().decode("utf-8")   # raises on a split character
+    assert "·" * 200 in sent
