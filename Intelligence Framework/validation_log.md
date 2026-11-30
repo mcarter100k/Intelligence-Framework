@@ -8885,3 +8885,47 @@ These start once the updated plist is reloaded, which is a live change made only
 **Suite on the branch:** 1540 passed, 10 skipped, 3 deselected, 16 xfailed.
 
 **Gate 3:** none. Nothing here depends on time.
+
+---
+
+## 2026-11-30 — SKILL FRESHNESS CHECK: the heartbeat hashes each installed skill against a fresh build of its source (free zone, owner ruling U1; branch `feat/skill-freshness`)
+
+**Ruling U1 (2026-11-30):** add a check comparing each installed skill against its built source, in the heartbeat; a hash comparison is enough. It closes the gap recorded 2026-11-05 ("Nothing checks that the installed skill is current with `foundation/`"). The ruling dated that gap to October; this log records it on 2026-11-05. Spec first: `docs/specs/skill_freshness_spec.md` (74195ab); build 6a10645.
+
+**What changed:**
+- `scripts/skill_freshness.py` builds `foundation/` with the real `build_skill.sh` into a temp directory. It then compares every file's sha256 with `~/.claude/skills/<skill>` in both directions, ignoring `__pycache__` and `.DS_Store`.
+- It reports one line per skill: in step, SKILL DRIFT (naming the files), not installed, or SKILL CHECK UNAVAILABLE. Installed skills with no source here are listed as "not checked", never passed.
+- It never repairs anything; which side is right is the owner's call.
+- `weekly_heartbeat.sh` adds the lines as section 7. SKILL DRIFT and SKILL CHECK UNAVAILABLE join the NEEDS ATTENTION pattern.
+
+**Gate 1:**
+- `tests/test_skill_freshness.py`: 14 tests. They cover a changed byte, extra and missing files, a skill not installed, caches ignored, unbuilt skills listed, a failing or empty build, a missing builder, list capping, the temp build being removed, and the CLI exit codes. Two use the real builder: a build against itself is in step (positive control), and one edited reference is drift.
+- `tests/test_wrapper_behavior.py`: 3 new heartbeat tests (rule 12):
+  - in step stays "healthy";
+  - an installed `SKILL.md` edited by hand gives a notification with NEEDS ATTENTION and SKILL DRIFT;
+  - no `foundation/` gives SKILL CHECK UNAVAILABLE and NEEDS ATTENTION.
+  - The heartbeat test projects (`_heartbeat_project`, `_stopped_project`) now carry `foundation/` and a matching install in their fake HOME. Without them, the first full run failed `test_m1_stopped_jobs_read_stopped_not_missing_or_short` on SKILL CHECK UNAVAILABLE.
+- **Mutants,** each confirmed applied (`git diff --numstat` 1/1) and reverted (`grep -c MUTANT` 0), with bytecode off:
+  - content ignored (`changed = []`): 3 failed;
+  - SKILL DRIFT removed from the attention pattern: 1 failed;
+  - cache names not ignored: 1 failed;
+  - a failed build not checked: 1 failed.
+  - **Disclosed:** the first attempt at the first two mutants ran no tests. zsh does not word-split an unquoted variable, so pytest got one bad path and reported "no tests ran". They were re-run with the arguments written out, with the results above.
+  - Clean after clearing `__pycache__`: 17 passed.
+
+**Gate 2 (real data):**
+- **The real check against the real installed skills:** exit 0, three lines:
+  - evidence-validation in step with source (3 files);
+  - trading-foundation in step with source (11 files);
+  - no source in this repo, not checked: daily-slip, no-guess, pick-analysis, synced.
+- **Positive control** (a copy of the real installed skills with one byte appended to `evidence-validation/SKILL.md`): `SKILL DRIFT evidence-validation: changed SKILL.md`.
+- **The real `weekly_heartbeat.sh`,** branch code, on a copy of the live project (`venv` linked) with the real HOME, under `env -i` and launchd's PATH: exit 0, and the heartbeat log carries the same three `skills:` lines.
+  - Its notification was MUTED (`ALERTS_MUTED` present). The MUTED line shows the summary it would have sent: "NEEDS ATTENTION | briefing: SHORTFALL — 3 of 5 trading days missed (Wed 25 Nov, Thu 26 Nov, Fri 27 Nov)". That shortfall predates this change.
+- In every run, the live project digest (1,257 files) and the installed-skills digest were identical before and after.
+
+**Known limit (owner's decision):** HEARTBEAT is not exempt from `ALERTS_MUTED`. While the mute stands, SKILL DRIFT reaches the weekly heartbeat log, not the owner's screen. The same is true of the BRIEFING shortfall above.
+
+**Suite on the branch:** 1557 passed, 10 skipped, 3 deselected, 16 xfailed (1540 + 17 new).
+
+### Gate 3 — PENDING LIVE CONFIRMATION
+- The scheduled Sunday heartbeat on 2026-12-06 at 12:30 PM PT writes `skills:` lines in `logs/heartbeat_2026-12-06.log`.
