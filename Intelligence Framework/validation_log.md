@@ -9003,3 +9003,58 @@ These start once the updated plist is reloaded, which is a live change made only
 ### V4: the parked candlestick guide is deleted
 - The worktree `/Users/quis/.worktrees/candle-guide` and branch `feat/candle-guide` were removed. The branch had no commits; the worktree held the uncommitted guide and three registration edits.
 - No file in `foundation/` or the installed skill names `candlestick_patterns.md`.
+
+---
+
+## 2026-11-30 — LIVE GUARD TIERS AND TEST-COPY MARKING (rulings Y1–Y3); X1–X5 premise checked; incident I35 (free zone; branch `feat/guard-tiers`; merge held by ruling Y4)
+
+### X1–X5: the premise did not hold
+- X2–X5 assumed a detached live checkout. **The live checkout was on `main`:** HEAD 3195906, `refs/heads/main`, equal to `origin/main` (0 ahead, 0 behind), clean working tree (checked 2026-11-30 3:16 AM PT).
+- `git reflog` since 2026-11-17 shows 25 HEAD moves, all merges into `main` or commits on `main`: no checkout, switch, reset or detach.
+- The real logs hold zero live-guard alerts since 2026-11-17. The same search found the alert twice in each Gate 2 copy's heartbeat log (positive control; neither copy had `.git`).
+- **The alert the reviewers saw came from those copies.** The guard reported "detached HEAD or git unavailable" for a folder with no git.
+- **X3:** 24 validation_log entries since 2026-11-17 mention runs on the live project or a copy of it. All of them ran either `main` as checked out at the time, or branch code deliberately laid over a copy (pre-merge Gate 2). None was re-run. The sorting into those two groups was by keyword, not a line-by-line audit; the conclusion rests on the reflog.
+- **The W1 statement "the new wrapper is live" holds:** 93c28c0 is an ancestor of HEAD, and the wrapper files equal HEAD.
+- **X5:** the BRIEFING plist had already been reloaded at 3:06 AM PT under W1, before X arrived.
+
+### Y1–Y3: what changed
+- **Spec first:** `docs/specs/live_guard_tiers_spec.md` (969b73d). Build 4601307.
+- **Y1:** the guard sends under a new LIVE BRANCH category, both for not on `main` and for modified code. `notify.sh` exempts the first word LIVE. ALERT stays muted.
+  - Pinned exemption list, old → new: seven (`LIVE BRANCH` sent, `XLIVE` not sent).
+- **Y2:** three tiers, decided by `git rev-parse --is-inside-work-tree` and whether `$PROJ` is the live path:
+  - not on `main` (with "on branch X" or "detached at <sha> (committed <date>)"): LIVE BRANCH, exempt;
+  - git unavailable on the live checkout: `##ALERT## GUARD BLIND`, sent as ALERT;
+  - git unavailable on a copy: one plain line, no notification.
+  - The heartbeat gains a `live checkout:` line, and LIVE BRANCH and GUARD BLIND join NEEDS ATTENTION.
+- **Y3:** `notify.sh` marks every notification sent from a path other than the live checkout. The title becomes `Intelligence Framework · TEST COPY`, and the message starts `TEST COPY, not the live system · `. The subtitle is unchanged, so the exemption still reads it.
+  - **Test change, disclosed:** tests that model the live system now declare their temp project as the live path (`INTEL_LIVE_PROJ_PATH`). Without that, 17 tests failed on the new mark and category; with it, they pass unchanged, and new tests cover the mark.
+
+### Gate 1
+- 14 new tests (full suite 1561 → 1575):
+  - guard: test copy, GUARD BLIND, detached sha, the fallback when sourced alone;
+  - notify: the mark on both sending paths, no mark on the live path, the default live path;
+  - exemption: 2 cases;
+  - heartbeat: on main, off main, GUARD BLIND, the I35 shape.
+- **Mutants,** each applied (`git diff --numstat` 1/1) and reverted (`grep -c MUTANT` 0):
+
+  | Mutant | Result |
+  |---|---|
+  | LIVE not exempt | 1 failed |
+  | GUARD BLIND read as a test copy | 1 failed |
+  | every path treated as live | 3 failed |
+  | the heartbeat ignores live-checkout trouble | 2 failed |
+  | not on `main` sent as ALERT again | 3 failed |
+
+  Clean: 32 passed.
+
+### Gate 2 (2026-11-30, 3:36 AM PT)
+- **The branch guard on the real live checkout,** with notify stubbed: treated as live, silent, no log written.
+- **The real heartbeat** (branch scripts) on a temp copy without `.git`, with the real HOME and notifier:
+  - log lines "guard: not a git checkout (a test copy)" and "live checkout: not a git checkout (a test copy)", with no `##ALERT##`;
+  - the copy's ledger row `2026-11-30T11:36:09Z,HEARTBEAT,,,"TEST COPY, not the live system · NEEDS ATTENTION | briefing: SHORTFALL …"`.
+- The live project was UNCHANGED (digest of 1,257 files).
+
+### Merge: held (ruling Y4)
+- The guard runs inside every due BRIEFING run. This merges only after today's first 3:45 AM PT BRIEFING on the reloaded schedule has run and been confirmed. The W2 view (`feat/briefing-view`) is held for the same reason.
+
+**Suite on the branch:** 1575 passed, 10 skipped, 3 deselected, 16 xfailed.
