@@ -46,9 +46,12 @@ fi
 . "$PROJ/scripts/live_guard.sh"
 live_guard "$LOG"
 
-# Keep the Mac awake for this run, and give the network up to 2 minutes:
-# the 25-27 Nov runs failed seconds into a maintenance wake. The BRIEFING
-# runs either way. INTEL_NET_WAIT=0 is for the behavioural tests only.
+# Give the network up to 2 minutes of awake time (time.monotonic does not
+# count sleep): the 25-27 Nov runs failed seconds into a maintenance wake.
+# The BRIEFING runs either way. caffeinate only stops idle sleep while the
+# Mac is fully awake; it does NOT hold a dark wake open on battery (spec
+# §14.3a: 683 of 1,273 such sleeps happened under the same assertion). The
+# retries are the fix. INTEL_NET_WAIT=0 is for the behavioural tests only.
 [ -x /usr/bin/caffeinate ] && /usr/bin/caffeinate -i -w $$ >/dev/null 2>&1 &
 NET=""
 if [ "${INTEL_NET_WAIT:-120}" != "0" ]; then
@@ -73,6 +76,12 @@ STAMP="$(python3 scripts/briefing_catchup.py stamp 2>/dev/null)"
     echo "exit $RC"
     echo
 } >> "$LOG"
+
+# The latest BRIEFING on demand (spec §14.4, ruling W2): regenerated after
+# every due run, so its first line's date is the "it didn't run" signal.
+# A failure here is logged and never breaks the run.
+python3 scripts/briefing_view.py write logs/latest_briefing.log --logs logs >/dev/null 2>&1 \
+    || echo "latest view not written (scripts/briefing_view.py failed)" >> "$LOG"
 
 if [ "$RC" -eq 0 ] && [ -s "$SUM" ]; then
     MSG="$(head -n 1 "$SUM")"
