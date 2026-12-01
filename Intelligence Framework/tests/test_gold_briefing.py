@@ -372,23 +372,26 @@ def test_a_failed_briefing_reaches_the_owner_as_a_failure(tmp_path, rc, out, why
     assert why in _notes(tmp_path)
 
 
-# ── the mute exemption: exactly six, by first word ──────────────────────────
+# ── the mute exemption: exactly seven, by first word ────────────────────────
+# 2026-11-30 (ruling Y1, live_guard_tiers_spec.md): LIVE added (the guard's
+# LIVE BRANCH); XLIVE not sent. Six before.
 # 2026-11-30 (ruling V1, alert_mute_spec.md amendment): HEARTBEAT moved from
 # not sent to sent; XHEARTBEAT added as not sent. Five gold categories before.
 
 @pytest.mark.parametrize("sub,sent", [
     ("BRIEFING", True), ("ARRIVAL", True), ("RELEASE", True), ("BREAK", True), ("LEVEL BREAK", True),
-    ("HEARTBEAT", True), ("XHEARTBEAT", False),
+    ("HEARTBEAT", True), ("XHEARTBEAT", False), ("LIVE BRANCH", True), ("XLIVE", False),
     ("ALERT", False), ("DIGEST", False), ("DECISION", False), ("RECOVERED", False),
     ("REVIEW", False), ("BREAKING", False), ("XBRIEFING", False), ("SHADOW", False),
 ])
-def test_mute_exemption_exactly_six(tmp_path, sub, sent):
+def test_mute_exemption_exactly_seven(tmp_path, sub, sent):
     import subprocess
     from test_wrapper_behavior import _project, _notes
     proj = _project(tmp_path)
     (proj / "ALERTS_MUTED").write_text("")
     script = f'PROJ="{proj}"; . "{proj}/scripts/notify.sh"; notify "{sub}" "msg" "logs/x.log"'
-    env = {"HOME": str(tmp_path / "home"), "PATH": f"{tmp_path / 'bin'}:/usr/bin:/bin"}
+    env = {"HOME": str(tmp_path / "home"), "PATH": f"{tmp_path / 'bin'}:/usr/bin:/bin",
+           "INTEL_LIVE_PROJ_PATH": str(proj)}
     (tmp_path / "home").mkdir(exist_ok=True)
     subprocess.run(["/bin/bash", "-c", script], env=env, check=True, timeout=60)
     assert ("msg" in _notes(tmp_path)) is sent
@@ -520,6 +523,7 @@ def test_a_long_notification_is_trimmed_on_a_character_boundary(tmp_path, tn):
     msg = "x" + "·" * 390            # odd offset: a byte cut at 220 or 400 splits a "·"
     script = f'PROJ="{proj}"; . "{proj}/scripts/notify.sh"; notify BRIEFING "{msg}" "logs/x.log"'
     subprocess.run(["/bin/bash", "-c", script], check=True, timeout=60,
-                   env={"HOME": str(home), "PATH": f"{tmp_path / 'bin'}:/usr/bin:/bin"})
+                   env={"HOME": str(home), "PATH": f"{tmp_path / 'bin'}:/usr/bin:/bin",
+                        "INTEL_LIVE_PROJ_PATH": str(proj)})     # live form: no TEST COPY prefix
     sent = (tmp_path / "notifications.txt").read_bytes().decode("utf-8")   # raises on a split character
     assert "·" * 200 in sent

@@ -36,8 +36,10 @@ def _repo(tmp_path, branch):
     return proj
 
 
-def _guard(proj):
+def _guard(proj, live=None):
+    """live: the path the guard treats as the live checkout (default: proj)."""
     script = (f'PROJ="{proj}"\n'
+              f'INTEL_LIVE_PROJ_PATH="{live or proj}"\n'
               'notify() { echo "NOTIFY|$1|$2|$3"; }\n'
               f'. "{GUARD}"\n'
               'live_guard "logs/brief_test.log"\n'
@@ -56,8 +58,10 @@ def test_main_is_silent(tmp_path):
 def test_off_main_alerts_in_log_and_notification(tmp_path, branch):
     out, log = _guard(_repo(tmp_path, branch))
     assert log.startswith("##ALERT## LIVE BRANCH:")
-    assert "NOTIFY|ALERT|" in out and "rc=0" in out
-    expected = branch if branch != "DETACHED" else "detached HEAD"
+    assert "NOTIFY|LIVE BRANCH|" in out and "rc=0" in out
+    # 2026-11-30 (ruling Y1/Y2, live_guard_tiers_spec.md): category ALERT ->
+    # LIVE BRANCH; "detached HEAD or git unavailable" -> "detached at <sha>".
+    expected = f"on branch {branch}" if branch != "DETACHED" else "detached at "
     assert expected in log
 
 
@@ -111,7 +115,7 @@ def test_unparseable_python_alerts_and_says_so(tmp_path):
     out, log = _guard(proj)
     assert log.startswith("##ALERT## LIVE CODE MODIFIED:")
     assert "levels_context.py (does not parse)" in log
-    assert "NOTIFY|ALERT|" in out and "levels_context.py" in out and "rc=0" in out
+    assert "NOTIFY|LIVE BRANCH|" in out and "levels_context.py" in out and "rc=0" in out
 
 
 def test_parseable_edit_still_alerts(tmp_path):
@@ -121,7 +125,7 @@ def test_parseable_edit_still_alerts(tmp_path):
     out, log = _guard(proj)
     assert log.startswith("##ALERT## LIVE CODE MODIFIED:")
     assert "levels_context.py" in log and "does not parse" not in log
-    assert "NOTIFY|ALERT|" in out
+    assert "NOTIFY|LIVE BRANCH|" in out
 
 
 def test_staged_and_shell_and_deleted_edits_alert(tmp_path):
@@ -132,7 +136,7 @@ def test_staged_and_shell_and_deleted_edits_alert(tmp_path):
     out, log = _guard(proj)
     assert "scripts/wrapper.sh" in log
     assert "levels_context.py (deleted)" in log
-    assert "NOTIFY|ALERT|" in out
+    assert "NOTIFY|LIVE BRANCH|" in out
 
 
 @pytest.mark.parametrize("what", ["doc", "outside_project", "untracked"])
@@ -159,7 +163,7 @@ def test_alert_repeats_while_the_condition_persists(tmp_path):
     _guard(proj)
     out, log = _guard(proj)
     assert log.count("##ALERT## LIVE CODE MODIFIED:") == 2
-    assert "NOTIFY|ALERT|" in out
+    assert "NOTIFY|LIVE BRANCH|" in out
 
 
 def test_off_main_and_modified_code_both_alert(tmp_path):
@@ -168,4 +172,42 @@ def test_off_main_and_modified_code_both_alert(tmp_path):
     (proj / "levels_context.py").write_text('result = {}\nresult["n] = 1\n')
     out, log = _guard(proj)
     assert "##ALERT## LIVE BRANCH:" in log and "##ALERT## LIVE CODE MODIFIED:" in log
-    assert out.count("NOTIFY|ALERT|") == 2
+    assert out.count("NOTIFY|LIVE BRANCH|") == 2
+
+
+# ── Y2: git unavailable is not "not main" (live_guard_tiers_spec.md) ────────
+
+def test_a_test_copy_without_git_is_one_plain_line_and_no_notification(tmp_path):
+    proj = tmp_path / "copy"
+    (proj / "logs").mkdir(parents=True)
+    out, log = _guard(proj, live=str(tmp_path / "the-live-checkout"))
+    assert "NOTIFY" not in out and "rc=0" in out
+    assert log == "guard: not a git checkout (a test copy); branch and code not checked\n"
+    assert "##ALERT##" not in log
+
+
+def test_the_live_checkout_without_git_is_guard_blind(tmp_path):
+    proj = tmp_path / "live"
+    (proj / "logs").mkdir(parents=True)
+    out, log = _guard(proj)                       # proj IS the live path here
+    assert log.startswith("##ALERT## GUARD BLIND: Cannot check the live checkout: git unavailable")
+    assert "NOTIFY|ALERT|Cannot check the live checkout" in out
+    assert "LIVE BRANCH" not in out and "not main" not in log
+
+
+def test_detached_names_its_commit(tmp_path):
+    proj = _repo(tmp_path, "DETACHED")
+    sha = subprocess.run(["git", "-C", str(proj), "log", "-1", "--format=%h"],
+                         capture_output=True, text=True).stdout.strip()
+    out, log = _guard(proj)
+    assert f"Live checkout is detached at {sha} (committed " in log
+
+
+def test_the_guard_works_sourced_without_notify_sh(tmp_path):
+    """Its own tests source it alone: the _nt_is_live fallback must exist."""
+    proj = tmp_path / "copy"
+    (proj / "logs").mkdir(parents=True)
+    script = (f'PROJ="{proj}"\nnotify() {{ echo "NOTIFY|$1"; }}\n. "{GUARD}"\n'
+              'type _nt_is_live >/dev/null && echo has-fallback\nlive_guard "logs/x.log"\n')
+    r = subprocess.run(["/bin/bash", "-c", script], capture_output=True, text=True)
+    assert "has-fallback" in r.stdout and "NOTIFY" not in r.stdout

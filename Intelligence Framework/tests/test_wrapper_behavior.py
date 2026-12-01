@@ -86,8 +86,12 @@ def _run(tmp_path, proj, wrapper, *args, disabled="", env=None):
     # INTEL_LAUNCHD_DISABLED stands in for launchd's disabled list (run_count),
     # so a wrapper under test never reads this machine's real launchd state
     # (2026-11-17: the real GBP jobs are disabled by owner ruling M1).
+    # INTEL_LIVE_PROJ_PATH: these tests model the live system, so the temp
+    # project stands in for the live checkout (no TEST COPY mark;
+    # live_guard_tiers_spec.md). Tests of the mark override it.
     env = {"HOME": str(home), "PATH": f"{tmp_path / 'bin'}:/usr/bin:/bin",
            "INTEL_NO_ENV_FILE": "1", "INTEL_PROJ": str(proj),
+           "INTEL_LIVE_PROJ_PATH": str(proj),
            "INTEL_LAUNCHD_DISABLED": disabled, **(env or {})}
     r = subprocess.run(["/bin/bash", str(proj / "scripts" / wrapper), *args],
                        env=env, capture_output=True, text=True, timeout=60)
@@ -1246,3 +1250,42 @@ def test_v1_other_categories_stay_muted(tmp_path):
     subprocess.run(["/bin/bash", "-c", script], env=env, check=True, timeout=60)
     assert "digest text" not in _notes(tmp_path)
     assert "MUTED (not sent" in (proj / "logs" / "x.log").read_text()
+
+
+# ── Y2/Y3: the heartbeat's live-checkout line, and test-copy marking ────────
+
+def test_y2_the_heartbeat_reports_the_live_checkout_on_main(tmp_path):
+    proj = _heartbeat_project(tmp_path)
+    _run(tmp_path, proj, "weekly_heartbeat.sh")
+    assert re.search(r"live checkout: on main at [0-9a-f]{7}", _log(proj, "heartbeat"))
+    assert "healthy |" in _notes(tmp_path)
+
+
+def test_y2_a_heartbeat_off_main_needs_attention(tmp_path):
+    proj = _heartbeat_project(tmp_path)
+    subprocess.run(["git", "-C", str(proj), "checkout", "-q", "-b", "feat/x"], check=True)
+    _run(tmp_path, proj, "weekly_heartbeat.sh")
+    notes = _notes(tmp_path)
+    assert "live checkout: LIVE BRANCH, on branch feat/x" in _log(proj, "heartbeat")
+    assert "NEEDS ATTENTION" in notes and 'subtitle "LIVE BRANCH"' in notes
+
+
+def test_y2_a_live_checkout_without_git_is_guard_blind(tmp_path):
+    proj = _heartbeat_project(tmp_path)
+    shutil.rmtree(proj / ".git")
+    _run(tmp_path, proj, "weekly_heartbeat.sh")
+    log, notes = _log(proj, "heartbeat"), _notes(tmp_path)
+    assert "live checkout: GUARD BLIND (git unavailable" in log
+    assert "##ALERT## GUARD BLIND" in log and "NEEDS ATTENTION" in notes
+
+
+def test_y3_a_test_copy_heartbeat_is_marked_and_not_an_alert(tmp_path):
+    """The I35 shape: the real heartbeat on a copy with no .git."""
+    proj = _heartbeat_project(tmp_path)
+    shutil.rmtree(proj / ".git")
+    _run(tmp_path, proj, "weekly_heartbeat.sh", env={"INTEL_LIVE_PROJ_PATH": "/the/live/checkout"})
+    log, notes = _log(proj, "heartbeat"), _notes(tmp_path)
+    assert "live checkout: not a git checkout (a test copy)" in log
+    assert "##ALERT##" not in log and "LIVE BRANCH" not in notes and "GUARD BLIND" not in notes
+    assert 'with title "Intelligence Framework · TEST COPY"' in notes
+    assert "TEST COPY, not the live system · " in notes

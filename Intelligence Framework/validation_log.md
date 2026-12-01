@@ -9066,3 +9066,114 @@ These start once the updated plist is reloaded, which is a live change made only
   - The first catch-up on a real wake after a missed 3:45 AM PT, and the first battery-sleep morning: still PENDING. The Mac was awake and charging at 3:45 today.
 - **Ruling Y4:** with the brief confirmed, `feat/briefing-view` (W2) is merged.
   - `feat/guard-tiers` (Y1–Y3) stays held until the next BRIEFING (Tue 1 Dec 3:45 AM PT) is confirmed on the merged view. Y4's reason: one change at a time on the BRIEFING path, and the guard runs inside every due run.
+
+## 2026-11-30 — LIVE GUARD TIERS AND TEST-COPY MARKING (rulings Y1–Y3); X1–X5 premise checked; incident I35 (free zone; branch `feat/guard-tiers`; merge held by ruling Y4)
+
+### X1–X5: the premise did not hold
+- X2–X5 assumed a detached live checkout. **The live checkout was on `main`:** HEAD 3195906, `refs/heads/main`, equal to `origin/main` (0 ahead, 0 behind), clean working tree (checked 2026-11-30 3:16 AM PT).
+- `git reflog` since 2026-11-17 shows 25 HEAD moves, all merges into `main` or commits on `main`: no checkout, switch, reset or detach.
+- The real logs hold zero live-guard alerts since 2026-11-17. The same search found the alert twice in each Gate 2 copy's heartbeat log (positive control; neither copy had `.git`).
+- **The alert the reviewers saw came from those copies.** The guard reported "detached HEAD or git unavailable" for a folder with no git.
+- **X3:** 24 validation_log entries since 2026-11-17 mention runs on the live project or a copy of it. All of them ran either `main` as checked out at the time, or branch code deliberately laid over a copy (pre-merge Gate 2). None was re-run. The sorting into those two groups was by keyword, not a line-by-line audit; the conclusion rests on the reflog.
+- **The W1 statement "the new wrapper is live" holds:** 93c28c0 is an ancestor of HEAD, and the wrapper files equal HEAD.
+- **X5:** the BRIEFING plist had already been reloaded at 3:06 AM PT under W1, before X arrived.
+
+### Y1–Y3: what changed
+- **Spec first:** `docs/specs/live_guard_tiers_spec.md` (969b73d). Build 4601307.
+- **Y1:** the guard sends under a new LIVE BRANCH category, both for not on `main` and for modified code. `notify.sh` exempts the first word LIVE. ALERT stays muted.
+  - Pinned exemption list, old → new: seven (`LIVE BRANCH` sent, `XLIVE` not sent).
+- **Y2:** three tiers, decided by `git rev-parse --is-inside-work-tree` and whether `$PROJ` is the live path:
+  - not on `main` (with "on branch X" or "detached at <sha> (committed <date>)"): LIVE BRANCH, exempt;
+  - git unavailable on the live checkout: `##ALERT## GUARD BLIND`, sent as ALERT;
+  - git unavailable on a copy: one plain line, no notification.
+  - The heartbeat gains a `live checkout:` line, and LIVE BRANCH and GUARD BLIND join NEEDS ATTENTION.
+- **Y3:** `notify.sh` marks every notification sent from a path other than the live checkout. The title becomes `Intelligence Framework · TEST COPY`, and the message starts `TEST COPY, not the live system · `. The subtitle is unchanged, so the exemption still reads it.
+  - **Test change, disclosed:** tests that model the live system now declare their temp project as the live path (`INTEL_LIVE_PROJ_PATH`). Without that, 17 tests failed on the new mark and category; with it, they pass unchanged, and new tests cover the mark.
+
+### Gate 1
+- 14 new tests (full suite 1561 → 1575):
+  - guard: test copy, GUARD BLIND, detached sha, the fallback when sourced alone;
+  - notify: the mark on both sending paths, no mark on the live path, the default live path;
+  - exemption: 2 cases;
+  - heartbeat: on main, off main, GUARD BLIND, the I35 shape.
+- **Mutants,** each applied (`git diff --numstat` 1/1) and reverted (`grep -c MUTANT` 0):
+
+  | Mutant | Result |
+  |---|---|
+  | LIVE not exempt | 1 failed |
+  | GUARD BLIND read as a test copy | 1 failed |
+  | every path treated as live | 3 failed |
+  | the heartbeat ignores live-checkout trouble | 2 failed |
+  | not on `main` sent as ALERT again | 3 failed |
+
+  Clean: 32 passed.
+
+### Gate 2 (2026-11-30, 3:36 AM PT)
+- **The branch guard on the real live checkout,** with notify stubbed: treated as live, silent, no log written.
+- **The real heartbeat** (branch scripts) on a temp copy without `.git`, with the real HOME and notifier:
+  - log lines "guard: not a git checkout (a test copy)" and "live checkout: not a git checkout (a test copy)", with no `##ALERT##`;
+  - the copy's ledger row `2026-11-30T11:36:09Z,HEARTBEAT,,,"TEST COPY, not the live system · NEEDS ATTENTION | briefing: SHORTFALL …"`.
+- The live project was UNCHANGED (digest of 1,257 files).
+
+### Merge: held (ruling Y4)
+- The guard runs inside every due BRIEFING run. This merges only after today's first 3:45 AM PT BRIEFING on the reloaded schedule has run and been confirmed. The W2 view (`feat/briefing-view`) is held for the same reason.
+
+**Suite on the branch:** 1575 passed, 10 skipped, 3 deselected, 16 xfailed.
+
+---
+
+## 2026-12-01 — GATE 3: the Tue 1 Dec BRIEFING and the first `latest_briefing.log` regeneration CONFIRMED; test notification (ruling AA3) delivered and clicked; guard tiers merged (ruling AA4)
+
+### The BRIEFING, Tue 1 Dec 2026, 3:45 AM PT
+- `logs/briefing_2026-12-01.log` holds exactly one block:
+  - header `2026-12-01 03:45:08 PST`;
+  - `network: api-fxtrade.oanda.com reachable after 0s`;
+  - the full BRIEFING (gold $3,668.24);
+  - `catch-up: missed: Wed 25 Nov, Thu 26 Nov, Fri 27 Nov`;
+  - `exit 0`;
+  - `SENT WHILE MUTED (exempt category) BRIEFING`.
+- **`notification_log.csv`:** `2026-12-01T11:45:09Z,BRIEFING,XAU_USD,,"Gold $3,668.24 at 3:45 AM PT · …"`. On time (not LATE).
+- **The macOS log:** the banner was shown at 3:45:09 AM PT with no Focus suppression, and clicked at 3:45:16 AM PT.
+- **launchd:** last exit 0.
+- **The missed list repeats by design** (§14.3: the weekdays missed in the last 7 days).
+  - `briefing_catchup.missed` on the real day logs keeps Wed 25 Nov in the list through Wed 2 Dec.
+  - Fri 27 Nov is the last of the three to drop out: it is still listed on Fri 4 Dec.
+- **Power:** the Mac woke at 3:02 AM PT on user activity (lid) and stayed awake on battery through the run.
+  - So this was not a battery-SLEEP morning, and that §14.3a item stays PENDING.
+
+### `logs/latest_briefing.log` (the W2 Gate 3 item): CONFIRMED
+- The file was created at 3:45 AM PT by the due run. Before the run (3:32 AM PT) it did not exist.
+- Its first two lines read `LAST BRIEFING SENT: Tue 01 Dec 2026 3:45 AM PT` and `LAST TRY: Tue 01 Dec 2026 3:45 AM PT, sent`.
+- Its content equals a fresh `briefing_view.render('logs')`, compared in code.
+
+### Test notification (ruling AA3)
+- **Sent** at 3:25:34 AM PT, through the production sender (terminal-notifier):
+  - title "Intelligence Framework", subtitle "TEST";
+  - body: "Test notification (ruling AA3) … not recorded in the notification ledger";
+  - click target `logs/briefing_2026-11-30.log`.
+  - No ledger row was written: a test is not a notification of the system.
+- **Notification Center database:** record 97883, `presented = 1`, at 11:25:34Z.
+- **The macOS log:** "displaying as banner" with interruption suppression "none". Then "notification clicked" at 3:25:40 AM PT, which removed it from Notification Center.
+- **The owner** pasted the opened file (the 30 Nov BRIEFING), so the click-through is confirmed end to end.
+
+### Notification Center findings (W3, recorded with this merge as promised)
+- **W3, observed 2026-11-30 in the Notification Center database:** the three BRIEFING FAILED notifications (Wed 25, Thu 26, Fri 27 Nov) were delivered and still in Notification Center. They were buried under the sports-edge alerts from the same sender:
+  - 23, 24 and 16 more same-sender notifications in the 12 hours after each one;
+  - 95 of the 99 notifications since 24 Nov were sports-edge.
+  - The owner did not see them (ruling W3 answer).
+- **Notification Center keeps the latest 100 records for this sender.** The count was 100 before the test.
+  - The Wed 25 Nov failure (11:59Z) had dropped out by 1 Dec 11:25Z; the oldest record left was 25 Nov 15:47Z.
+  - With sports-edge on the same sender, a framework notification lasts about six days. This supports ruling AA2: the view, not Notification Center, is the primary channel.
+- **The 30 Nov BRIEFING notification:** a Focus mode delayed its delivery from 3:45 to 4:28 AM PT ("interruptionSuppression: delay delivery").
+  - What happened to it after that is NOT DETERMINED: the detailed macOS log no longer covers that morning.
+- **Between 3:32 and 3:46 AM PT on 1 Dec,** every record from this sender left Notification Center: 0 remain, including the Thu and Fri failures. Cause NOT DETERMINED. Notification Center was opened from the menu at 3:45:15 AM PT.
+
+### Merge (ruling AA4)
+- With today's BRIEFING confirmed, `feat/guard-tiers` (Y1–Y3, incident I35) is merged.
+- `main` was merged into the branch first. The only conflict was this file: both appended entries, and both are kept, main's first, with no line of `main` removed.
+- **Suite on the merged branch:** 1588 passed, 10 skipped, 3 deselected, 16 xfailed.
+
+### Gate 3 — PENDING LIVE CONFIRMATION
+- The first BRIEFING after this merge: a due run carrying the new guard on the live checkout (Wed 2 Dec 3:45 AM PT).
+- The first battery-SLEEP morning on the 12-slot schedule (§14.3a), and the forced catch-up night (ruling AA5).
+- The Sun 6 Dec heartbeat with the live-checkout line (Y3).
