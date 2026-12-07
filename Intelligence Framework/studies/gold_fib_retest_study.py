@@ -5,15 +5,16 @@ usage:
   python3 -I gold_fib_retest_study.py counts <legs_archive_dir> <fred_dir>
   python3 -I gold_fib_retest_study.py full <legs_archive_dir> <fred_dir> <report_md>
 
-counts prints, per cell and era, breaks, voids, 1:3 skips, orders, fills and
-cancels with NO R and NO outcome, and without the one-slot rule (the number of
-trades after that rule depends on how long trades last, so it is not printed).
-full runs once: it refuses if the report file exists, if the spec's bytes are
-not the frozen ones, or if any data or rate file's sha256 differs.
+counts prints, per cell and era, breaks, orders, entries, cancels and kills
+with NO R and NO outcome: once without the one-slot rule (an upper bound on
+N), and once with the slot held by every order to its deadline and every
+entry to its time exit (an outcome-free lower bound on N). full runs once: it
+refuses if the report file exists, if the spec's bytes are not the frozen
+ones, or if any data or rate file's sha256 differs.
 
 Every rule is written for a BUY. A SELL runs the same code on mirrored prices
 (every price negated, high and low swapped), so the two sides cannot drift
-apart; prices are mapped back only for costs and the report.
+apart; a hand-built SELL test checks the mirror independently.
 """
 import bisect
 import csv
@@ -49,19 +50,25 @@ EXAM = ("2014-01-01", "2021-04-25")
 GOLD_START = "2006-03-20T22:00"
 
 SPREAD = 0.50                 # §2 round trip, dollars (placeholder; no venue, J5)
+SPREAD_STRESS, SPREAD_PCT = 1.00, 0.00012          # §7 side results (GMW-1's values)
 MARKUP = 2.5                  # §2 financing markup, % a year
-STOP_ATR = 0.30               # §3.4 stop = level - 0.30 daily ATR
+STOP_ATR = 0.30               # §3.4 S stop = level - 0.30 daily ATR
+D_BUFFER_ATR = 0.05           # §3.5 D stop = retest low - 0.05 daily ATR ...
+D_MIN_STOP_ATR = 0.10         # ... never nearer the entry than 0.10 daily ATR
+MAX_STOP_ATR = 1.5            # §3.5 D skipped if its stop is farther than 1.5 daily ATR
 MIN_RR = 3.0                  # §3.4 the owner's 1:3 rule
 TP1, TP2 = 0.27, 0.618        # §3.3 extension beyond B, in units of (B - A)
-ATR_N, TREND_N = 14, 65       # §3.4 ATR sessions; §7.6 13-week direction in sessions
-CELLS = {"S": {"tf": "H4", "k": 4, "bar": timedelta(hours=4), "window": 30, "hold": 120},
-         "D": {"tf": "H1", "k": 5, "bar": timedelta(hours=1)}}
+ATR_N, TREND_N = 14, 65       # ATR sessions; §7 13-week direction in sessions
+CELLS = {"S": {"tf": "H4", "k": 4, "bar": timedelta(hours=4), "window_bars": 30, "hold_bars": 120},
+         "D": {"tf": "H1", "k": 5, "bar": timedelta(hours=1), "window": timedelta(hours=24),
+               "hold": timedelta(hours=24)}}
 ALPHA = 1 - (1 - 0.05) ** 0.5                     # Šidák, family of two (0.025321)
-CONF_LOWER, CONF_UPPER = 1 - ALPHA, 0.90
+CONF_LOWER, CONF_UPPER, CONF_DRIFT = 1 - ALPHA, 0.90, 0.90
 REFUTE_LINE, MIN_N = 0.05, 20
 RESAMPLES, SEED = 20000, 7
 SUFFIX = "placeholder costs; no venue (J5)"
 H1BAR = timedelta(hours=1)
+NEVER = datetime.max.replace(tzinfo=UTC)
 
 
 # ── data ─────────────────────────────────────────────────────────────────────
@@ -121,7 +128,7 @@ def rate_on(rates, day):
 
 
 def load_events():
-    """UTC times of US jobs, CPI and Fed statements (§7.4)."""
+    """UTC times of US jobs, CPI and Fed statements (§7)."""
     out = []
     with open(EVENTS, newline="") as fh:
         for r in csv.DictReader(fh):
@@ -161,6 +168,7 @@ def atr_before(sess, sday):
 
 
 def trend_before(sess, sday):
+    """+1 / -1 / 0: the last completed session's close vs TREND_N sessions before it."""
     days, closes, _ = sess
     k = bisect.bisect_left(days, sday)
     if k - 1 - TREND_N < 0:
@@ -169,13 +177,7 @@ def trend_before(sess, sday):
     return 1 if d > 0 else -1 if d < 0 else 0
 
 
-def session_close(t):
-    """17:00 New York at the end of the session holding instant t."""
-    d = C.session_day(t)
-    return datetime(d.year, d.month, d.day, 17, 0, tzinfo=NY).astimezone(UTC)
-
-
-# ── structure (§3.1–3.3), long space ─────────────────────────────────────────
+# ── structure (§3.1–3.2), long space ─────────────────────────────────────────
 
 def swing_highs(H, k):
     """Indices i whose high is strictly above the k highs on each side.
@@ -185,9 +187,10 @@ def swing_highs(H, k):
 
 
 def find_setups(bars, k):
-    """Breaks of the latest confirmed swing high, long space. Each setup:
-    level, level_i, break_i, B_i, conf_i, A, B, void (None or a reason).
-    Uses bars up to conf_i only (§8; the truncation test proves it)."""
+    """Breaks of the latest confirmed swing high, long space: level, level_i,
+    break_i, A (lowest low from the level's swing bar to the break bar), B0
+    (the break bar's high). Each setup is decided at the break bar's close and
+    reads no later bar (the truncation test proves it)."""
     H = [b[2] for b in bars]
     L = [b[3] for b in bars]
     Cl = [b[4] for b in bars]
@@ -201,124 +204,124 @@ def find_setups(bars, k):
         if level_i is None or broken or Cl[j] <= H[level_i]:
             continue
         broken = True
-        level = H[level_i]
-        s = {"level": level, "level_i": level_i, "break_i": j, "void": None}
-        if p >= len(hs):                              # no later swing high in the data
-            s["void"] = "no_extreme_in_data"
-            out.append(s)
-            continue
-        bi = hs[p]                                    # first swing confirmed at or after bar j
-        s.update(B_i=bi, conf_i=bi + k, B=H[bi], A=min(L[level_i:bi + 1]))
-        if s["B"] <= level:
-            s["void"] = "extreme_not_above_level"
-        else:
-            for m in range(j + 1, bi + k + 1):
-                if Cl[m] < level:
-                    s["void"] = "failed_break"
-                    break
-        s["min_low_to_conf"] = min(L[j + 1:bi + k + 1]) if bi + k > j else None
-        out.append(s)
+        out.append({"level": H[level_i], "level_i": level_i, "break_i": j,
+                    "A": min(L[level_i:j + 1]), "B0": H[j]})
     return out
 
 
-def targets(s):
-    leg = s["B"] - s["A"]
-    return s["B"] + TP1 * leg, s["B"] + TP2 * leg
+def tp(B, A, x):
+    return B + x * (B - A)
 
 
-# ── execution on 1-hour bars (§3.4–3.5), long space ──────────────────────────
+# ── waiting for the retest (§3.4 S, §3.5 D), long space, on 1-hour bars ──────
 
-def fill(h1, start, deadline, level, stop, tp1):
-    """Wait for the retest. Returns (status, index): filled / cancel_tp /
-    cancel_window / gap_through_stop / end_of_data."""
-    i = start
-    while i < len(h1):
+def wait_s(h1, start, deadline, s, atr, off=0.0):
+    """S: a buy limit at the level from the break close. The extreme B runs
+    (highest high of the bars before the current one) until the entry and is
+    then frozen. A touch enters only if TP1 from that B gives 1:3; otherwise
+    the order waits, and dies if price trades through the stop line.
+    off: half spread for the literal bid/ask side result (0 for the verdict)."""
+    level, A = s["level"], s["A"]
+    stop = level - STOP_ATR * atr
+    B = s["B0"]
+    for i in range(start, len(h1)):
         t, o, h, lo, c = h1[i]
         if t >= deadline:
-            return "cancel_window", i
-        if lo <= level:
-            if o <= stop:
-                return "gap_through_stop", i
-            return "filled", i
-        if h >= tp1:
-            return "cancel_tp", i
-        i += 1
-    return "end_of_data", i
+            return "cancel_window", {"i": i}
+        tp1 = tp(B, A, TP1)
+        if lo <= level - off:
+            rr = (tp1 - level - SPREAD) / (level - stop + SPREAD)
+            if rr >= MIN_RR:
+                if o <= stop + off:
+                    return "gap_through_stop", {"i": i}
+                return "entered", {"i": i, "entry": min(o + off, level), "stop": stop, "B": B,
+                                   "risk": level - stop, "rr": rr, "on_bar": True}
+            if lo <= stop:
+                return "killed_stop_line", {"i": i}
+        elif h >= tp1 + off:
+            return "cancel_tp", {"i": i}
+        B = max(B, h)
+    return "end_of_data", {"i": len(h1)}
 
 
-def manage(h1, fi, entry, level, stop, target, xi, track=False):
-    """Exit after a fill at bar fi. xi = index of the time-exit bar.
-    Returns (exit index, exit price, how, max high) or None if the data ends."""
-    t, o, h, lo, c = h1[fi]
-    mfe = h
-    if lo <= stop:
-        return fi, stop, "stop", mfe
-    if o <= level and h >= target:
-        return fi, target, "target", mfe
-    if fi >= xi:
-        return fi, c, "time", mfe
+def wait_d(h1, start, deadline, s, atr, off=0.0):
+    """D: after the break, wait for a touch of the level (B frozen at the touch,
+    from the bars before it); track the retest low; enter at the close of the
+    first bar closing back above the level. Stop = retest low - 0.05 ATR, never
+    nearer the entry than 0.10 ATR. Killed if price trades at or below the
+    impulse origin A before entry."""
+    level, A = s["level"], s["A"]
+    B, rlow = s["B0"], None
+    for i in range(start, len(h1)):
+        t, o, h, lo, c = h1[i]
+        if t >= deadline:
+            return "cancel_window", {"i": i}
+        if rlow is None:
+            if lo <= level:
+                rlow = lo
+            elif h >= tp(B, A, TP1):
+                return "cancel_tp", {"i": i}
+            else:
+                B = max(B, h)
+                continue
+        rlow = min(rlow, lo)
+        if lo <= A:
+            return "killed_origin", {"i": i}
+        if c > level + off:
+            entry = c + off
+            stop = min(rlow - D_BUFFER_ATR * atr, entry - D_MIN_STOP_ATR * atr)
+            if entry - stop > MAX_STOP_ATR * atr:
+                return "stop_too_wide", {"i": i}
+            rr = (tp(B, A, TP1) - entry - SPREAD) / (entry - stop + SPREAD)
+            if rr < MIN_RR:
+                return "below_1to3", {"i": i, "rr": rr}
+            return "entered", {"i": i, "entry": entry, "stop": stop, "B": B, "risk": entry - stop,
+                               "rr": rr, "on_bar": False}
+    return "end_of_data", {"i": len(h1)}
+
+
+# ── managing the trade (§3.6), long space ────────────────────────────────────
+
+def manage(h1, fi, entry, stop, target, xi, on_bar, level=None, off=0.0):
+    """Exit after an entry at bar fi. on_bar: the entry happened inside bar fi
+    (S limit), so bar fi is checked too; otherwise management starts at fi+1
+    (D and controls, entered at fi's close). xi = index of the time-exit bar.
+    Returns (exit index, exit price, how, highest high) or None if the data ends."""
+    mfe = entry
+    if on_bar:
+        t, o, h, lo, c = h1[fi]
+        mfe = h
+        if lo <= stop + off:
+            return fi, stop, "stop", mfe
+        if o <= level - off and h >= target + off:
+            return fi, target, "target", mfe
+        if fi >= xi:
+            return fi, c - off, "time", mfe
     for j in range(fi + 1, len(h1)):
         t, o, h, lo, c = h1[j]
-        if o <= stop:
-            return j, o, "stop_gap", mfe
-        if lo <= stop:
+        if o <= stop + off:
+            return j, o - off, "stop_gap", mfe
+        if lo <= stop + off:
             return j, stop, "stop", mfe
-        if o >= target:
-            return j, o, "target_gap", max(mfe, h) if track else mfe
-        if h >= target:
-            return j, target, "target", max(mfe, h) if track else mfe
+        if o >= target + off:
+            return j, o - off, "target_gap", max(mfe, h)
+        if h >= target + off:
+            return j, target, "target", max(mfe, h)
         mfe = max(mfe, h)
         if j >= xi:
-            return j, c, "time", mfe
+            return j, c - off, "time", mfe
     return None
 
 
-def time_exit_index(h1, times, fi, cell):
+def time_exit_index(times, fi, cell, entry_t):
+    """S: the 120th 1-hour bar after the entry bar. D: the last bar closing at
+    or before entry + 24 hours."""
     if cell == "S":
-        return fi + CELLS["S"]["hold"]
-    close = session_close(h1[fi][0])
-    return bisect.bisect_left(times, close) - 1      # last bar opening before the roll
+        return fi + CELLS["S"]["hold_bars"]
+    return bisect.bisect_right(times, entry_t + CELLS["D"]["hold"] - H1BAR) - 1
 
 
-# ── one era, one cell ────────────────────────────────────────────────────────
-
-def build_orders(sbars, cell, sess):
-    """Every setup of both sides with its order (or skip reason), in order-time
-    order. Prices in each side's own long space."""
-    cfg = CELLS[cell]
-    orders = []
-    for side, bars in (("long", sbars), ("short", mirror(sbars))):
-        for s in find_setups(bars, cfg["k"]):
-            s["side"] = side
-            if s["void"]:
-                orders.append(s)
-                continue
-            s["order_t"] = bars[s["conf_i"]][0] + cfg["bar"]
-            atr = atr_before(sess, C.session_day(s["order_t"]))
-            if atr is None:
-                s["void"] = "no_atr"
-                orders.append(s)
-                continue
-            s["atr"] = atr
-            s["stop"] = s["level"] - STOP_ATR * atr
-            if s["min_low_to_conf"] is not None and s["min_low_to_conf"] <= s["stop"]:
-                s["void"] = "stop_before_order"
-                orders.append(s)
-                continue
-            s["tp1"], s["tp2"] = targets(s)
-            s["rr"] = (s["tp1"] - s["level"] - SPREAD) / (s["level"] - s["stop"] + SPREAD)
-            if s["rr"] < MIN_RR:
-                s["void"] = "below_1to3"
-            if cell == "S":
-                s["deadline"] = bars[min(s["conf_i"] + cfg["window"], len(bars) - 1)][0] + cfg["bar"]
-                if s["conf_i"] + cfg["window"] >= len(bars):
-                    s["deadline"] = datetime.max.replace(tzinfo=UTC)
-            else:
-                s["deadline"] = session_close(s["order_t"])
-            orders.append(s)
-    orders.sort(key=lambda s: (s.get("order_t") or sbars[s["break_i"]][0], s["break_i"], s["side"]))
-    return orders
-
+# ── costs ────────────────────────────────────────────────────────────────────
 
 def financing(side, entry_px, t_in, t_out, rates):
     n = held_nights(t_in, t_out)
@@ -328,122 +331,159 @@ def financing(side, entry_px, t_in, t_out, rates):
     return abs(entry_px) * pct / 100 / 365 * n
 
 
-def r_value(side, entry, exit_px, stop, t_in, t_out, rates):
-    fin = financing(side, entry, t_in, t_out, rates)
-    return (exit_px - entry - SPREAD - fin) / (entry - stop), fin
+def r_value(gross, spread, fin, risk):
+    """R on the PLANNED risk: position size is fixed when the order is set."""
+    return (gross - spread - fin) / risk
 
 
-def run_cell(h1, sbars, dbars, cell, rates, events=(), slot=True, rng_seed=SEED, rr_out=None):
-    """Returns (trades, counts). With slot=False, every non-void order is
-    simulated for its fill only (counts mode: no exit, no R)."""
+# ── one era, one cell ────────────────────────────────────────────────────────
+
+def build_setups(sbars, cell, sess):
+    """Every break of both sides with its order time, ATR and deadline (long
+    space per side), sorted by order time; long before short on a tie."""
+    cfg = CELLS[cell]
+    out = []
+    for side, bars in (("long", sbars), ("short", mirror(sbars))):
+        for s in find_setups(bars, cfg["k"]):
+            s["side"] = side
+            s["order_t"] = bars[s["break_i"]][0] + cfg["bar"]
+            s["atr"] = atr_before(sess, C.session_day(s["order_t"]))
+            if cell == "S":
+                d = s["break_i"] + cfg["window_bars"]
+                s["deadline"] = bars[d][0] + cfg["bar"] if d < len(bars) else NEVER
+            else:
+                s["deadline"] = s["order_t"] + cfg["window"]
+            out.append(s)
+    out.sort(key=lambda s: (s["order_t"], s["side"]))
+    return out
+
+
+def run_cell(h1, sbars, dbars, cell, rates, events=(), mode="full", rng_seed=SEED):
+    """mode "full": the slot rule, trades with R and side results. mode
+    "counts": no slot, waits only (no exit, no R). mode "floor": the slot held
+    by every order to its deadline and every entry to its time exit (an
+    outcome-free lower bound on N; no exit, no R). Returns (trades, counts)."""
     sess = session_table(dbars)
     h1m = mirror(h1)
     times = [b[0] for b in h1]
     cnt = Counter()
     trades = []
     busy_until = None
-    for s in build_orders(sbars, cell, sess):
+    waiter = wait_s if cell == "S" else wait_d
+    for s in build_setups(sbars, cell, sess):
         cnt["breaks"] += 1
-        cnt[f"breaks_{s['side']}"] += 1
-        if s["void"]:
-            cnt["void_" + s["void"]] += 1
+        if s["atr"] is None:
+            cnt["no_atr"] += 1
             continue
-        if slot and busy_until is not None and s["order_t"] < busy_until:
+        if mode != "counts" and busy_until is not None and s["order_t"] < busy_until:
             cnt["skip_slot"] += 1
             continue
         cnt["orders"] += 1
         bars = h1 if s["side"] == "long" else h1m
         start = bisect.bisect_left(times, s["order_t"])
-        status, fi = fill(bars, start, s["deadline"], s["level"], s["stop"], s["tp1"])
+        status, w = waiter(bars, start, s["deadline"], s, s["atr"])
         cnt[status] += 1
-        if status != "filled":
-            if status == "cancel_window":
+        i = w["i"]
+        if status != "entered":
+            if status == "cancel_window" or mode == "floor":
                 busy_until = s["deadline"]
             elif status == "end_of_data":
-                busy_until = datetime.max.replace(tzinfo=UTC)
+                busy_until = NEVER
             else:
-                busy_until = times[fi] + H1BAR
+                busy_until = times[i] + H1BAR
             continue
-        cnt[f"filled_{s['side']}"] += 1
-        if not slot:
-            if rr_out is not None:
-                rr_out.append(s["rr"])
+        cnt[f"entered_{s['side']}"] += 1
+        if w["on_bar"] and bars[i][1] < s["level"]:
+            cnt["gap_fills"] += 1
+        entry_t = times[i] if w["on_bar"] else times[i] + H1BAR
+        xi = time_exit_index(times, i, cell, entry_t)
+        if mode == "counts":
             continue
-        entry = min(bars[fi][1], s["level"])
-        xi = time_exit_index(bars, times, fi, cell)
-        res = manage(bars, fi, entry, s["level"], s["stop"], s["tp1"], xi)
+        if mode == "floor":
+            busy_until = times[xi] + H1BAR if xi < len(times) else NEVER
+            trades.append({"rr": w["rr"]})
+            continue
+        stop, B = w["stop"], w["B"]
+        tp1, tp2 = tp(B, s["A"], TP1), tp(B, s["A"], TP2)
+        res = manage(bars, i, w["entry"], stop, tp1, xi, w["on_bar"], s["level"])
         if res is None:
             cnt["open_at_end"] += 1
-            busy_until = datetime.max.replace(tzinfo=UTC)
+            busy_until = NEVER
             continue
         ei, epx, how, _ = res
-        t_in, t_out = bars[fi][0], bars[ei][0] + H1BAR
-        r, fin = r_value(s["side"], entry, epx, s["stop"], t_in, t_out, rates)
+        t_out = times[ei] + H1BAR
+        fin = financing(s["side"], w["entry"], entry_t, t_out, rates)
+        gross = epx - w["entry"]
+        tr = {"side": s["side"], "t_in": entry_t, "t_out": t_out, "entry": w["entry"], "stop": stop,
+              "level": s["level"], "A": s["A"], "B": B, "tp1": tp1, "tp2": tp2, "rr": w["rr"],
+              "risk": w["risk"], "exit": epx, "how": how, "gross": gross, "fin": fin,
+              "r": r_value(gross, SPREAD, fin, w["risk"]), "atr": s["atr"], "fi": i, "on_bar": w["on_bar"],
+              "wait_h": (entry_t - s["order_t"]).total_seconds() / 3600}
         busy_until = t_out
-        tr = {"side": s["side"], "t_in": t_in, "t_out": t_out, "entry": entry, "stop": s["stop"],
-              "level": s["level"], "A": s["A"], "B": s["B"], "tp1": s["tp1"], "tp2": s["tp2"],
-              "rr": s["rr"], "exit": epx, "how": how, "r": r, "fin": fin, "atr": s["atr"],
-              "wait_h": (t_in - s["order_t"]).total_seconds() / 3600}
-        res2 = manage(bars, fi, entry, s["level"], s["stop"], s["tp2"], xi)
-        tr["r_tp2"] = (r_value(s["side"], entry, res2[1], s["stop"], t_in, bars[res2[0]][0] + H1BAR, rates)[0]
-                       if res2 else None)
-        res3 = manage(bars, fi, entry, s["level"], s["stop"], float("inf"), xi, track=True)
-        leg = s["B"] - s["A"]
-        tr["run_fib"] = (res3[3] - s["B"]) / leg if res3 else None
+        tr["r_stress"] = r_value(gross, SPREAD_STRESS, fin, w["risk"])
+        tr["r_pct"] = r_value(gross, SPREAD_PCT * abs(w["entry"]), fin, w["risk"])
+        res2 = manage(bars, i, w["entry"], stop, tp2, xi, w["on_bar"], s["level"])
+        tr["r_tp2"] = (r_value(res2[1] - w["entry"], SPREAD,
+                               financing(s["side"], w["entry"], entry_t, times[res2[0]] + H1BAR, rates),
+                               w["risk"]) if res2 else None)
+        tr["r_bidask"] = bidask_r(bars, times, s, cell, rates, start, waiter)
+        res3 = manage(bars, i, w["entry"], stop, float("inf"), xi, w["on_bar"], s["level"])
+        tr["run_fib"] = (res3[3] - B) / (B - s["A"]) if res3 else None
         tr["trend"] = trend_before(sess, C.session_day(s["order_t"]))
         if tr["trend"] is not None and s["side"] == "short":
             tr["trend"] = -tr["trend"]
-        tr["news"] = any(t_in <= ev < t_out for ev in events)
-        tr["pt_hour"] = t_in.astimezone(PT).hour
+        tr["news"] = any(entry_t <= ev < t_out for ev in events)
+        tr["pt_hour"] = entry_t.astimezone(PT).hour
         trades.append(tr)
-    add_controls(trades, h1, h1m, times, cell, rates, rng_seed)
+    if mode == "full":
+        add_controls(trades, h1, h1m, times, cell, rates, rng_seed)
     return trades, cnt
 
 
+def bidask_r(bars, times, s, cell, rates, start, waiter):
+    """§7 side result: literal bid/ask triggers with a constant half spread (a
+    buy fills when the ask reaches the line, a sell exit when the bid does); no
+    separate spread charge. None if the setup does not enter under it."""
+    off = SPREAD / 2
+    status, w = waiter(bars, start, s["deadline"], s, s["atr"], off=off)
+    if status != "entered":
+        return None
+    i = w["i"]
+    entry_t = times[i] if w["on_bar"] else times[i] + H1BAR
+    xi = time_exit_index(times, i, cell, entry_t)
+    res = manage(bars, i, w["entry"], w["stop"], tp(w["B"], s["A"], TP1), xi, w["on_bar"], s["level"], off=off)
+    if res is None:
+        return None
+    fin = financing(s["side"], w["entry"], entry_t, times[res[0]] + H1BAR, rates)
+    return r_value(res[1] - w["entry"], 0.0, fin, w["risk"])
+
+
 def add_controls(trades, h1, h1m, times, cell, rates, seed):
-    """§4.3: same side, distances, time exit and costs, entered at the close of
-    a random 1-hour bar in the same calendar month."""
+    """§4.3: same side, same planned risk and target distance in dollars, same
+    time-exit rule and costs, entered at the close of a random 1-hour bar in
+    the same calendar month (not the trade's own entry bar)."""
     rng = random.Random(seed)
     by_month = {}
     for i, b in enumerate(h1):
         by_month.setdefault((b[0].year, b[0].month), []).append(i)
     for tr in trades:
         bars = h1 if tr["side"] == "long" else h1m
-        fi = bisect.bisect_left(times, tr["t_in"])
-        pool = [i for i in by_month[(tr["t_in"].year, tr["t_in"].month)] if i != fi and i + 1 < len(bars)]
-        if cell == "D":
-            pool = [i for i in pool if session_close(times[i] + H1BAR) > times[i] + H1BAR
-                    and C.session_day(times[i] + H1BAR) == C.session_day(times[i + 1])]
+        pool = [i for i in by_month[(tr["t_in"].year, tr["t_in"].month)] if i != tr["fi"] and i + 1 < len(bars)]
         tr["r_control"] = None
         while pool:
             r_i = pool.pop(rng.randrange(len(pool)))
             entry = bars[r_i][4]
-            d = tr["entry"] - tr["stop"]
-            stop, target = entry - d, entry + (tr["tp1"] - tr["entry"])
-            xi = r_i + CELLS["S"]["hold"] if cell == "S" else time_exit_index(bars, times, r_i + 1, "D")
-            res = manage_from_close(bars, r_i, stop, target, xi)
+            entry_t = times[r_i] + H1BAR
+            stop, target = entry - tr["risk"], entry + (tr["tp1"] - tr["entry"])
+            xi = time_exit_index(times, r_i, cell, entry_t)
+            res = manage(bars, r_i, entry, stop, target, xi, on_bar=False)
             if res is None:
                 continue
-            ei, epx = res
-            tr["r_control"] = r_value(tr["side"], entry, epx, stop, times[r_i] + H1BAR,
-                                      times[ei] + H1BAR, rates)[0]
+            ei, epx = res[0], res[1]
+            fin = financing(tr["side"], entry, entry_t, times[ei] + H1BAR, rates)
+            tr["r_control"] = r_value(epx - entry, SPREAD, fin, tr["risk"])
+            tr["control_i"] = r_i
             break
-
-
-def manage_from_close(bars, r_i, stop, target, xi):
-    for j in range(r_i + 1, len(bars)):
-        t, o, h, lo, c = bars[j]
-        if o <= stop:
-            return j, o
-        if lo <= stop:
-            return j, stop
-        if o >= target:
-            return j, o
-        if h >= target:
-            return j, target
-        if j >= xi:
-            return j, c
-    return None
 
 
 # ── statistics and verdicts (§4) ─────────────────────────────────────────────
@@ -471,10 +511,16 @@ def stats(rs):
     return s
 
 
-def verdict(s, control_mean):
+def drift_lower(diffs):
+    """One-sided 90% lower bound on the mean of (trade - control); None under MIN_N."""
+    return bootstrap_lower_bound(diffs, conf=CONF_DRIFT, iters=RESAMPLES, seed=SEED) if len(diffs) >= MIN_N else None
+
+
+def verdict(s, drift_lb):
+    """§4.4, in order: INSUFFICIENT, SUPPORTED, REFUTED, INCONCLUSIVE."""
     if s["n"] < MIN_N:
         return "INSUFFICIENT"
-    if s["lower"] > 0 and s["no_best"] > 0 and control_mean is not None and s["mean"] > control_mean:
+    if s["lower"] > 0 and s["no_best"] > 0 and drift_lb is not None and drift_lb > 0:
         return "SUPPORTED"
     if s["upper"] < REFUTE_LINE:
         return "REFUTED"
@@ -484,9 +530,10 @@ def verdict(s, control_mean):
 def fmt(s):
     if s["n"] == 0:
         return "N 0"
+    if s["n"] == 1:
+        return f"N 1; R {s['mean']:+.3f}"
     out = (f"N {s['n']}; mean {s['mean']:+.3f}R; median {s['median']:+.3f}R; SD {s['sd']:.3f}R; "
-           f"win {s['win']:.1%}; mean without best {s['no_best']:+.3f}R; max drawdown {s['maxdd']:.1f}R"
-           if s["n"] > 1 else f"N 1; R {s['mean']:+.3f}")
+           f"win {s['win']:.1%}; mean without best {s['no_best']:+.3f}R; max drawdown {s['maxdd']:.1f}R")
     if "lower" in s:
         out += f"; 97.47% lower {s['lower']:+.3f}R; 90% upper {s['upper']:+.3f}R"
     return out
@@ -501,21 +548,52 @@ def load_all(arch):
 def counts(arch, fred):
     data = load_all(arch)
     rates = load_rates(fred)
-    print("FRT-1 counts: no R, no outcome, no one-slot rule.\n")
+    print("FRT-1 counts: no R, no outcome.\n")
     for era in ERAS:
         h1, dd = data["H1"][era], data["D"][era]
         print(f"== {era}: H1 {len(h1)} bars, {h1[0][0]:%Y-%m-%d} -> {h1[-1][0]:%Y-%m-%d}")
         for cell in CELLS:
             sb = data[CELLS[cell]["tf"]][era]
-            rr = []
-            _, cnt = run_cell(h1, sb, dd, cell, rates, slot=False, rr_out=rr)
-            print(f"  cell {cell}: " + "; ".join(f"{k} {v}" for k, v in sorted(cnt.items())))
+            _, cnt = run_cell(h1, sb, dd, cell, rates, mode="counts")
+            print(f"  cell {cell}, no slot (upper bound): " + "; ".join(f"{k} {v}" for k, v in sorted(cnt.items())))
+            fl, cf = run_cell(h1, sb, dd, cell, rates, mode="floor")
+            print(f"  cell {cell}, slot held to every deadline and time exit (lower bound): entries {cf['entered']}")
+            rr = [t["rr"] for t in fl]
             if len(rr) >= 4:
                 q = statistics.quantiles(rr, n=4)
-                print(f"    reward:risk at order, filled orders: p25 {q[0]:.2f}, median {q[1]:.2f}, p75 {q[2]:.2f}, "
+                print(f"    reward:risk at entry (lower-bound set): p25 {q[0]:.2f}, median {q[1]:.2f}, p75 {q[2]:.2f}, "
                       f"mean {statistics.fmean(rr):.2f}; zero-edge SD if every trade ends at stop or target "
-                      f"= sqrt(mean) {statistics.fmean(rr) ** 0.5:.2f}R (an upper figure: time exits shrink it)")
+                      f"= sqrt(mean) {statistics.fmean(rr) ** 0.5:.2f}R (time exits shrink it)")
         print()
+
+
+def side_lines(trades):
+    lines = ["Side results (never change a verdict):"]
+    for side in ("long", "short"):
+        sub = [t for t in trades if t["side"] == side]
+        c2 = [t["r_control"] for t in sub if t["r_control"] is not None]
+        lines.append(f"- {side}: {fmt(stats([t['r'] for t in sub]))}"
+                     + (f"; control mean {statistics.fmean(c2):+.3f}R" if c2 else ""))
+    for lab, key in (("TP2 (-0.618) stretch exit, same entries", "r_tp2"), ("spread $1.00", "r_stress"),
+                     ("spread 0.012% of price", "r_pct"), ("literal bid/ask triggers (own entries)", "r_bidask")):
+        lines.append(f"- {lab}: {fmt(stats([t[key] for t in trades if t[key] is not None]))}")
+    runs = [t["run_fib"] for t in trades if t["run_fib"] is not None]
+    if runs:
+        lines.append("- Ran beyond B before the stop or time exit: "
+                     + "; ".join(f"{lab} {sum(x >= v for x in runs) / len(runs):.1%}"
+                                 for lab, v in (("-0.27", TP1), ("-0.618", TP2), ("-1.0", 1.0))))
+    for lab, f in (("news in hold", lambda t: t["news"]), ("no news in hold", lambda t: not t["news"]),
+                   ("with 13-week direction", lambda t: t["trend"] == 1),
+                   ("against 13-week direction", lambda t: t["trend"] == -1)):
+        lines.append(f"- {lab}: {fmt(stats([t['r'] for t in trades if f(t)]))}")
+    for lab, hrs in (("3-9 PM PT", range(15, 21)), ("9 PM-3 AM PT", (21, 22, 23, 0, 1, 2)),
+                     ("3-9 AM PT", range(3, 9)), ("9 AM-3 PM PT", range(9, 15))):
+        lines.append(f"- entries {lab}: {fmt(stats([t['r'] for t in trades if t['pt_hour'] in hrs]))}")
+    if trades:
+        lines.append(f"- hours from order to entry: median {statistics.median(t['wait_h'] for t in trades):.0f}; "
+                     f"reward:risk at entry median {statistics.median(t['rr'] for t in trades):.2f}; exits "
+                     + ", ".join(f"{k} {v}" for k, v in sorted(Counter(t['how'] for t in trades).items())))
+    return lines
 
 
 def full(arch, fred, report):
@@ -534,46 +612,20 @@ def full(arch, fred, report):
         lines.append(f"## {era}" + (" (verdict data)" if era == "STUDY" else " (learning only, no verdict)"))
         for cell in CELLS:
             trades, cnt = run_cell(h1, data[CELLS[cell]["tf"]][era], dd, cell, rates, events)
-            rs = [t["r"] for t in trades]
-            ctl = [t["r_control"] for t in trades if t["r_control"] is not None]
-            s = stats(rs)
-            cm = statistics.fmean(ctl) if ctl else None
+            s = stats([t["r"] for t in trades])
+            paired = [t for t in trades if t["r_control"] is not None]
+            diffs = [t["r"] - t["r_control"] for t in paired]
+            dlb = drift_lower(diffs)
             lines += ["", f"### Cell {cell}", "", "Counts: " + "; ".join(f"{k} {v}" for k, v in sorted(cnt.items())),
                       "", f"- TP1 (-0.27), all trades: {fmt(s)}",
                       f"- TP1 hit: {sum(t['how'].startswith('target') for t in trades)} of {len(trades)}"]
-            if ctl:
-                diffs = [t["r"] - t["r_control"] for t in trades if t["r_control"] is not None]
-                lines.append(f"- Control (random entry, same month/side/distances): N {len(ctl)}; mean {cm:+.3f}R; "
-                             f"trade minus control mean {statistics.fmean(diffs):+.3f}R"
-                             + (f", 90% interval [{bootstrap_lower_bound(diffs, 0.95, RESAMPLES, SEED):+.3f}, "
-                                f"{bootstrap_upper_bound(diffs, 0.95, RESAMPLES, SEED):+.3f}]" if len(diffs) >= MIN_N else ""))
+            if paired:
+                lines.append(f"- Control (random entry, same month, side and distances): N {len(paired)}; mean "
+                             f"{statistics.fmean(t['r_control'] for t in paired):+.3f}R; trade minus control mean "
+                             f"{statistics.fmean(diffs):+.3f}R" + (f"; 90% lower bound {dlb:+.3f}R" if dlb is not None else ""))
             if era == "STUDY":
-                lines.append(f"- **VERDICT {cell}-TP1: {verdict(s, cm) if s['n'] else 'INSUFFICIENT'} ({SUFFIX})**")
-            lines.append("")
-            lines.append("Side results (never change a verdict):")
-            for side in ("long", "short"):
-                sub = [t for t in trades if t["side"] == side]
-                c2 = [t["r_control"] for t in sub if t["r_control"] is not None]
-                lines.append(f"- {side}: {fmt(stats([t['r'] for t in sub]))}"
-                             + (f"; control mean {statistics.fmean(c2):+.3f}R" if c2 else ""))
-            t2 = [t["r_tp2"] for t in trades if t["r_tp2"] is not None]
-            lines.append(f"- TP2 (-0.618) stretch exit, same fills: {fmt(stats(t2))}")
-            runs = [t["run_fib"] for t in trades if t["run_fib"] is not None]
-            if runs:
-                lines.append("- Ran beyond B before the stop or time exit: "
-                             + "; ".join(f"{lab} {sum(x >= v for x in runs) / len(runs):.1%}"
-                                         for lab, v in (("-0.27", TP1), ("-0.618", TP2), ("-1.0", 1.0))))
-            for lab, f in (("news in hold", lambda t: t["news"]), ("no news in hold", lambda t: not t["news"]),
-                           ("with 13-week direction", lambda t: t["trend"] == 1),
-                           ("against 13-week direction", lambda t: t["trend"] == -1)):
-                lines.append(f"- {lab}: {fmt(stats([t['r'] for t in trades if f(t)]))}")
-            for lab, hrs in (("3-9 PM PT", range(15, 21)), ("9 PM-3 AM PT", (21, 22, 23, 0, 1, 2)),
-                             ("3-9 AM PT", range(3, 9)), ("9 AM-3 PM PT", range(9, 15))):
-                lines.append(f"- entries {lab}: {fmt(stats([t['r'] for t in trades if t['pt_hour'] in hrs]))}")
-            if trades:
-                lines.append(f"- hours from order to fill: median {statistics.median(t['wait_h'] for t in trades):.0f}; "
-                             f"reward:risk at order median {statistics.median(t['rr'] for t in trades):.2f}; "
-                             f"exits " + ", ".join(f"{k} {v}" for k, v in Counter(t['how'] for t in trades).items()))
+                lines.append(f"- **VERDICT {cell}-TP1: {verdict(s, dlb) if s['n'] else 'INSUFFICIENT'} ({SUFFIX})**")
+            lines += [""] + side_lines(trades)
         lines.append("")
     text = "\n".join(lines) + "\n"
     with open(report, "x") as fh:
