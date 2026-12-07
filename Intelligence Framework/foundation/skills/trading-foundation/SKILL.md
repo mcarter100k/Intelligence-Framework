@@ -46,6 +46,7 @@ When reviewing, critiquing or suggesting changes to anything the owner made
 | `references/market_data_facts.md` | Touching OANDA data, bar times, sessions and DST, pip scale, spreads, data feeds |
 | `references/candidates.md` | The frozen shadow candidates (EARLY_MOMENTUM_v2, THRUST_PULLBACK, MOMENTUM_JOIN): specs and evidence |
 | `references/incident_catalogue.md` | Changing code that writes, grades or displays evidence, or runs unattended |
+| `references/gold_playbook.md` | **Any gold (XAU/USD) question:** how far and when gold moves, levels, breaks vs fakeouts, pullback vs reversal, entries and stops, candles, news, what is closed and what is open. One page, every line labelled TESTED / DESCRIPTIVE / HINDSIGHT / UNTESTED with its finding |
 | `references/chart_reading_method.md` | Marking up a chart: top-down order, swings, when and how to draw a Fibonacci, how deep pullbacks go (R39), zones. A method, not a tested edge: each rule is tagged UNTESTED or with its finding |
 
 ## Tools

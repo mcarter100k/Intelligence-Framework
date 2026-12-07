@@ -30,6 +30,7 @@ The biggest gap is that nothing grades the trader. The best next evidence source
 |---|---|
 | `methodology.md` | 42 evidence-discipline principles, each with the incident that forced it |
 | `research_findings.md` | 51 tested hypotheses with honest N. **Check here before testing any idea** |
+| `gold_playbook.md` | Everything measured about gold on one page: move size, timing, levels, breaks, pullbacks, entries, candles, news, closed ideas and open work, each line labelled with its evidence |
 | `chart_reading_method.md` | How to mark up a chart: top-down order, swings, Fibonacci anchors, pullback depth (R39), zones. A method, not a tested edge |
 | `market_data_facts.md` | OANDA candle conventions, sessions and DST, pip scales, feed overlap, spreads |
 | `risk_and_execution.md` | Exact risk, stop, target and management rules, and where they live in code |

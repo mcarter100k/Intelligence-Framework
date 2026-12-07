@@ -1,0 +1,159 @@
+# Gold playbook: what the framework knows about how gold moves
+
+**As of 2026-12-06.** One page for reading gold (XAU/USD), assembled from
+every gold study the framework has run. Each line carries its evidence label
+and source, so you can tell what has been earned from what is still belief.
+
+> **Read this first.**
+> - **No gold edge has been proven.** One gold entry rule has been tested
+>   properly (R49), and it was REFUTED. FRT-1, the owner's break-and-retest
+>   with Fibonacci targets, is specified but not yet run
+>   (`docs/specs/gold_fib_retest_spec.md`).
+> - **Gold is not tradeable on the OANDA account** (team ruling J5). Every
+>   cost below is a stand-in until a venue is chosen.
+> - **Most of the history behind these facts is 2021–2026, already looked at
+>   many times.** It is learning, not proof. 2006–2013 is the clean study
+>   span. 2014–2021 has never been fetched (proposed sealed exam, ruling T1).
+
+Labels: **TESTED** (pre-registered rule, honest N, verdict), **DESCRIPTIVE**
+(measured, not a strategy), **HINDSIGHT** (picked or seen after the fact),
+**UNINFORMATIVE** (equal to chance), **UNTESTED** (belief or prior).
+
+## 1. How far gold moves
+
+- **A typical day is about 1.4–1.6% of price** (median daily range 1.61% in
+  2006–13, 1.35% in 2021–26). A 4-hour bar is about a third of a day, an hour
+  about a sixth. DESCRIPTIVE, R47.
+- **2026 is the wildest year in either era** (median range 2.26%, ATR 2.61%
+  to 8 Sep). In the 90 days to 1 Dec, the median day was $80.87, and 22 of 63
+  sessions moved $100 or more. DESCRIPTIVE, R47 and the 90-day review.
+- **Size everything in daily ranges, not dollars.** $45 was 7% of gold at
+  $600 and about 1% at $4,000. R47.
+
+## 2. When gold moves
+
+- **4–7 AM PT is gold's day.** The 5 AM hour is the busiest ($14.4 a bar,
+  2021–26 average). The 4–8 AM overlap carries a median **67%** of the day's
+  range. There is a second bump at 5 PM PT (Asia open). The quietest hours
+  are 1 PM and 8 PM. London's open matters much less for gold than for the
+  GBP pairs. DESCRIPTIVE, `studies/gold_session_report.md`.
+- **"The day's low is in by 7 AM PT" (73%)** is beyond chance (+6.0 SE), but
+  it may be the uptrend's drift. **"The high is in by 7 AM" (67%) equals
+  chance.** UNINFORMATIVE, timing claims sweep.
+- **Trading the morning move doesn't pay.** Following or fading the 4–7 AM
+  move to 1 PM lost after a $0.50 spread (1,718 days, both cells). TESTED,
+  REFUTED, R49.
+
+## 3. Levels: where, not when
+
+- **Turns happen at levels, but a touch is not a signal.** On GBP/AUD, about
+  90% of big turns came at an existing level, yet fading the touch won half
+  the time with a median of −1R (R15, R14). On gold, fading the live ARRIVAL
+  levels roughly broke even over 90 days. HINDSIGHT, 90-day review.
+- **Use levels for stops, targets and where to watch.** UNTESTED as a gold
+  rule. `foundation/chart_reading_method.md` §4.
+
+## 4. Breaks and fakeouts
+
+- **A wick through a daily swing is not a break.** It failed (closed back
+  inside within 3 days) 51% of the time in 2006–13 and **66%** in 2021–26.
+  Downside wicks failed 77% in 2021–26. DESCRIPTIVE, R45.
+- **Even a daily close beyond came back inside about 4 times in 10** (43% /
+  45%). Breaks that closed 1 daily range or more beyond held about 90% of the
+  time, but on small samples (N 14 / 10). DESCRIPTIVE, R45.
+- **Breaks against the era's big trend failed more often.** A hypothesis,
+  UNTESTED (gold_plan §0).
+- **Buying the break lost.** On gold over 90 days, every row of
+  follow-the-break entries lost about 0.25–0.29R a trade. HINDSIGHT, 90-day
+  review. On GBP/AUD, confirmed breaks, retest entries and 15-minute entries
+  all lost after costs. TESTED, R43, R44, R46.
+
+## 5. Pullback or reversal?
+
+- **How deep the first pullback goes** (after a 2-daily-range move off a new
+  extreme): 38.2% is reached by 71–78% of rally pullbacks and 82–90% of fall
+  bounces. 50% is about even in rallies and 68–75% in falls. 61.8% is a coin
+  flip. About **1 move in 5 is given back entirely** within 10 sessions.
+  These figures are stable across both eras, and gold behaves like the GBP
+  pairs here. DESCRIPTIVE, R48.
+- **Once a pullback reaches a level, the trend continued** (beyond the old
+  extreme) 56% of the time from 38.2%, 43% from 50% and 32% from 61.8%
+  (4-hour legs, 2021–26). **Nothing measured separates a pullback that
+  continues from one that reverses**: neither speed, nor 15-minute
+  structure, nor candle patterns. DESCRIPTIVE, R50.
+- **Reaching a level is not holding it.** Buying the first touch of 38.2% or
+  50% showed no edge on the GBP pairs. TESTED, R37, R38.
+
+## 6. Structure and precise entries
+
+- **No 30-, 15- or 5-minute entry beat simply entering at the 4-hour close**
+  in any of 216 cells. DESCRIPTIVE, R50.
+- **Tight lower-timeframe stops kill winners.** 5-minute structure stops took
+  out 63–88% of trades that went on to work, and those trades then ran a
+  median 21R. 84–88% of 5-minute stops were under 0.3 of a daily range.
+  DESCRIPTIVE, R50. This is why FRT-1 never uses a stop under 0.3 daily ATR.
+- **Hindsight inflates every chart.** Looking only at setups that worked
+  makes the share of winning trades look 1.3–2.2 times higher than across
+  all setups of the same kind (R50's hindsight ratio). A chart you remember
+  is a chart that worked. DESCRIPTIVE, R50.
+
+## 7. Candlestick patterns
+
+- **Most textbook patterns on gold's 4-hour and hourly charts turn on
+  pennies.** Engulfing, harami, shooting star and morning/evening star
+  fire mostly on open gaps under $0.10. The common shapes resolved no
+  differently from drift. DESCRIPTIVE, R50 and R51. Owner ruling T1: no
+  pattern labels are built.
+
+## 8. News
+
+- **US news hits at 5:30 AM PT, inside the busiest window** (§2).
+- **"The first 30 minutes after the news sets the direction"** held in 20 of
+  28 2026 releases. **That is consistent with chance:** the first move is
+  part of the total, so about 62% agreement is expected even with no
+  continuation (P(≥20 of 28) ≈ 0.20). DESCRIPTIVE,
+  `docs/reports/gold_spec_remediation_2026-11-16.md`. The pre-registered
+  test (GNC-1) is drafted, awaiting sign-off and 15-minute data, and can
+  only REFUTE or stay INCONCLUSIVE.
+- **In the 9–19 Nov 2026 short, most of each big drop came before its
+  release.** HINDSIGHT, one trade (`feat/gold-case-nov-short`).
+- **Release days were not different for the morning-window rule** (R49 side
+  result: −0.03R on NFP/CPI days vs −0.03R otherwise). DESCRIPTIVE.
+- **What news does to gold's direction, by event type and surprise, is
+  unmeasured.** There are no actual-vs-forecast values in the data.
+
+## 9. Consolidation and quiet markets
+
+- **Not measured on gold.** On GBP/AUD, "compression precedes big moves" was
+  REFUTED as a predictor (R6), and box breakouts did not explain the big
+  moves (R9). Treat any gold version as UNTESTED.
+
+## 10. What moves gold (all UNTESTED by us)
+
+US real interest rates (widely cited as the main driver, with a reported
+break in 2022–24), the US dollar, Fed expectations, central-bank and ETF
+buying, futures positioning. None is fetched or measured.
+`docs/capability_inventory.md`, Gold section.
+
+## 11. Ideas already closed (don't re-test without a new angle)
+
+| Idea | Result | Source |
+|---|---|---|
+| Follow or fade the 4–7 AM PT move | REFUTED, both directions | R49 |
+| Follow level breaks (hourly, daily/weekly, retest, 15-minute) | REFUTED (GBP/AUD), lost on gold in hindsight | R43, R44, R46, 90-day review |
+| Fade level touches | No edge (GBP), break-even on gold in hindsight | R14, 90-day review |
+| First touch of 38.2% / 50% | REFUTED / INCONCLUSIVE (GBP); shelved for gold (too few episodes) | R37, R38, GTP-1 |
+| Lower-timeframe entries and tight stops | No improvement; winners stopped out | R46, R50 |
+| Candle patterns as signals | Penny-driven or no better than drift | R50, R51 |
+
+## 12. Open, in priority order
+
+1. **FRT-1** (the owner's break-and-retest with −0.27 / −0.618 targets):
+   specified, counted, under review. It can detect only large edges (§6 of
+   its spec).
+2. **A venue** (Phase E). Without one, no gold verdict can be acted on.
+3. **News reactions** (GNC-1) and **falls vs rallies**.
+4. **Drivers** (real yields, dollar) as context lines, not signals.
+5. **Reps:** weekly markups plus the idea log (`scripts/trader_review.py`),
+   graded every Friday. This is the fastest honest path to getting sharp,
+   because it grades your own reading week in and week out.
