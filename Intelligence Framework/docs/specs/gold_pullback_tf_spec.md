@@ -62,8 +62,24 @@ own slot (GPF-1 §3.7).
 **The paired waiting order.** For each trade of a signal cell, the waiting
 order on the same setup and the same timeframe's bars: GPF-1's L (buy at Z on
 the touch bar, 1:3 required, the same stop, target and exits), graded with
-no slot of its own. A setup where L does not enter (1:3 failed, or a gap
-through the stop) has no pair and is counted.
+no slot of its own. L reads the same touch bar as the signal (tested). A
+setup where L has no graded trade has no pair and is counted by reason:
+`below_1to3` (1:3 failed), `gap_through_stop` (the touch bar opened through
+the stop), `open_at_end` (the data ended before L's exit).
+
+**Missing bars.** The time exit counts 120 archive 1-hour bars, so an hour
+missing from the archive is skipped, as in GPF-1. A 5- or 30-minute bar
+missing inside an hour is simply not read: no touch or signal can happen on
+it, and the time exit is the last bar that exists by the close of the 120th
+hour. Each file must also have the cell's bar length as its commonest gap
+between bars, or the run refuses (a file loaded under the wrong timeframe).
+
+**What D can and cannot compare.** Each cell's D is measured against L on
+that timeframe's own bars: the touch, L's fill and both exits are read on
+the same chart. L's own result therefore differs a little between
+timeframes, and the D of one timeframe is not a baseline for another. The
+verdicts answer "does this timeframe's signal beat waiting on this
+timeframe", never "which timeframe is best".
 
 ## 3. Cells
 
@@ -129,8 +145,9 @@ the slower cells only a large one.
 ## 7. Side results (reported; never change a verdict)
 
 Per cell: the signal's own R (GPF-1 statistics) and its random same-month
-control; the paired L's R; the share of pairs where both hit the target,
-both stopped, or they differ; USED with the same lines.
+control; the paired L's R; the number of pairs where both hit the target,
+both stopped, both timed out, or they exited differently (a gap exit counts
+as its kind); the unpaired reasons; USED with the same lines.
 
 ## 8. Tests and run discipline
 
@@ -138,10 +155,30 @@ both stopped, or they differ; USED with the same lines.
   when given 15-minute bars; the paired L equals GPF-1's own L trade on the
   same setup whenever L's slot was free; the 1-hour time exit is 120 bars;
   verdict rules in order; pins; run once; refuse unfrozen. Named mutants,
-  each caught. Done 2026-12-07: `tests/test_gold_pullback_tf.py` (15 tests;
-  an autouse fixture puts GPF-1's runner back on 15-minute bars after each),
-  `studies/gold_pullback_tf_mutants.py` 14 of 14 caught (T7, T8, T14 first
-  survived and got exit-level, fill-bar-stop and unpaired-count tests).
+  each caught.
+- **Correction 2026-12-07.** This section first said "15 tests" and listed
+  the 15-minute reproduction test as done. There were 13 tests, and the
+  reproduction test did not exist (validation_log, same date).
+- Done 2026-12-07, after review: `tests/test_gold_pullback_tf.py`, 20 test
+  functions, 22 cases with parameters. They include:
+  - the 15-minute reproduction: switching to 5, 30 and 60 minutes and back
+    reproduces every 15-minute trade exactly, with a control showing each
+    switch does change the reading;
+  - the bar length put back after a failed counts or full run;
+  - 1-hour and 5-minute cells end to end;
+  - L on the signal's touch bar;
+  - the file map key by key;
+  - each timeframe refused alone when given a file of another timeframe;
+  - the exit split;
+  - verdict labels only on the six STUDY cells.
+- An autouse fixture puts GPF-1's runner back on 15-minute bars after each
+  test. `studies/gold_pullback_tf_mutants.py`: 24 of 24 caught.
+  - T7, T8 and T14 first survived; they got exit-level, fill-bar-stop and
+    unpaired-count tests.
+  - T16 (the 5-minute file skips the spacing check) first survived because
+    the test swapped two files; it now breaks one timeframe at a time.
+- Counts re-run after review (same reality-run discipline): every number in
+  §5 unchanged, and all eight real files pass the spacing check.
 - Owner sign-off, sha256 pinned in the runner, one run through
   `scripts/reality_run.py --no-env --code <worktree>`, verbatim output kept
   in `studies/gold_pullback_tf_result.md` and the validation_log.

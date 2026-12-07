@@ -20,6 +20,17 @@ M = {
  "T12 waiting order without the target": ("res = F.manage(bars, ti, w[\"entry\"], w[\"stop\"], lv[2], xi,", "res = F.manage(bars, ti, w[\"entry\"], w[\"stop\"], lv[3], xi,"),
  "T13 waiting order financing from entry close": ("fin = F.financing(s[\"side\"], w[\"entry\"], q_times[ti], t_out, rates)", "fin = 0.0"),
  "T14 unpaired setups dropped silently": ("        else:\n            why[st] += 1", "        else:\n            pass"),
+ "T15 bar-spacing check removed": ("    if got != timedelta(minutes=minutes):", "    if False:"),
+ "T16 5-minute file skips the spacing check": ('            check_spacing(bars, minutes_of(tf), f"{era} {tf}")', '            check_spacing(bars, minutes_of(tf), f"{era} {tf}") if tf != "M5" else None'),
+ "T17 counts leaves the bar length set": ("            print()\n    finally:\n        use_tf(15)", "            print()\n    finally:\n        pass"),
+ "T18 full leaves the bar length set": ("            lines += report_era(data[era], era, rates, events)\n    finally:\n        use_tf(15)", "            lines += report_era(data[era], era, rates, events)\n    finally:\n        pass"),
+ "T19 split ignores a difference": ('    if a != b:\n        return "differ"', '    if False:\n        return "differ"'),
+ "T20 gap exits not folded in": ('    return how.split("_")[0]', "    return how"),
+ "T21 verdict on the 15-minute reference row": ('            if era == "STUDY" and not ref:', '            if era == "STUDY":'),
+ "T22 verdict on the learning data": ('            if era == "STUDY" and not ref:', "            if not ref:"),
+ "T23 split counted on unpaired setups too": ('            out.append((t, r))\n            split[split_name(t["how"], det["how"])] += 1\n        else:\n            why[st] += 1',
+     '            out.append((t, r))\n        else:\n            why[st] += 1\n        split["differ"] += 1'),
+ "T24 waiting order from the touch bar after": ('    status, w = G.enter_l(bars, ti, lv)', '    status, w = G.enter_l(bars, ti, lv)\n    ti = ti + 1 if status == "entered" and ti + 1 < len(bars) else ti'),
 }
 bad = 0
 for name, (a, b) in M.items():

@@ -9563,3 +9563,39 @@ Spec `docs/specs/gold_pullback_tf_spec.md` (DRAFT), from the owner's "check each
 **Suite (2026-12-07, branch feat/gold-pullback-fib):** 1702 passed, 10 skipped, 3 deselected, 16 xfailed.
 
 PENDING: independent review; owner sign-off to freeze; the one run.
+
+## 2026-12-07 — CORRECTION to the GPF-2 DRAFT entry above: 13 tests, not 15; the 15-minute reproduction test did not exist
+
+The GPF-2 DRAFT entry, spec §8 and commit a77290a said `tests/test_gold_pullback_tf.py` had "15 passed". It had **13**. Spec §8 also listed "every timeframe switch reproduces GPF-1's 15-minute cells exactly" among the tests as done. **No such test existed.** The only evidence for that claim was the counts run, whose 15-minute row matched GPF-1. The independent review found the miscount. The counts, pins and verdict rules are not affected. The DRAFT entry stays as written; this entry corrects it.
+
+## 2026-12-07 — GPF-2 independent review: fixes before any outcome; counts re-run unchanged
+
+The reviewer read the runner against the spec. Nothing they found changes a pair count, a paired difference or a verdict rule. Fixes, all before any R was computed:
+
+- **Bar-spacing check** in `load_all`. Each file's commonest gap between bars must equal its timeframe, or the run refuses. Before this, two files swapped by mistake would have run silently.
+- **Bar length restored** (`try`/`finally`) after `counts` and `full`, including a failed run.
+- **§7 exit split** now reported: both target / both stopped / both timed out / differ. The runner had dropped it.
+- **Spec wording:**
+  - `open_at_end` listed as an unpaired reason;
+  - how missing bars behave;
+  - D is not comparable across timeframes; each verdict is "this timeframe's signal against waiting on this timeframe".
+- **Tests added:**
+  - the 15-minute reproduction (switch to 5, 30 and 60 minutes and back: every 15-minute trade identical, with a control showing each switch changes the reading);
+  - the bar length restored after a planted failure in counts and in full;
+  - 1-hour and 5-minute cells end to end;
+  - L on the signal's touch bar;
+  - the file map key by key;
+  - each timeframe refused alone when given another timeframe's file;
+  - the split names;
+  - verdict labels only on the six STUDY cells.
+- **Now:** 20 functions, 22 cases, 22 passed.
+- **Mutants:** `studies/gold_pullback_tf_mutants.py` **24 of 24 caught**. T15–T24 are new.
+  - T16 (the 5-minute file skips the spacing check) first survived: the test swapped two files, so the other file's check caught it. The test now breaks one timeframe at a time.
+- **Counts re-run** through `scripts/reality_run.py --no-env --code <worktree>`:
+  - project files UNCHANGED by hash, stderr 0 bytes;
+  - every STUDY and USED number identical to spec §5;
+  - all eight real files pass the spacing check.
+
+**Suite (2026-12-07, branch feat/gold-pullback-fib):** 1711 passed, 10 skipped, 3 deselected, 16 xfailed.
+
+PENDING: owner sign-off to freeze; the one run.

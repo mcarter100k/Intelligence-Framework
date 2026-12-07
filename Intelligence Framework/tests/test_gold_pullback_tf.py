@@ -65,6 +65,36 @@ def test_constants_pinned():
     assert [T.minutes_of(x) for x in ("M5", "M15", "M30", "H1")] == [5, 15, 30, 60]
 
 
+def test_files_map_each_era_and_timeframe_to_its_own_file():
+    assert {k: v[:2] for k, v in T.FILES.items()} == {
+        ("STUDY", "M5"): ("sub_study", "XAU_USD_M5_STUDY.csv"),
+        ("STUDY", "M30"): ("sub_study", "XAU_USD_M30_STUDY.csv"),
+        ("STUDY", "M15"): ("m15_study", "XAU_USD_M15_STUDY.csv"),
+        ("USED", "M5"): ("sub_used", "XAU_USD_M5_USED.csv"),
+        ("USED", "M30"): ("sub_used", "XAU_USD_M30_USED.csv"),
+        ("USED", "M15"): ("sub_used", "XAU_USD_M15_USED.csv")}
+    assert T.FILES[("STUDY", "M5")][2] == "6270f137e750085205a01922229f5a5d63e26da45e8a57155059f0a108daa17b"
+    assert T.FILES[("STUDY", "M30")][2] == "359d1c6a1622482540f4c65338275a7a2a2e7f192e0b4eb22d50f8eb9c00dfc1"
+    assert T.FILES[("STUDY", "M15")][2] == G.M15["STUDY"][1] and T.FILES[("USED", "M15")][2] == G.M15["USED"][1]
+    assert T.FILES[("USED", "M5")][2].startswith("92c3957a") and T.FILES[("USED", "M30")][2].startswith("3f8636bc")
+
+
+def test_load_all_refuses_a_file_of_the_wrong_timeframe(monkeypatch):
+    e = era(rw(4 * 24 * 12, 9, 15))
+    bars = {"M5": rw(300, 1, 5), "M15": e["M15"], "M30": rw(300, 2, 30)}
+    monkeypatch.setattr(F, "load_all", lambda arch: {k: {x: e[k] for x in F.ERAS} for k in ("H4", "H1", "D")})
+    monkeypatch.setattr(G, "load_m15", lambda path, want, era_: bars[os.path.basename(path).split("_")[2]])
+    dirs = {"sub_study": "a", "m15_study": "b", "sub_used": "c"}
+    out = T.load_all("x", dirs)                                  # right spacing: loads
+    assert out["STUDY"]["M5"]["M15"] is bars["M5"] and out["USED"]["H1"]["M15"] is e["H1"]
+    good = dict(bars)
+    for tf, wrong in (("M5", "M30"), ("M15", "M5"), ("M30", "M15")):   # one file of the wrong timeframe at a time
+        bars.update(good)
+        bars[tf] = good[wrong] if wrong != "M15" else e["M15"]
+        with pytest.raises(SystemExit, match=f"STUDY {tf}: commonest bar gap"):
+            T.load_all("x", dirs)
+
+
 def test_file_pins_match_the_spec():
     spec = open(T.SPEC).read()
     for (e, tf), (_, _, want) in T.FILES.items():
@@ -110,9 +140,11 @@ def test_paired_waiting_order_equals_gpf1_l_when_its_slot_was_free(eras30):
         setups = {(s["side"], s["order_t"]): s for s in G.build_setups(ed["H4"], sess)}
         for cell in ("A", "C"):
             trades, _ = G.run_cell(ed, cell, RATES)
-            pairs, why = T.paired(ed, trades, RATES)
-            assert len(pairs) + sum(why.values()) == len(trades)
+            pairs, why, split = T.paired(ed, trades, RATES)
+            assert len(pairs) + sum(why.values()) == len(trades) and sum(split.values()) == len(pairs)
             for t, r in pairs:
+                det = T.l_on_setup(ed, setups[t["key"]], RATES)[2]
+                assert det["ti"] == t["ti"]                     # the same touch bar as the signal's
                 if t["key"] in own:
                     o = own[t["key"]]
                     st, r2, det = T.l_on_setup(ed, setups[t["key"]], RATES)
@@ -140,8 +172,80 @@ def test_unpaired_setups_are_counted(eras30, monkeypatch):
     trades, _ = G.run_cell(ed, "A", RATES)
     assert trades
     monkeypatch.setattr(T, "l_on_setup", lambda ed, s, rates: ("below_1to3", None, {}))
-    pairs, why = T.paired(ed, trades, RATES)
-    assert pairs == [] and why == {"below_1to3": len(trades)}
+    pairs, why, split = T.paired(ed, trades, RATES)
+    assert pairs == [] and why == {"below_1to3": len(trades)} and not split
+
+
+def test_exit_split_names():
+    assert T.split_name("target_gap", "target") == "both target"
+    assert T.split_name("stop", "stop_gap") == "both stopped"
+    assert T.split_name("time", "time") == "both timed out"
+    assert T.split_name("target", "stop") == T.split_name("time", "target") == "differ"
+
+
+def test_timeframe_switches_leave_the_15_minute_cells_unchanged():
+    """GPF-2's 15-minute row must be GPF-1's: switching to 5, 30 and 60 minutes
+    and back reproduces every 15-minute trade exactly."""
+    eds = [era(rw(70 * 96, s, 15, vol=0.6, drift=d)) for s, d in ((11, 0.02), (12, -0.02))]
+    def run():
+        return [(c, t["key"], t["fi"], t["ei"], t["t_in"], t["t_out"], t["r"], t["r_control"])
+                for ed in eds for c in ("A", "C", "L") for t in G.run_cell(ed, c, RATES)[0]]
+    base = run()
+    assert len(base) >= 5
+    for m in (5, 30, 60):
+        T.use_tf(m)
+        assert run() != base                                     # control: the switch does change the reading
+        T.use_tf(T.minutes_of(T.REF_TF))
+        assert run() == base
+
+
+@pytest.mark.parametrize("mode", ["counts", "full"])
+def test_bar_length_restored_after_a_failed_run(mode, monkeypatch, tmp_path):
+    ed = {"M15": [], "H1": [], "H4": [], "D": []}
+    monkeypatch.setattr(T, "load_all", lambda arch, dirs: {e: {tf: ed for tf in ("M5", "M15", "M30", "H1")} for e in F.ERAS})
+    monkeypatch.setattr(F, "load_rates", lambda fred: RATES)
+    monkeypatch.setattr(F, "load_events", lambda: [])
+    monkeypatch.setattr(T, "SPEC_SHA", F.sha(T.SPEC))
+    seen = []
+    def boom(*a, **k):
+        seen.append(G.Q)
+        raise RuntimeError("planted")
+    monkeypatch.setattr(G, "run_cell", boom)
+    with pytest.raises(RuntimeError, match="planted"):
+        T.counts("x", {}, "x") if mode == "counts" else T.full("x", {}, "x", str(tmp_path / "r.md"))
+    assert seen == [timedelta(minutes=5)]                         # it failed while on 5-minute bars
+    assert G.Q == timedelta(minutes=15) and not (tmp_path / "r.md").exists()
+
+
+@pytest.mark.parametrize("minutes,n", [(60, 210 * 24), (5, 40 * 288)])
+def test_one_hour_and_five_minute_cells_end_to_end(minutes, n):
+    T.use_tf(minutes)
+    got = 0
+    for sd, d in ((21, 0.05), (22, -0.05), (23, 0.0)):
+        ed = era(rw(n, sd, minutes, vol=0.5 * (minutes / 15) ** 0.5, drift=d * (minutes / 15)))
+        qt = [b[0] for b in ed["M15"]]
+        for cell in ("A", "C"):
+            trades = G.run_cell(ed, cell, RATES)[0]
+            for t in trades:
+                assert t["t_in"] == qt[t["fi"]] + timedelta(minutes=minutes)
+                assert t["t_out"] == qt[t["ei"]] + timedelta(minutes=minutes)
+            pairs, why, split = T.paired(ed, trades, RATES)
+            assert len(pairs) + sum(why.values()) == len(trades) and sum(split.values()) == len(pairs)
+            got += len(pairs)
+    assert got >= 3
+
+
+def test_report_labels(eras30):
+    by_tf = {tf: eras30[0] for tf in ("M5", "M15", "M30", "H1")}
+    study = "\n".join(T.report_era(by_tf, "STUDY", RATES, []))
+    used = "\n".join(T.report_era(by_tf, "USED", RATES, []))
+    import re
+    assert sorted(re.findall(r"VERDICT (\w+-\w)", study)) == sorted(
+        f"{tf}-{c}" for tf in ("M5", "M30", "H1") for c in ("A", "C"))
+    assert "VERDICT" not in used and "(learning only, no verdict)" in used and "(verdict data)" in study
+    assert "### M15 (reference: R53's data, no verdict)" in study
+    assert study.count("exits on the pairs: both target") == 8 and study.count("unpaired (") == 8
+    assert G.Q == timedelta(minutes=60)                           # left on the last timeframe; full() resets
 
 
 def test_diffs_sign():

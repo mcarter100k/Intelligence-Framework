@@ -81,19 +81,33 @@ def l_on_setup(ed, s, rates):
         "ti": ti, "ei": res[0], "t_out": t_out, "exit": res[1], "how": res[2], "entry": w["entry"]}
 
 
+def exit_kind(how):
+    """target, stop or time, gaps folded in."""
+    return how.split("_")[0]
+
+
+def split_name(sig_how, l_how):
+    """§7: both target / both stopped / both timed out / differ."""
+    a, b = exit_kind(sig_how), exit_kind(l_how)
+    if a != b:
+        return "differ"
+    return {"target": "both target", "stop": "both stopped", "time": "both timed out"}[a]
+
+
 def paired(ed, trades, rates):
     """[(signal trade, L's R)] for every signal trade whose setup L enters;
-    plus a Counter of the unpaired reasons."""
+    a Counter of the unpaired reasons; a Counter of the §7 exit split."""
     sess = F.session_table(ed["D"])
     setups = {(s["side"], s["order_t"]): s for s in G.build_setups(ed["H4"], sess)}
-    out, why = [], Counter()
+    out, why, split = [], Counter(), Counter()
     for t in trades:
-        st, r, _ = l_on_setup(ed, setups[t["key"]], rates)
+        st, r, det = l_on_setup(ed, setups[t["key"]], rates)
         if st == "entered":
             out.append((t, r))
+            split[split_name(t["how"], det["how"])] += 1
         else:
             why[st] += 1
-    return out, why
+    return out, why, split
 
 
 # ── statistics and verdict (§4) ──────────────────────────────────────────────
@@ -139,6 +153,15 @@ def fmt_d(s):
 
 # ── data ─────────────────────────────────────────────────────────────────────
 
+def check_spacing(bars, minutes, label):
+    """The commonest gap between bars must be the timeframe's length: a file
+    loaded under the wrong timeframe is refused."""
+    gaps = Counter(b[0] - a[0] for a, b in zip(bars, bars[1:]))
+    got = gaps.most_common(1)[0][0] if gaps else None
+    if got != timedelta(minutes=minutes):
+        raise SystemExit(f"{label}: commonest bar gap {got}, expected {minutes} minutes; refusing")
+
+
 def load_all(arch, dirs):
     data = F.load_all(arch)
     out = {}
@@ -151,6 +174,7 @@ def load_all(arch, dirs):
             else:
                 key, name, want = FILES[(era, tf)]
                 bars = G.load_m15(os.path.join(dirs[key], name), want, era)
+            check_spacing(bars, minutes_of(tf), f"{era} {tf}")
             out[era][tf] = dict(base, M15=bars)
     return out
 
@@ -161,19 +185,54 @@ def counts(arch, dirs, fred):
     data = load_all(arch, dirs)
     rates = F.load_rates(fred)
     print("GPF-2 counts: no R, no outcome.\n")
-    for era in F.ERAS:
-        print(f"== {era}")
-        for tf in ("M5", "M15", "M30", "H1"):
-            use_tf(minutes_of(tf))
-            ed = data[era][tf]
-            print(f"  {tf}: {len(ed['M15'])} bars")
-            for cell in SIGNALS:
-                _, cnt = G.run_cell(ed, cell, rates, mode="counts")
-                fl, cf = G.run_cell(ed, cell, rates, mode="floor")
-                print(f"    {cell}: entries no slot {cnt['entered']}, slot floor {cf['entered']}; touches {cnt['touch']}; "
-                      f"passed 1:3 {cnt['signal_passed_1to3']}, too wide {cnt['signal_passed_too_wide']}; "
-                      f"killed at stop line {cnt['killed_stop_line']}")
-        print()
+    try:
+        for era in F.ERAS:
+            print(f"== {era}")
+            for tf in ("M5", "M15", "M30", "H1"):
+                use_tf(minutes_of(tf))
+                ed = data[era][tf]
+                print(f"  {tf}: {len(ed['M15'])} bars")
+                for cell in SIGNALS:
+                    _, cnt = G.run_cell(ed, cell, rates, mode="counts")
+                    fl, cf = G.run_cell(ed, cell, rates, mode="floor")
+                    print(f"    {cell}: entries no slot {cnt['entered']}, slot floor {cf['entered']}; touches {cnt['touch']}; "
+                          f"passed 1:3 {cnt['signal_passed_1to3']}, too wide {cnt['signal_passed_too_wide']}; "
+                          f"killed at stop line {cnt['killed_stop_line']}")
+            print()
+    finally:
+        use_tf(15)
+
+
+def report_era(eras_tf, era, rates, events):
+    """The report lines of one era: every timeframe, both signals."""
+    lines = [f"## {era}" + (" (verdict data)" if era == "STUDY" else " (learning only, no verdict)")]
+    for tf in ("M5", "M15", "M30", "H1"):
+        use_tf(minutes_of(tf))
+        ed = eras_tf[tf]
+        ref = tf == REF_TF
+        lines += ["", f"### {tf}" + (" (reference: R53's data, no verdict)" if ref else "")]
+        for cell in SIGNALS:
+            trades, _ = G.run_cell(ed, cell, rates, events)
+            pairs, why, split = paired(ed, trades, rates)
+            d = diffs(pairs)
+            s = diff_stats(d)
+            lines.append(f"- **{cell}**: {fmt_d(s)}")
+            if era == "STUDY" and not ref:
+                lines.append(f"  - **VERDICT {tf}-{cell}: {verdict(s)} ({F.SUFFIX})**")
+            sig = F.stats([t["r"] for t, _ in pairs])
+            lr = F.stats([r for _, r in pairs])
+            lines.append(f"  - signal on the pairs: {F.fmt(sig)}")
+            lines.append(f"  - waiting order on the pairs: {F.fmt(lr)}")
+            allr = F.stats([t["r"] for t in trades])
+            ctl = [t["r_control"] for t in trades if t["r_control"] is not None]
+            lines.append(f"  - signal, all its trades: {F.fmt(allr)}"
+                         + (f"; random control mean {statistics.fmean(ctl):+.3f}R" if ctl else ""))
+            lines.append(f"  - exits on the pairs: " + ", ".join(
+                f"{k} {split[k]}" for k in ("both target", "both stopped", "both timed out", "differ")))
+            lines.append(f"  - unpaired (waiting order did not enter or the data ended): {dict(why)}; "
+                         f"D > 0: {sum(x > 0 for x in d)}, D < 0: {sum(x < 0 for x in d)}, D = 0: {sum(x == 0 for x in d)}")
+    lines.append("")
+    return lines
 
 
 def full(arch, dirs, fred, report):
@@ -187,33 +246,11 @@ def full(arch, dirs, fred, report):
     lines = [f"# GPF-2 result (run {datetime.now(PT):%a %d %b %Y %I:%M %p} PT)", "",
              f"Spec sha256 {SPEC_SHA}. D = R(signal) - R(waiting order) on the same setup. Šidák family of six, "
              f"lower bound {100 * CONF_LOWER:.3f}%. {F.SUFFIX}.", ""]
-    for era in F.ERAS:
-        lines.append(f"## {era}" + (" (verdict data)" if era == "STUDY" else " (learning only, no verdict)"))
-        for tf in ("M5", "M15", "M30", "H1"):
-            use_tf(minutes_of(tf))
-            ed = data[era][tf]
-            ref = tf == REF_TF
-            lines += ["", f"### {tf}" + (" (reference: R53's data, no verdict)" if ref else "")]
-            for cell in SIGNALS:
-                trades, _ = G.run_cell(ed, cell, rates, events)
-                pairs, why = paired(ed, trades, rates)
-                d = diffs(pairs)
-                s = diff_stats(d)
-                lines.append(f"- **{cell}**: {fmt_d(s)}")
-                if era == "STUDY" and not ref:
-                    lines.append(f"  - **VERDICT {tf}-{cell}: {verdict(s)} ({F.SUFFIX})**")
-                sig = F.stats([t["r"] for t, _ in pairs])
-                lr = F.stats([r for _, r in pairs])
-                lines.append(f"  - signal on the pairs: {F.fmt(sig)}")
-                lines.append(f"  - waiting order on the pairs: {F.fmt(lr)}")
-                allr = F.stats([t["r"] for t in trades])
-                ctl = [t["r_control"] for t in trades if t["r_control"] is not None]
-                lines.append(f"  - signal, all its trades: {F.fmt(allr)}"
-                             + (f"; random control mean {statistics.fmean(ctl):+.3f}R" if ctl else ""))
-                lines.append(f"  - unpaired (waiting order did not enter): {dict(why)}; D > 0: {sum(x > 0 for x in d)}, "
-                             f"D < 0: {sum(x < 0 for x in d)}, D = 0: {sum(x == 0 for x in d)}")
-        lines.append("")
-    use_tf(15)
+    try:
+        for era in F.ERAS:
+            lines += report_era(data[era], era, rates, events)
+    finally:
+        use_tf(15)
     text = "\n".join(lines) + "\n"
     with open(report, "x") as fh:
         fh.write(text)
