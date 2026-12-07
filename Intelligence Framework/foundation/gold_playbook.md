@@ -1,16 +1,18 @@
 # Gold playbook: what the framework knows about how gold moves
 
-**As of 2026-12-06.** One page for reading gold (XAU/USD), assembled from
+**As of 2026-12-07.** One page for reading gold (XAU/USD), assembled from
 every gold study the framework has run. Each line carries its evidence label
 and source, so you can tell what has been earned from what is still belief.
 
 > **Read this first.**
-> - **No gold edge has been proven.** Three gold entry rules have been
->   tested properly. R49 (the morning window) was REFUTED. R52 (FRT-1, the
+> - **No gold edge has been proven.** Four gold entry tests have been
+>   run properly. R49 (the morning window) was REFUTED. R52 (FRT-1, the
 >   owner's break-and-retest with Fibonacci −0.27 targets) was INCONCLUSIVE
 >   in both cells, and did worse than random entries in the same direction.
 >   R53 (GPF-1, the owner's pullback into 38.2% with a 15-minute entry) was
 >   INCONCLUSIVE for both signals, and the 15-minute signal added nothing.
+>   R54 (GPF-2) asked the same of the 5-minute, 30-minute and 1-hour
+>   charts: no signal beat simply resting an order at 38.2%.
 > - **Gold is not tradeable on the OANDA account** (team ruling J5). Every
 >   cost below is a stand-in until a venue is chosen.
 > - **Most of the history behind these facts is 2021–2026, already looked at
@@ -111,6 +113,13 @@ Labels: **TESTED** (pre-registered rule, honest N, verdict), **DESCRIPTIVE**
   A tighter stop at the pullback's extreme did not help either. TESTED, R53.
   The December 2026 chart that prompted the test made +4.6R (resting order)
   and +6.8R (A): a remembered chart, not the average.
+- **No other entry chart helped either: 5-minute, 30-minute or 1-hour.** On
+  the same setups, the signal minus the resting order averaged between
+  −0.04R and +0.07R in the five cells with enough trades; the 5-minute candle signal (A) is ruled
+  out as a +0.05R improvement (REFUTED), and the rest are too close to zero
+  to call. The signal and the resting order ended the same way (both hit
+  the target, or both stopped) in 95–98% of trades in those cells: waiting only changed
+  the price paid by a few hundredths of R. TESTED, R54.
 - **Tight lower-timeframe stops kill winners.** 5-minute structure stops took
   out 63–88% of trades that went on to work, and those trades then ran a
   median 21R. 84–88% of 5-minute stops were under 0.3 of a daily range.
@@ -173,12 +182,14 @@ buying, futures positioning. None is fetched or measured.
 | Lower-timeframe entries and tight stops | No improvement; winners stopped out | R46, R50 |
 | Break and retest with Fibonacci −0.27 / −0.618 targets, 1:3+ (owner's method) | INCONCLUSIVE both cells; worse than random same-direction entries | R52 |
 | Pullback into 38.2% with a 15-minute entry (owner's method), stop beyond 50%, target −0.27 | INCONCLUSIVE both signals; 15-minute confirmation added nothing over a resting order | R53 |
+| The same, entry signal on the 5-minute, 30-minute or 1-hour chart | 5-minute A REFUTED as an improvement; the rest INCONCLUSIVE or too few; no chart beat the resting order | R54 |
 | Candle patterns as signals | Penny-driven or no better than drift | R50, R51 |
 
 ## 12. Open, in priority order
 
 1. **Done 2026-12-07:** the pullback-into-fib entry, both sides, as GPF-1
-   (R53): INCONCLUSIVE.
+   (R53): INCONCLUSIVE. Every entry chart from 5 minutes to 1 hour, as GPF-2
+   (R54): none beat the resting order.
 2. **A venue** (Phase E). Without one, no gold verdict can be acted on.
 3. **News reactions** (GNC-1) and **falls vs rallies**.
 4. **Drivers** (real yields, dollar) as context lines, not signals.
