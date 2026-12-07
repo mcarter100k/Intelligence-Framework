@@ -543,6 +543,17 @@ def test_sealed_span_row_refused(tmp_path):
         F.load(str(p))
 
 
-def test_full_refuses_while_unfrozen(tmp_path):
+def test_pinned_spec_hash_matches_the_frozen_spec():
+    assert F.SPEC_SHA is not None and F.sha(F.SPEC) == F.SPEC_SHA
+
+
+def test_full_refuses_if_spec_bytes_differ(tmp_path, monkeypatch):
+    monkeypatch.setattr(F, "SPEC_SHA", "0" * 64)
     with pytest.raises(SystemExit, match="not frozen"):
+        F.full(str(tmp_path), str(tmp_path), str(tmp_path / "r.md"))
+
+
+def test_full_runs_once(tmp_path):
+    (tmp_path / "r.md").write_text("earlier run")
+    with pytest.raises(SystemExit, match="runs once"):
         F.full(str(tmp_path), str(tmp_path), str(tmp_path / "r.md"))

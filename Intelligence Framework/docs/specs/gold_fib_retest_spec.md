@@ -1,10 +1,10 @@
 # Spec FRT-1: gold break-and-retest with Fibonacci extension targets (pre-registration draft, amended)
 
-**Status:** DRAFT, amended 2026-12-06 after independent review and the
-owner's rulings. Not frozen, not run. **No outcome on any data has been
-computed.** It runs only after the owner's sign-off, at a freeze commit that
-pins this file's sha256 in the runner. Any change after freezing is a new id
-(FRT-2) and a fresh run.
+**Status:** FROZEN. **Signed off by the owner Sun 6 Dec 2026, about 7:55 PM
+PT** ("Sign off: freeze and run"), after independent review and the owner's
+rulings. The freeze commit pins this file's sha256 in the runner
+(`SPEC_SHA`). No outcome on any data was computed before the freeze. It runs
+once. Any change after freezing is a new id (FRT-2) and a fresh run.
 
 **Free zone:** a study, its tests, and data outside the repo. No protected
 module, no ledger, no SEALED EXAM bar (2014-01-01 → 2021-04-25 is never
@@ -68,6 +68,7 @@ entries, every trade will be 1:3+ ratio, take profit will be on fib -27 &
   - Tests: 53, with 36 named mutants each caught (§9), including every
     mutant the reviewers showed surviving the draft's tests.
 - 2026-12-06, amended counts: §5 and §6 below.
+- 2026-12-06, about 7:55 PM PT: owner sign-off; frozen. Queued next (owner): the pullback-into-fib entry of the 9–19 Nov short, as its own spec after FRT-1.
 
 ## What you are deciding (plain English)
 
