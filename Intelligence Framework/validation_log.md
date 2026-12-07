@@ -9346,3 +9346,19 @@ Spec `docs/specs/gold_pullback_fib_spec.md` (DRAFT, not frozen), from the owner'
 **Suite (2026-12-06, branch feat/gold-pullback-fib):** 1684 passed, 10 skipped, 3 deselected, 16 xfailed.
 
 PENDING: independent code review; owner sign-off to freeze; the one run.
+
+
+## 2026-12-06 — GPF-1 independent review: two rule amendments before any outcome; counts re-run
+
+An independent reviewer (code and both specs only; no real outcome read, no R computed) found no look-ahead and no clear spec violation, and four count-changing ambiguities. Applied to the DRAFT spec and runner, each with a test and a named mutant:
+
+- **Too-wide signals are passed, not setup-ending** (a later signal can still be taken; G37). Before: the first signal with risk over 1.5 ATR ended the setup.
+- **C: a swing high closed above between its confirmation and the touch is spent** (G38). Before: in a fast pullback C could fire on the touch bar off an old swing the rally had already exceeded.
+- Kept as coded, wording fixed in the spec: 1:3 uses the floored stop; the time exit counts from the hour holding the entry bar (FRT-1 S's convention; at most 1 hour on 120). Edge cases recorded in spec §8.
+- **Counts re-run** (reality_run, project UNCHANGED, stderr empty): A unchanged (STUDY 63 / 203, USED 49 / 161); C STUDY 37 / 116 (was 38 / 118), USED 21 / 69 (was 23 / 76). C smallest detectable edge +0.69–1.01R / +0.39–0.57R.
+- The owner's December example re-run on the amended rules: unchanged (L +4.59R, A +6.76R, C 9 signals passed on 1:3; forward data, grades nothing).
+- Tests 44 passed; mutants 38 of 38 caught.
+
+**Suite (2026-12-06, branch feat/gold-pullback-fib):** 1687 passed, 10 skipped, 3 deselected, 16 xfailed.
+
+PENDING: owner sign-off to freeze; the one run.

@@ -3,6 +3,15 @@
 **Status: DRAFT 2026-12-06.** Not frozen, nothing graded. Counts (§5) and
 power (§6) are filled in before sign-off; no R is computed before the freeze.
 
+**Amendments (before any outcome):**
+- 2026-12-06, independent code review: (1) a signal whose risk exceeds 1.5
+  ATR is now passed like a 1:3 failure, so a later signal can be taken (it
+  used to end the setup); (2) for C, a swing high already closed above
+  between its confirmation and the touch is spent and arms nothing (it used to
+  let C fire on the touch bar itself, which is no turn); (3) the time-exit and
+  1:3 wording below now states what the code does; (4) §8 records the
+  review's other edge cases. Counts re-run (§5).
+
 **Where it comes from.** The owner's chart of the 25 Nov–3 Dec 2026 gold long
 (a 4-hour impulse up, a pullback into 38.2%, a stop under the 50% line, a
 target just under −0.27) and their entry method: "the entry should be on a
@@ -138,13 +147,14 @@ touch.
 - **C: close above the last 15-minute swing high.** **Signal:** a bar, the
   touch bar or later, that closes above the most recent 15-minute swing high
   confirmed before it. Each swing high arms one signal; a newer confirmed
-  swing high replaces it.
+  swing high replaces it. A swing high that some close already exceeded
+  between it and the touch is spent (the rally used it) and arms nothing.
 - **For A and C:** entry at the signal bar's close. Taken only if
   (target − entry − spread) ÷ (entry − stop + spread) ≥ 3 (the owner's 1:3
-  rule). A signal that fails 1:3 is passed, and the next armed signal can
-  still be taken. Planned risk = entry − stop. If the stop is nearer the entry
-  than 0.10 ATR, it moves down to entry − 0.10 ATR (FRT-1 D's floor). Skipped
-  and counted if the risk is more than 1.5 ATR.
+  rule), computed with the final stop: if the stop is nearer the entry than
+  0.10 ATR it first moves down to entry − 0.10 ATR (FRT-1 D's floor). Planned
+  risk = entry − stop. A signal that fails 1:3, or whose risk is more than
+  1.5 ATR, is passed (counted), and the next armed signal can still be taken.
 - **Dies before entry (A and C)** if a bar trades at or below the stop line,
   or reaches the target, or the window ends. A bar that does either and also
   closes above the signal line counts as dying.
@@ -158,7 +168,10 @@ touch.
   on that bar counts only if the bar opened at or below Z); A and C from the
   bar after the signal.
 - **Time exit:** the close of the last 15-minute bar ending by the close of
-  the 120th archive 1-hour bar after the entry hour (FRT-1 S's 120 hours).
+  the 120th archive 1-hour bar after the hour holding the entry bar (the
+  fill bar for L, the signal bar for A and C), as FRT-1 S counts from its
+  entry bar. An A or C signal on a :45 bar therefore holds 120 hours from the
+  entry, one on a :00 bar 120¾ hours.
 
 ### 3.7 One position at a time, per cell
 FRT-1 §3.7: each cell (L, A, C) has its own slot. A setup whose order time
@@ -199,11 +212,14 @@ every setup's deadline and every entry's time exit; "upper" has no slot.
 | Died before a touch: target first / window | 36 / 107 | 21 / 65 |
 | **L** entries, lower / upper | 198 / 561 | 137 / 424 |
 | **A** entries, lower / upper | **63 / 203** | 49 / 161 |
-| A: signals passed for 1:3; killed at the stop line | 257; 300 | 171; 208 |
-| **C** entries, lower / upper | **38 / 118** | 23 / 76 |
-| C: signals passed for 1:3; killed at the stop line | 887; 361 | 660; 274 |
-| Reward:risk at entry, median (lower set) L / A / C | 3.97 / 4.20 / 3.86 | 4.13 / 4.03 / 3.77 |
-| Risk in daily ATR, median L / A / C | 0.30 / 0.31 / 0.42 | 0.27 / 0.32 / 0.34 |
+| A: signals passed for 1:3 / too wide; killed at the stop line | 257 / 2; 300 | 171 / 1; 209 |
+| **C** entries, lower / upper | **37 / 116** | 21 / 69 |
+| C: signals passed for 1:3 / too wide; killed at the stop line | 910 / 123; 370 | 674 / 89; 282 |
+| Reward:risk at entry, median (lower set) L / A / C | 3.97 / 4.20 / 3.95 | 4.13 / 4.03 / 3.77 |
+| Risk in daily ATR, median L / A / C | 0.30 / 0.31 / 0.43 | 0.27 / 0.32 / 0.37 |
+
+(Counts re-run after the review amendments; before them C was 38 / 118 and
+23 / 76, A unchanged.)
 
 C's signal (a close above the last 15-minute swing high) usually comes after
 price is well off the low, so most C signals fail 1:3. The 2026 example
@@ -218,7 +234,7 @@ about 2.0R here; time exits shrink it. Range used: 1.5–2.2R.
 | Cell | N (lower / upper) | Smallest detectable edge |
 |---|---|---|
 | A | 63 / 203 | +0.53–0.78R / +0.29–0.43R |
-| C | 38 / 118 | +0.68–1.00R / +0.39–0.57R |
+| C | 37 / 116 | +0.69–1.01R / +0.39–0.57R |
 
 - **Neither cell can detect +0.15R** (power 19% at N 203, SD 2.0R).
 - SUPPORTED also needs the drift bound and the without-best condition, so its
@@ -250,9 +266,21 @@ about 2.0R here; time exits shrink it. Range used: 1.5–2.2R.
   (2026-12-06, side effects neutralized), as a positive control that the code
   finds the setup the owner drew: A 3,426.805, B 3,704.49, Z 3,598.41, stop
   3,560.11, target 3,777.25 (OANDA mid prices). Forward data; grades nothing.
-- Tests: `tests/test_gold_pullback_fib.py` (41). Mutants:
-  `studies/gold_pullback_fib_mutants.py`, 36 named, all caught (five first
-  survived and got a test each: G10, G23, G32, G33, G35).
+- Tests: `tests/test_gold_pullback_fib.py` (44). Mutants:
+  `studies/gold_pullback_fib_mutants.py`, 38 named, all caught (five first
+  survived and got a test each: G10, G23, G32, G33, G35; G37 and G38 cover
+  the review amendments).
+- Edge cases from the review, kept as the code has them:
+  - a bar reaching both Z and the target before any touch counts as the
+    touch (FRT-1's order): L can enter on it; A and C die on it (target);
+  - the §7 precise stop may sit below the 50% stop; setups are still killed
+    before entry only at the 50% stop line;
+  - the US news calendar ends in 2013, so the news side result is empty for
+    2021–2026;
+  - an L control uses the planned risk (Z − stop) as its stop distance and
+    the real entry's target distance (FRT-1's convention);
+  - the control's month is the entry time's month (a signal on a month's
+    last 23:45 bar draws from the next month).
 
 ## 9. Tests before the run
 

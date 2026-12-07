@@ -235,8 +235,45 @@ def test_stop_floor_and_too_wide():
     st, w = G.wait_signal(qbars(rows), 0, FAR, lv, 10.0, "A", [])
     assert st == "entered" and w["stop"] == pytest.approx(100.7 - 1.0)   # floor 0.10 ATR
     lv2 = (100.0, 80.0, 400.0, 450.0)
-    st, _ = G.wait_signal(qbars(rows), 0, FAR, lv2, 10.0, "A", [])
-    assert st == "stop_too_wide"                       # 20.7 > 1.5 ATR
+    cnt = Counter()
+    st, _ = G.wait_signal(qbars(rows), 0, FAR, lv2, 10.0, "A", [], cnt=cnt)
+    assert st == "end_of_data" and cnt["signal_passed_too_wide"] == 1   # 20.7 > 1.5 ATR: passed
+
+
+def test_too_wide_signal_is_passed_and_a_later_one_taken():
+    lv = (100.0, 85.5, 200.0, 250.0)                   # 1.5 ATR = 15: entries above 100.5 are too wide
+    rows = [(101, 101.5, 100.5, 101),
+            (101, 101.2, 99.8, 100.0),                 # touch: line max(101.2, 101.5)
+            (100.0, 102.0, 99.9, 101.8),               # close 101.8: risk 16.3, passed
+            (100.0, 100.3, 99.85, 100.1), (100.1, 100.25, 99.85, 100.0),
+            (100.0, 100.2, 99.0, 99.2),                # new low: line max(100.2, 100.25)
+            (99.2, 100.4, 99.1, 100.3)]                # close 100.3: risk 14.8, taken
+    cnt = Counter()
+    st, w = G.wait_signal(qbars(rows), 1, FAR, lv, 10.0, "A", [], cnt=cnt)
+    assert st == "entered" and w["i"] == 6 and cnt["signal_passed_too_wide"] == 1
+
+
+def test_c_swing_closed_above_before_the_touch_is_spent():
+    rows = [(h - 0.5, h, h - 1.5, h - 0.5) for h in [101, 102, 103, 104, 106, 104, 103, 102, 101]]
+    rows += [(100.5, 107, 100.4, 106.5), (106.5, 109, 106.4, 108.5), (108.5, 111, 108.4, 110.5),
+             (110.5, 112, 110.4, 111.5), (111.5, 111.6, 107.0, 108.0)]          # touch at bar 13
+    q = qbars(rows)
+    sh = F.swing_highs([b[2] for b in q], 4)
+    assert sh == [4]
+    lv = (107.5, 95.0, 300.0, 350.0)
+    assert G.wait_signal(q, 13, FAR, lv, 20.0, "C", sh)[0] == "end_of_data"   # 106 was spent by bar 9
+    q2 = qbars(rows[:9] + [(100.5, 101, 100.4, 100.6)] * 4 + [(100.6, 107, 100.0, 106.5)])
+    assert G.wait_signal(q2, 13, FAR, lv, 20.0, "C", sh)[1]["i"] == 13       # unspent: fires
+
+
+def test_touch_and_target_on_one_bar():
+    s = setup(A=80.0, B0=110.0)
+    lv = G.levels(80.0, 110.0, 10.0)
+    q = qbars([(105, 106, 104, 105), (105, 119, 98.0, 100)])       # reaches Z and the target
+    st, ti, B = G.wait_touch(q, 0, s)
+    assert (st, ti, B) == ("touch", 1, 110)
+    assert G.enter_l(q, ti, lv)[0] == "entered"
+    assert G.wait_signal(q, ti, FAR, lv, 10.0, "A", [])[0] == "cancel_tp"
 
 
 def test_killed_at_stop_line_even_if_the_bar_closes_above_the_line():

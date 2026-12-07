@@ -139,14 +139,15 @@ def enter_l(q, ti, lv):
 
 def wait_signal(q, ti, deadline, lv, atr, kind, sh, tight=False, cnt=None):
     """A or C from the touch bar to the deadline. sh: the space's 15-minute
-    swing-high indices. A signal failing 1:3 is passed (counted in cnt) and the
+    swing-high indices. A signal failing 1:3, or with risk over 1.5 ATR, is
+    passed (counted in cnt) and the
     next armed one can be taken. tight: the §7 precise stop."""
     Z, stop, target, _ = lv
     low_i, line, rlow = None, None, None
     p = bisect.bisect_left(sh, ti - K15)              # swings confirmed before bar ti: sh + K15 < ti
     cur = sh[p - 1] if p > 0 else None
-    if kind == "C" and cur is not None:
-        line = q[cur][2]
+    if kind == "C" and cur is not None and all(q[j][4] <= q[cur][2] for j in range(cur + 1, ti)):
+        line = q[cur][2]                               # unspent: no close above it before the touch
     for i in range(ti, len(q)):
         t, o, h, lo, c = q[i]
         if t >= deadline:
@@ -171,8 +172,10 @@ def wait_signal(q, ti, deadline, lv, atr, kind, sh, tight=False, cnt=None):
         st = rlow - STOP_BUF_ATR * atr if tight else stop
         st = min(st, entry - MIN_STOP_ATR * atr)
         risk = entry - st
-        if risk > F.MAX_STOP_ATR * atr:
-            return "stop_too_wide", {"i": i}
+        if risk > F.MAX_STOP_ATR * atr:                # passed like a 1:3 failure (review finding 1)
+            if cnt is not None:
+                cnt["signal_passed_too_wide"] += 1
+            continue
         rr = (target - entry - SPREAD) / (risk + SPREAD)
         if rr < MIN_RR:
             if cnt is not None:
