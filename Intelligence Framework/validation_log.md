@@ -9549,3 +9549,17 @@ Side results (never change a verdict):
 - C precise: N 71; mean +0.112R; median -1.060R; SD 2.353R; win 22.5%; mean without best +0.011R; max drawdown 19.3R; 97.47% lower -0.407R; 90% upper +0.476R
 
 ```
+
+
+## 2026-12-07 — GPF-2 DRAFT: which entry timeframe beats the waiting order (5-, 30-minute, 1-hour); 2006–2013 5- and 30-minute data fetched; counts (no outcome)
+
+Spec `docs/specs/gold_pullback_tf_spec.md` (DRAFT), from the owner's "check each timeframe from 5 min to H1" after R53, rulings H1 (verdict: the signal must beat the waiting order on the same setups) and H2 (A and C on each: six cells, Šidák α 0.00851). GPF-1's runner imported unchanged; only its bar length switches. Free zone; nothing graded.
+
+- **Fetch** (`studies/gold_subhourly_study_data.py`, guarded; files in `~/intel_study_archives/gold_subhourly_study/`): M30 96,493 bars, sha256 `359d1c6a1622482540f4c65338275a7a2a2e7f192e0b4eb22d50f8eb9c00dfc1`, 407 requests; M5 560,243 bars, sha256 `6270f137e750085205a01922229f5a5d63e26da45e8a57155059f0a108daa17b`, 948 requests. Both via reality_run, project UNCHANGED.
+- **Verify against the archive STUDY H1: PASS.** M5 93.10% of hours fully covered, 99.877% within $0.05 (55 larger); M30 98.15%, 99.775% (106 larger); larger differences are Sunday opens. Positive control: a $1 plant per file raised each count by one.
+- **Counts** (STUDY, signal entries lower / upper): 5-minute A 108/311, C 70/237; 15-minute (reference) A 63/203, C 37/116, identical to GPF-1; 30-minute A 37/131, C 20/68; 1-hour A 20/69, C 9/19 (cannot reach 20: INSUFFICIENT by count).
+- **Tests** `tests/test_gold_pullback_tf.py` 15 passed; **mutants** 14 of 14 caught (T7, T8, T14 first survived).
+
+**Suite (2026-12-07, branch feat/gold-pullback-fib):** 1702 passed, 10 skipped, 3 deselected, 16 xfailed.
+
+PENDING: independent review; owner sign-off to freeze; the one run.
