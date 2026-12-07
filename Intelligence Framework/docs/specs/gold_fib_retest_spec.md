@@ -25,6 +25,14 @@ entries, every trade will be 1:3+ ratio, take profit will be on fib -27 &
 4. **All out at −0.27; −0.618 is the stretch.**
 5. Every trade is **1:3 or better**.
 
+## Amendments
+
+- 2026-12-06 (counts, §5 and §6): `counts` run once through
+  `scripts/reality_run.py --no-env --code <worktree>` (exit 0, stderr empty,
+  live project UNCHANGED by hash). No R and no outcome computed. Figures in
+  §5 and §6 below. The counts mode gained one outcome-free line (reward:risk
+  of filled orders) before that run; the earlier run printed the same counts.
+
 ## What you are deciding (plain English)
 
 - This turns your method into exact rules a computer can follow with no
@@ -213,23 +221,50 @@ Every verdict carries the suffix **"placeholder costs; no venue (J5)"**. A
 SUPPORTED cell is not tradeable and goes nowhere near the sealed exam until a
 venue is named and costed (gold_plan §0a) and the team rules T1.
 
-## 5. Expected trades
+## 5. Expected trades (counted 2026-12-06; no outcome)
 
-Not counted at drafting. The runner's `counts` mode prints, per cell and era,
-breaks, voids, 1:3 skips, orders, fills and cancellations, with **no R and no
-outcome**, and **without the one-slot rule**: the number of trades left after
-that rule depends on how long trades last, so it is not printed before the run.
-The fill count is therefore an upper bound on N. Those counts are entered here
-as a dated amendment before review and before freezing.
+Per cell, 2006–2013 STUDY (2021–2026 USED in brackets). Fills are counted
+**without the one-slot rule**, so they are an upper bound on N.
 
-## 6. Power
+| | S: swing | D: day trade |
+|---|---|---|
+| Breaks (long / short) | 737 (410 / 327) [520] | 2,266 (1,220 / 1,046) [1,461] |
+| Void: closed back inside before B confirmed | 344 [274] | 1,371 [880] |
+| Void: other (stop traded first, no ATR, B not above, end of data) | 11 [11] | 18 [11] |
+| Skipped: under 1:3 | 77 [26] | 469 [287] |
+| Orders | 305 [209] | 408 [283] |
+| Cancelled: TP1 before the retest | 108 [82] | 81 [42] |
+| Cancelled: window ended | 30 [20] | 258 [187] |
+| **Filled (upper bound on N)** | **167** (87 long / 80 short) [106] | **69** (23 / 46) [54] |
+| Reward:risk of filled orders, p25 / median / p75 | 3.86 / 4.75 / 6.21 [3.95 / 5.04 / 6.51] | 3.32 / 3.66 / 4.49 [3.22 / 3.64 / 4.37] |
 
-Written after `counts`, before freezing. Assumptions: SD 1.5–1.8R (a 3R+
-target wins about one trade in four or five; −1R / +3R at 25% has SD 1.73R).
-At Šidák α 0.0253, 80% power needs roughly 190–270 trades for +0.30R and
-740–1,070 for +0.15R (`power_check.py`; recomputed at α 0.0253 in the
-amendment). **If a cell's count cannot reach +0.30R, the spec says so and
-states the cell's smallest detectable edge before it runs.**
+Plain reading:
+- About half the 4-hour breaks and 6 in 10 hourly breaks close back inside
+  before the new high forms (in line with R45).
+- The 0.30-ATR stop is wide next to 1-hour moves, so 7 in 10 surviving hourly
+  setups fail the 1:3 rule, and most hourly orders expire at the session end.
+
+## 6. Power (at the Šidák α = 0.0253, 80% power)
+
+A zero-edge trade that ends at its stop or its T-R target has SD √T, so the
+filled orders imply SD ≈ 2.3R (S) and 2.0R (D) before time exits, which
+shrink it. Range used: 1.5–2.3R (S), 1.5–2.0R (D). `power_check.py`:
+
+| Cell | N assumed | Smallest detectable edge |
+|---|---|---|
+| S | 140–167 | **+0.32R to +0.54R** |
+| D | 55–69 | **+0.50R to +0.75R** |
+
+- **Neither cell can detect a +0.15R edge.** At N 160 and SD 2.0R, power for
+  +0.15R is 16%.
+- REFUTED needs the 90% upper bound under +0.05R. At N 160 and SD 2.0R that
+  means an observed mean below about −0.15R.
+- **The most likely verdict for a rule with a small or zero edge is
+  INCONCLUSIVE.** The test can catch a strong method (S: a third to half a
+  risk unit a trade) or a clearly losing one. It cannot certify a modest one.
+- D's cell is near the edge of being worth running: it can see only edges
+  of +0.5R or more. It runs because the owner asked for both timeframes, and
+  its verdict is read with this limit.
 
 ## 7. Side results (reported; never change a verdict)
 

@@ -333,7 +333,7 @@ def r_value(side, entry, exit_px, stop, t_in, t_out, rates):
     return (exit_px - entry - SPREAD - fin) / (entry - stop), fin
 
 
-def run_cell(h1, sbars, dbars, cell, rates, events=(), slot=True, rng_seed=SEED):
+def run_cell(h1, sbars, dbars, cell, rates, events=(), slot=True, rng_seed=SEED, rr_out=None):
     """Returns (trades, counts). With slot=False, every non-void order is
     simulated for its fill only (counts mode: no exit, no R)."""
     sess = session_table(dbars)
@@ -366,6 +366,8 @@ def run_cell(h1, sbars, dbars, cell, rates, events=(), slot=True, rng_seed=SEED)
             continue
         cnt[f"filled_{s['side']}"] += 1
         if not slot:
+            if rr_out is not None:
+                rr_out.append(s["rr"])
             continue
         entry = min(bars[fi][1], s["level"])
         xi = time_exit_index(bars, times, fi, cell)
@@ -505,8 +507,14 @@ def counts(arch, fred):
         print(f"== {era}: H1 {len(h1)} bars, {h1[0][0]:%Y-%m-%d} -> {h1[-1][0]:%Y-%m-%d}")
         for cell in CELLS:
             sb = data[CELLS[cell]["tf"]][era]
-            _, cnt = run_cell(h1, sb, dd, cell, rates, slot=False)
+            rr = []
+            _, cnt = run_cell(h1, sb, dd, cell, rates, slot=False, rr_out=rr)
             print(f"  cell {cell}: " + "; ".join(f"{k} {v}" for k, v in sorted(cnt.items())))
+            if len(rr) >= 4:
+                q = statistics.quantiles(rr, n=4)
+                print(f"    reward:risk at order, filled orders: p25 {q[0]:.2f}, median {q[1]:.2f}, p75 {q[2]:.2f}, "
+                      f"mean {statistics.fmean(rr):.2f}; zero-edge SD if every trade ends at stop or target "
+                      f"= sqrt(mean) {statistics.fmean(rr) ** 0.5:.2f}R (an upper figure: time exits shrink it)")
         print()
 
 
