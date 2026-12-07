@@ -5,10 +5,12 @@ every gold study the framework has run. Each line carries its evidence label
 and source, so you can tell what has been earned from what is still belief.
 
 > **Read this first.**
-> - **No gold edge has been proven.** Two gold entry rules have been tested
->   properly. R49 (the morning window) was REFUTED. R52 (FRT-1, the owner's
->   break-and-retest with Fibonacci −0.27 targets) was INCONCLUSIVE in both
->   cells, and did worse than random entries in the same direction.
+> - **No gold edge has been proven.** Three gold entry rules have been
+>   tested properly. R49 (the morning window) was REFUTED. R52 (FRT-1, the
+>   owner's break-and-retest with Fibonacci −0.27 targets) was INCONCLUSIVE
+>   in both cells, and did worse than random entries in the same direction.
+>   R53 (GPF-1, the owner's pullback into 38.2% with a 15-minute entry) was
+>   INCONCLUSIVE for both signals, and the 15-minute signal added nothing.
 > - **Gold is not tradeable on the OANDA account** (team ruling J5). Every
 >   cost below is a stand-in until a venue is chosen.
 > - **Most of the history behind these facts is 2021–2026, already looked at
@@ -83,6 +85,13 @@ Labels: **TESTED** (pre-registered rule, honest N, verdict), **DESCRIPTIVE**
   structure, nor candle patterns. DESCRIPTIVE, R50.
 - **Reaching a level is not holding it.** Buying the first touch of 38.2% or
   50% showed no edge on the GBP pairs. TESTED, R37, R38.
+- **The owner's pullback trade, taken every time, came out about even** on
+  2006–2013 gold: after a 4-hour break, a Fibonacci from the bottom of the
+  move, a stop just beyond 50% and a target just before −0.27. An order
+  resting at 38.2% made +0.01R a trade (350 trades); entering on a 15-minute
+  signal made −0.11R (A, 127 trades) and −0.10R (C, 64). The target was hit
+  15–18% of the time, against about 20% needed at 4:1. TESTED, INCONCLUSIVE,
+  R53.
 
 ## 6. Structure and precise entries
 
@@ -96,6 +105,12 @@ Labels: **TESTED** (pre-registered rule, honest N, verdict), **DESCRIPTIVE**
 
 - **No 30-, 15- or 5-minute entry beat simply entering at the 4-hour close**
   in any of 216 cells. DESCRIPTIVE, R50.
+- **Waiting for a 15-minute signal at the 38.2% zone changed nothing.** On the
+  same setups, signal A minus a resting order averaged −0.004R (126 setups)
+  and signal C −0.003R (64), in 2006–2013, and about the same in 2021–2026.
+  A tighter stop at the pullback's extreme did not help either. TESTED, R53.
+  The December 2026 chart that prompted the test made +4.6R (resting order)
+  and +6.8R (A): a remembered chart, not the average.
 - **Tight lower-timeframe stops kill winners.** 5-minute structure stops took
   out 63–88% of trades that went on to work, and those trades then ran a
   median 21R. 84–88% of 5-minute stops were under 0.3 of a daily range.
@@ -127,6 +142,10 @@ Labels: **TESTED** (pre-registered rule, honest N, verdict), **DESCRIPTIVE**
   release.** HINDSIGHT, one trade (`feat/gold-case-nov-short`).
 - **Release days were not different for the morning-window rule** (R49 side
   result: −0.03R on NFP/CPI days vs −0.03R otherwise). DESCRIPTIVE.
+- **"Trades holding through a US release did far better"** in R53 (+1.3 to
+  +1.6R vs −0.2 to −0.5R) is **biased, not a finding**: a trade only holds
+  through a release if it was not stopped first, so the split favours
+  winners. A fair test would fix the news window at entry. UNTESTED.
 - **What news does to gold's direction, by event type and surprise, is
   unmeasured.** There are no actual-vs-forecast values in the data.
 
@@ -153,13 +172,13 @@ buying, futures positioning. None is fetched or measured.
 | First touch of 38.2% / 50% | REFUTED / INCONCLUSIVE (GBP); shelved for gold (too few episodes) | R37, R38, GTP-1 |
 | Lower-timeframe entries and tight stops | No improvement; winners stopped out | R46, R50 |
 | Break and retest with Fibonacci −0.27 / −0.618 targets, 1:3+ (owner's method) | INCONCLUSIVE both cells; worse than random same-direction entries | R52 |
+| Pullback into 38.2% with a 15-minute entry (owner's method), stop beyond 50%, target −0.27 | INCONCLUSIVE both signals; 15-minute confirmation added nothing over a resting order | R53 |
 | Candle patterns as signals | Penny-driven or no better than drift | R50, R51 |
 
 ## 12. Open, in priority order
 
-1. **The 9–19 Nov pullback-into-fib entry** (short near 38.2% of the drop,
-   −27% target): queued by the owner as its own spec after FRT-1. Its count
-   comes first: a close cousin (GTP-1) was shelved as too thin on gold.
+1. **Done 2026-12-07:** the pullback-into-fib entry, both sides, as GPF-1
+   (R53): INCONCLUSIVE.
 2. **A venue** (Phase E). Without one, no gold verdict can be acted on.
 3. **News reactions** (GNC-1) and **falls vs rallies**.
 4. **Drivers** (real yields, dollar) as context lines, not signals.
