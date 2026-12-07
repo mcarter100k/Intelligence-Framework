@@ -9331,3 +9331,18 @@ Side results (never change a verdict):
 - hours from order to entry: median 4; reward:risk at entry median 3.98; exits stop 84, target 9, time 11
 
 ```
+
+
+## 2026-12-06 — GPF-1 DRAFT: gold pullback into the Fibonacci with a 15-minute entry; 2006–2013 15-minute data fetched; counts (no outcome)
+
+Spec `docs/specs/gold_pullback_fib_spec.md` (DRAFT, not frozen), from the owner's 25 Nov–3 Dec 2026 chart and rulings G1–G5 (signals A and C; Fibonacci from the bottom of the move; stop 0.05 ATR under 50%; target 0.02 ATR before −0.27; wait and hold 30 four-hour bars / 120 hours). The queued pullback-into-fib entry after R52. Free zone; nothing graded.
+
+- **Fetch (prerequisite P1):** `studies/gold_m15_study_data.py`, 407 guarded requests through `history_study_gate_s3.guard`: XAU_USD M15 mid, 189,943 bars, 2006-03-20 00:15Z → 2013-12-30 21:45Z, sha256 `0af8f2e7e0b68695168ce7e617c15dfecdeddf80e6cc29e8c8076c605f13bb59`, in `~/intel_study_archives/gold_m15_study/`. Run via `reality_run.py`; project UNCHANGED by hash.
+- **Verify against the archive STUDY H1: PASS.** Fully covered hours 46,220 of 47,989 (96.31%; every hour has at least one bar); within $0.05: 99.849%; 70 larger, almost all Sunday-open hours (largest $10.15, 2008-12-28 23:00Z). Positive control: a $1 plant on one hour's high in a copy raised the count to 71.
+- **Positive control on the owner's example** (live OANDA candles Oct–Dec 2026, forward data, grades nothing): the runner finds A 3,426.805, B 3,704.49, Z 3,598.41, stop 3,560.11, target 3,777.25. L entered Mon 30 Nov at 3,598.41 (target, +4.59R); A passed its first signal on 1:3 (2.82) and entered Tue 1 Dec 8:00 PM PT at 3,587.78 (target, +6.76R); C passed all 9 signals on 1:3.
+- **Counts** (no R): STUDY 737 setups, 590 reached 38.2%; entries lower/upper: L 198/561, **A 63/203, C 38/118**. USED: A 49/161, C 23/76. C passed 887 signals on 1:3 in STUDY. Smallest detectable edge (α 0.0253, 80%, SD 1.5–2.2R): A +0.29–0.78R, C +0.39–1.00R; +0.15R undetectable in either.
+- **Tests:** `tests/test_gold_pullback_fib.py` 41 passed. **Mutants:** `studies/gold_pullback_fib_mutants.py` 36 of 36 caught; G10, G23, G32, G33, G35 first survived and each got a test (crafted paths for the touch-bar spike and the 30-bar signal window).
+
+**Suite (2026-12-06, branch feat/gold-pullback-fib):** 1684 passed, 10 skipped, 3 deselected, 16 xfailed.
+
+PENDING: independent code review; owner sign-off to freeze; the one run.
