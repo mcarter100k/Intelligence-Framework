@@ -25,7 +25,7 @@ import gold_pullback_fib_study as G  # noqa: E402  (frozen GPF-1 runner, importe
 F = G.F
 PT = G.PT
 SPEC = os.path.join(ROOT, "docs", "specs", "gold_pullback_tf_spec.md")
-SPEC_SHA = None                                   # pinned at the owner's sign-off
+SPEC_SHA = "08f5ccf0541d93cbb16676720856a5fb594e7dd199e68c35e4ab7269ea5d33d6"  # frozen 2026-12-07 (owner sign-off)
 TFS = {"M5": 5, "M30": 30, "H1": 60}              # verdict timeframes
 REF_TF = "M15"                                    # reference row (R53), no verdict
 FILES = {("STUDY", "M5"): ("sub_study", "XAU_USD_M5_STUDY.csv", "6270f137e750085205a01922229f5a5d63e26da45e8a57155059f0a108daa17b"),

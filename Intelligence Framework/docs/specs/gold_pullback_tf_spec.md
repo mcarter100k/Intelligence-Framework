@@ -1,7 +1,11 @@
-# Spec GPF-2: which entry timeframe, if any, beats the waiting order? (pre-registration draft)
+# Spec GPF-2: which entry timeframe, if any, beats the waiting order? (pre-registration)
 
-**Status: DRAFT 2026-12-07.** Not frozen, nothing graded. Counts (§5) and
-power (§6) are filled in before sign-off; no R is computed before the freeze.
+**Status:** FROZEN. **Signed off by the owner Mon 7 Dec 2026, about 1:05 AM
+PT** ("freeze and run"), after independent review and the owner's rulings
+H1–H2. The freeze commit pins this file's sha256 in the runner (`SPEC_SHA`).
+No R of a paired difference on any timeframe was computed before the freeze;
+counts (§5) and power (§6) are outcome-free. It runs once. Any change after
+freezing is a new id and a fresh run.
 
 **Where it comes from.** After R53 (GPF-1), the owner asked to "check each
 timeframe from 5 min to H1". GPF-1 already measured 15 minutes on the same
