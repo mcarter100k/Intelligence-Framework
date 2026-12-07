@@ -1,7 +1,10 @@
 # Spec GPF-1: gold pullback into the Fibonacci, 15-minute entry (pre-registration draft)
 
-**Status: DRAFT 2026-12-06.** Not frozen, nothing graded. Counts (§5) and
-power (§6) are filled in before sign-off; no R is computed before the freeze.
+**Status:** FROZEN. **Signed off by the owner Mon 7 Dec 2026, about 12:10 AM
+PT** ("freeze and run"), after independent review and the owner's rulings
+G1–G5. The freeze commit pins this file's sha256 in the runner (`SPEC_SHA`).
+No outcome on any data was computed before the freeze. It runs once. Any
+change after freezing is a new id (GPF-2) and a fresh run.
 
 **Amendments (before any outcome):**
 - 2026-12-06, independent code review: (1) a signal whose risk exceeds 1.5

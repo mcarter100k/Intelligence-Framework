@@ -33,7 +33,7 @@ import gold_fib_retest_study as F  # noqa: E402  (frozen FRT-1 runner, imported 
 
 C, PT, UTC = F.C, F.PT, F.UTC
 SPEC = os.path.join(ROOT, "docs", "specs", "gold_pullback_fib_spec.md")
-SPEC_SHA = None                                   # pinned at the owner's sign-off (§10)
+SPEC_SHA = "9f71ed77d2588885b3e99534f614bcedd99b896045dfabecf31f854717d74a44"  # frozen 2026-12-07 (owner sign-off)
 M15 = {"STUDY": ("XAU_USD_M15_STUDY.csv", "0af8f2e7e0b68695168ce7e617c15dfecdeddf80e6cc29e8c8076c605f13bb59"),
        "USED": ("XAU_USD_M15_USED.csv", "ccc62418068d6f80fde399643b756638750fdd33c05a78bb9f1d882761ddc7f3")}
 
