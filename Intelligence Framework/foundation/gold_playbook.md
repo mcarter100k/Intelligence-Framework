@@ -5,10 +5,10 @@ every gold study the framework has run. Each line carries its evidence label
 and source, so you can tell what has been earned from what is still belief.
 
 > **Read this first.**
-> - **No gold edge has been proven.** One gold entry rule has been tested
->   properly (R49), and it was REFUTED. FRT-1, the owner's break-and-retest
->   with Fibonacci targets, is specified but not yet run
->   (`docs/specs/gold_fib_retest_spec.md`).
+> - **No gold edge has been proven.** Two gold entry rules have been tested
+>   properly. R49 (the morning window) was REFUTED. R52 (FRT-1, the owner's
+>   break-and-retest with Fibonacci −0.27 targets) was INCONCLUSIVE in both
+>   cells, and did worse than random entries in the same direction.
 > - **Gold is not tradeable on the OANDA account** (team ruling J5). Every
 >   cost below is a stand-in until a venue is chosen.
 > - **Most of the history behind these facts is 2021–2026, already looked at
@@ -86,6 +86,14 @@ Labels: **TESTED** (pre-registered rule, honest N, verdict), **DESCRIPTIVE**
 
 ## 6. Structure and precise entries
 
+- **The owner's break-and-retest with −0.27 targets, taken every time, lost
+  a little** on 2006–2013 gold: −0.05R a trade on the 4-hour chart (178
+  trades) and −0.22R on the 1-hour chart (111 trades). The −0.27 target was
+  hit on 17% / 11% of trades, against about 20% needed at 4:1. **Entering at
+  a random hour of the same month in the same direction did better** in both
+  cells and both eras. TESTED, INCONCLUSIVE (the day cell sat just above the
+  REFUTED line), R52.
+
 - **No 30-, 15- or 5-minute entry beat simply entering at the 4-hour close**
   in any of 216 cells. DESCRIPTIVE, R50.
 - **Tight lower-timeframe stops kill winners.** 5-minute structure stops took
@@ -144,13 +152,14 @@ buying, futures positioning. None is fetched or measured.
 | Fade level touches | No edge (GBP), break-even on gold in hindsight | R14, 90-day review |
 | First touch of 38.2% / 50% | REFUTED / INCONCLUSIVE (GBP); shelved for gold (too few episodes) | R37, R38, GTP-1 |
 | Lower-timeframe entries and tight stops | No improvement; winners stopped out | R46, R50 |
+| Break and retest with Fibonacci −0.27 / −0.618 targets, 1:3+ (owner's method) | INCONCLUSIVE both cells; worse than random same-direction entries | R52 |
 | Candle patterns as signals | Penny-driven or no better than drift | R50, R51 |
 
 ## 12. Open, in priority order
 
-1. **FRT-1** (the owner's break-and-retest with −0.27 / −0.618 targets):
-   specified, counted, under review. It can detect only large edges (§6 of
-   its spec).
+1. **The 9–19 Nov pullback-into-fib entry** (short near 38.2% of the drop,
+   −27% target): queued by the owner as its own spec after FRT-1. Its count
+   comes first: a close cousin (GTP-1) was shelved as too thin on gold.
 2. **A venue** (Phase E). Without one, no gold verdict can be acted on.
 3. **News reactions** (GNC-1) and **falls vs rallies**.
 4. **Drivers** (real yields, dollar) as context lines, not signals.
