@@ -9761,3 +9761,33 @@ Spec sha256 08f5ccf0541d93cbb16676720856a5fb594e7dd199e68c35e4ab7269ea5d33d6. D 
   - unpaired (waiting order did not enter or the data ended): {}; D > 0: 2, D < 0: 2, D = 0: 0
 
 ```
+
+## 2026-12-08 — GPF-3 DRAFT: the owner's structure entry with a structure stop, against the waiting order (5- and 30-minute); counts (no outcome)
+
+The spec is `docs/specs/gold_structure_entry_spec.md` (DRAFT).
+- **Where it came from:** after R54 the owner said that "market structure on 5 min – 30 min" gives a precise entry. Their 9–10 Nov 2026 chart was read against OANDA candles.
+- **Owner rulings:**
+  - (a): the framework's 4-hour setup, not the chart's earlier 15-minute top;
+  - K1: enter on the first of a higher low confirmed or a close beyond the last swing high;
+  - K2: stop under the latest swing low since the touch;
+  - K3: 0.05 daily ATR beyond it;
+  - K4: verdict "beat the waiting order", two cells, Šidák α 0.0253.
+- GPF-1's and GPF-2's runners are imported unchanged. Free zone; nothing graded.
+
+- **Counts** (STUDY, entries lower / upper): 5-minute 132 / 421; 30-minute 79 / 254.
+  - The higher low fires first in 74% / 80% of entries.
+  - Planned risk median 0.15 / 0.18 daily ATR; planned reward:risk median 6.0 / 5.8.
+  - Run via reality_run: project UNCHANGED, stderr empty.
+- **Power:** the planning SD of D is 2.0–3.5R, from the planned reward:risk; the draft's 1.5–3.0R was replaced before any outcome.
+  - Smallest detectable mean D: 5-minute +0.27 to +0.85R; 30-minute +0.35 to +1.10R.
+  - REFUTED needs a mean D below about −0.23R.
+- **Third look at these setups:** GPF-1 and GPF-2 graded the same 2006–2013 setups. The 15-minute chart is left out because its tight-stop result is known (R53).
+- **Tests:** `tests/test_gold_structure_entry.py`, 28 functions, 30 cases, 30 passed. These include:
+  - the cell runner reproducing GPF-1's C trades exactly;
+  - a truncation check with a planted look-ahead caught (positive control);
+  - mirror.
+- **Mutants** 29 of 29 caught. S2, S5, S12 and S20 first survived and got hand-built tests. S13 is equivalent and was removed, with the reason recorded.
+
+**Suite (2026-12-08, branch feat/gold-pullback-fib):** 1743 passed, 10 skipped, 3 deselected, 16 xfailed.
+
+PENDING: independent review; owner sign-off to freeze; the one run.
