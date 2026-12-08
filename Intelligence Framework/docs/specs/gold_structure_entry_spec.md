@@ -36,14 +36,19 @@ the stop at the structure. This spec tests that: **the framework's setup
     above the pullback's lowest point so far, known when its 4th bar after
     closes;
   - **a break:** a close above the last swing high (GPF-1's signal C).
-- **The stop goes under the structure:** under the latest swing low since
-  the touch, by 0.05 of a daily range. That makes the risk small, so the same
-  target becomes a much bigger multiple of it, and the stop is hit more
-  often.
+- **The stop goes under the structure:** under the latest swing low formed
+  since the touch (under the pullback's lowest point if none has formed yet,
+  and under any lower price made since), by 0.05 of a daily range. That makes
+  the risk small, so the same target becomes a much bigger multiple of it,
+  and the stop is hit more often.
 - The verdict asks: **on the same setups, does this entry earn more R than
   the order resting at 38.2% with its stop beyond 50%?** R is per unit
-  risked, so at a fixed percentage risk a tight stop and a wide stop compare
-  fairly.
+  risked, which is what a fixed percentage risk pays. **Costs are not equal
+  in R, though:** the $0.50 spread is the same in dollars, so on a stop a
+  quarter the size it costs four times as much R. Part of D is therefore a
+  cost difference, not a signal difference; the report shows each side's
+  costs in R and D before costs (§7). The verdict is on D after costs, as
+  in GPF-2.
 - **Expectation, stated before the run:** R50 found 5-minute structure stops
   took out 63–88% of trades that went on to work; GPF-1's one tight-stop
   side result (15-minute, stop at the pullback's lowest point) was C +0.08R
@@ -99,11 +104,19 @@ From the touch bar, each bar in turn, after the deaths (§3.4):
   none has been confirmed, from the touch bar through the entry bar. (For a
   higher-low entry this is the higher low itself; price that has since gone
   lower is taken, so the stop is never above a low already made.)
+- **How this reads ruling K2** ("the latest swing low on the entry chart at
+  entry"): only swing lows formed at or after the touch bar count. A swing
+  low formed just before the touch and confirmed after it belongs to the
+  move down into the zone, not to the turn, so it is not the structure. This
+  can happen only when the running top B rose after that low (raising the
+  38.2% line); the owner is asked to confirm this reading at sign-off.
 - **Stop** = structure low − 0.05 daily ATR, moved down to entry − 0.10 ATR if
   nearer (GPF-1's floor).
 - Taken only if (target − entry − spread) ÷ (entry − stop + spread) ≥ 3 and
   the risk is at most 1.5 ATR; otherwise the signal is passed (counted) and
-  the next one can be taken.
+  the next one can be taken. (A break that comes after a passed higher low,
+  on the same structure, is at a higher price with the same or a lower
+  stop, so it fails too; what can follow a pass is a later, higher low.)
 
 ### 3.4 Deaths before entry, exits, slot, R
 GPF-1 §3.5–3.8 unchanged: the setup dies if a bar trades at or below the
@@ -139,7 +152,7 @@ stderr empty, live project UNCHANGED by hash. Entries lower (slot held to
 every deadline and time exit) / upper (no slot); pairs are at most these.
 Risk and reward:risk are planned at entry, before any outcome.
 
-| | Touches | Entries | Trigger (no slot): higher low / break / both | Passed 1:3 / too wide | Killed at the 50% line | Planned risk, median | Planned reward:risk, median (quartiles) |
+| | Touches | Entries (slot floor / no slot) | Trigger (no slot): higher low / break / both | Signals passed, no slot: 1:3 / too wide | Setups killed at the 50% line (no slot) | Planned risk, median (slot-floor trades) | Planned reward:risk, median (quartiles; slot-floor trades) |
 |---|---|---|---|---|---|---|---|
 | **5-minute, STUDY** | 606 | **132 / 421** | 310 / 99 / 12 | 160 / 2 | 177 | 0.152 ATR | 5.99 (4.21–8.37) |
 | **30-minute, STUDY** | 576 | **79 / 254** | 204 / 44 / 6 | 241 / 2 | 288 | 0.182 ATR | 5.76 (3.97–8.61) |
@@ -181,8 +194,11 @@ Per cell: S's own R (GPF-1 statistics) and its random same-month control;
 L's R on the pairs; the exit split (both target / both stopped / both timed
 out / differ); unpaired reasons; pairs and mean D by trigger (higher low,
 break, both); S's planned risk in daily ATR (median, number held by the
-floor); mean D with the buffer at 0 and at 0.10 ATR (the Monday-night trade
-was stopped by 3 cents with no buffer); USED with the same lines.
+floor); **costs in R on the pairs** (spread plus financing over planned risk,
+the mean for S and for the waiting order) **and mean D before costs**; mean
+D with the buffer at 0 and at 0.10 ATR (the Monday-night trade was stopped
+by 3 cents with no buffer); USED with the same lines. The report header
+carries the runner's own sha256.
 
 ## 8. Tests and run discipline
 
@@ -193,24 +209,46 @@ was stopped by 3 cents with no buffer); USED with the same lines.
   - the break: GPF-1's C line including the spent rule;
   - the structure low: from the touch when no swing low is confirmed, from
     the latest swing low otherwise, lower lows after it taken;
-  - floor, too wide, buffer, 1:3 pass then a later signal;
-  - deaths before entry;
-  - the cell runner reproduces GPF-1's C trades exactly when given C;
+  - floor, too wide, buffer, a 1:3 pass leaving the break line armed and a
+    later higher low taken;
+  - a newer swing high replaces the line only after its confirming bar
+    (S13), the entry bar's own low in the structure, an equal close not a
+    break;
+  - deaths before entry, including at exact equality;
+  - the cell runner reproduces GPF-1's A and C trades (plain and precise
+    stop) exactly when given them, on 15- and 30-minute bars, through stop,
+    target and time exits;
+  - management from the bar after the signal; the time exit counted from
+    the entry bar;
   - one slot, every trade's rules, mirror (longs = mirrored shorts);
-  - no read after the entry bar (truncation), with a planted look-ahead
-    caught (positive control);
+  - no read after the entry bar (truncation, both sides, 40 entries), with a
+    planted read of the next bar's low caught (positive control);
+  - the side lines (by trigger, floor-bound count, buffers) against an
+    independent computation; costs in R adding back to the move over the
+    risk for S and for the waiting order;
   - 5- and 30-minute cells end to end with pairing;
   - verdict rules, the two-cell α, report labels, bar length restored after
     a failed run, refuse unfrozen or changed bytes, run once.
 - Named mutants (`studies/gold_structure_entry_mutants.py`), each caught.
-- Done 2026-12-08 (draft): 28 test functions, 30 cases, 30 passed;
-  mutants **29 of 29 caught**.
-  - First run: 25 of 30. S2 (an equal low counts as higher), S5 (a
-    pre-touch swing low used), S12 (a used swing high stays armed) and S20
-    (managed from the signal bar) survived and got hand-built tests.
-  - S13 (a swing high usable on its confirming bar) is **equivalent** and
-    was removed: a strict swing high's confirming bar has a lower high, so
-    it can never close above it.
+- Draft, 2026-12-08: 28 test functions, 30 cases; mutants reported "29 of
+  29 caught". First run 25 of 30: S2, S5, S12 and S20 survived and got
+  hand-built tests.
+- **Correction 2026-12-08 (independent review).** The draft called S13 (a
+  swing high usable on its confirming bar) **equivalent** and removed it,
+  reasoning that the confirming bar can never close above the swing high.
+  **That was wrong:** the confirming bar can close above the *older* line,
+  which S13 replaces one bar early. The true score was 29 of 30. S13 is
+  restored, with the reviewer's case as a test (validation_log, same date).
+- After review: 35 test functions, 37 cases, 37 passed; mutants **41 of 41
+  caught** (S13 and S31–S41 added for the review's untested rules).
+- **Two equivalent mutants, measured, not asserted.** On 545 synthetic waits
+  (40 walks, both sides), each decision (status, bar, entry, stop) compared
+  with the original:
+  - E1, a passed higher low uses up the break line: 0 differences. Only the
+    passed-signal count differs, which S33 catches.
+  - E2, only higher lows move the anchor: 0 differences.
+  - Positive controls on the same paths: an anchor that never moves, 231
+    differences; a 1:3 pass ending the setup, 135.
 - Independent review, owner sign-off, sha256 pinned in the runner, one run
   through `scripts/reality_run.py --no-env --code <worktree>`, verbatim
   output kept in `studies/gold_structure_entry_result.md` and the

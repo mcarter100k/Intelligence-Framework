@@ -9791,3 +9791,59 @@ The spec is `docs/specs/gold_structure_entry_spec.md` (DRAFT).
 **Suite (2026-12-08, branch feat/gold-pullback-fib):** 1743 passed, 10 skipped, 3 deselected, 16 xfailed.
 
 PENDING: independent review; owner sign-off to freeze; the one run.
+
+## 2026-12-08 — CORRECTION to the GPF-3 DRAFT entry above: mutant S13 is not equivalent; the draft's score was 29 of 30, not 29 of 29
+
+The GPF-3 DRAFT entry, spec §8 and commit c4060dd said S13 ("a swing high usable on its confirming bar") was **equivalent**, and removed it from the mutant count. The reasoning was that the confirming bar of a strict swing high can never close above that high. **That was wrong.**
+- **Why:** the confirming bar can close above the *older*, still-armed line. S13 replaces that older line one bar early and hides the break.
+- **The case** (independent review; reproduced this session on hand-built bars):
+  - swing high 106 at bar 4; touch at bar 9;
+  - a newer high, 107, at bar 12, confirmed at bar 16;
+  - bar 16 closes at 106.5.
+  - The runner breaks at bar 16. The S13 version takes no trade.
+- **The runner was right.** The claim about the test coverage was wrong. S13 is restored and caught by a new test. The DRAFT entry stays as written; this entry corrects it.
+
+## 2026-12-08 — GPF-3 independent review: no trade-changing bug; untested rules now tested; costs in R added; counts unchanged
+
+**Review summary.** The reviewer used synthetic bars only and computed no outcome.
+- **wait_structure:** an independent reference written from the spec text matched the runner on 2,400 synthetic waits, with 0 mismatches and positive controls caught.
+- **Cell runner:** `run_cell_s` reproduced GPF-1's C on 24 synthetic cells.
+- **Pairing and verdict:** correct.
+- **Findings, all fixed before any outcome:**
+  1. **S13 was not equivalent** (correction above).
+  2. **Rules no test checked:**
+     - the entry bar's own low in the structure;
+     - a passed higher low left armed;
+     - a passed higher low using up the break line;
+     - a break on an equal close;
+     - the time exit counted from the touch;
+     - deaths at exact equality;
+     - a real read of the next bar.
+
+     The truncation control used to shift the bar index; it now plants a real read of the next bar's low. The reproduction test covered only 5 C trades, all stop exits.
+  3. **Side-result lines** were untested.
+  4. **The fixed $0.50 spread costs a tight stop several times more R than the waiting order,** so part of D is cost. The spec's "compare fairly" sentence was incomplete.
+  5. **Ruling K2's wording vs §3.3** on a swing low formed just before the touch (rare). The owner is asked to confirm at sign-off.
+  6. **Wording and nits:**
+     - the §5 table headers;
+     - the plain-English stop sentence;
+     - a comment citing a ruling that doesn't exist;
+     - an unused news field reading an unpinned file (removed);
+     - the report now records the runner's sha256.
+- **Fixes:**
+  - Tests: 35 functions, 37 cases, 37 passed. They now include:
+    - the reproduction of GPF-1's A and C (plain and precise stop) on 15- and 30-minute bars, through stop (61), target (10) and time (3) exits;
+    - truncation on both sides, 40 entries, with the planted read caught on 5;
+    - the side lines against an independent computation;
+    - costs in R adding back to the move over the risk.
+  - Mutants: **41 of 41 caught** (S13 and S31–S41 added).
+  - **Two mutants are equivalent for trades,** and this is measured, not asserted. On 545 synthetic waits:
+    - E1, a passed higher low using up the break line: 0 decision differences (only the passed count differs; S33 catches that);
+    - E2, only higher lows moving the anchor: 0 differences.
+    - Positive controls on the same paths: 231 and 135 differences.
+  - Spec: §3.3 now states the K2 reading and what can follow a pass. §7 adds costs in R and D before costs. The "compare fairly" sentence is corrected.
+- **Counts re-run** via `scripts/reality_run.py --no-env --code <worktree>`: identical to §5 in both eras. Project UNCHANGED by hash; stderr 0 bytes.
+
+**Suite (2026-12-08, branch feat/gold-pullback-fib):** 1750 passed, 10 skipped, 3 deselected, 16 xfailed.
+
+PENDING: owner confirms the K2 reading and signs off to freeze; the one run.

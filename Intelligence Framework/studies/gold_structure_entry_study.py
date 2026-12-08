@@ -28,7 +28,7 @@ G, F = T.G, T.F
 PT = G.PT
 SPEC = os.path.join(ROOT, "docs", "specs", "gold_structure_entry_spec.md")
 SPEC_SHA = None                                   # pinned at the owner's sign-off
-TFS = ("M5", "M30")                               # verdict cells (ruling K-cells, §3.1)
+TFS = ("M5", "M30")                               # verdict cells (§4; the owner's "5- or 30-minute")
 K = 4                                             # swing k on the signal timeframe (R50, GPF-1/2)
 STRUCT_BUF_ATR = 0.05                             # K3: 0.05 daily ATR beyond the structure
 ALPHA2 = 1 - (1 - 0.05) ** (1 / 2)                # Šidák, family of two (0.0253)
@@ -173,11 +173,31 @@ def run_cell_s(era_data, rates, events=(), mode="full", signal=None, buf=STRUCT_
                        "entry": w["entry"], "stop": w["stop"], "A": s["A"], "B": B, "Z": Z, "target": target,
                        "rr": w["rr"], "risk": w["risk"], "risk_atr": w["risk"] / s["atr"], "exit": epx, "how": how,
                        "r": F.r_value(gross, G.SPREAD, fin, w["risk"]), "atr": s["atr"], "fi": i, "ei": ei, "ti": ti,
-                       "trigger": w.get("trigger"), "news": any(entry_t <= ev < t_out for ev in events)})
+                       "trigger": w.get("trigger"), "fin": fin, "gross": gross})
         busy_until = t_out
     if mode == "full" and controls:
         G.add_controls(trades, spaces, q_times, h1_times, rates, F.SEED)
     return trades, cnt
+
+
+# ── costs in R (§7) ──────────────────────────────────────────────────────────
+
+def costs_in_r(ed, pairs, rates):
+    """[(S's costs in R, L's costs in R)] per pair: (spread + financing) over
+    planned risk. R + its costs = the move over the planned risk, before costs.
+    L is regraded with GPF-2's own function; its risk is Z - the 50%-line stop."""
+    sess = F.session_table(ed["D"])
+    setups = {(s["side"], s["order_t"]): s for s in G.build_setups(ed["H4"], sess)}
+    q_times = [b[0] for b in ed["M15"]]
+    out = []
+    for t, r_l in pairs:
+        s = setups[t["key"]]
+        _, _, det = T.l_on_setup(ed, s, rates)
+        lv = G.levels(s["A"], t["B"], s["atr"])
+        risk_l = lv[0] - lv[1]
+        fin_l = F.financing(s["side"], det["entry"], q_times[det["ti"]], det["t_out"], rates)
+        out.append(((G.SPREAD + t["fin"]) / t["risk"], (G.SPREAD + fin_l) / risk_l))
+    return out
 
 
 # ── statistics and verdict (§4) ──────────────────────────────────────────────
@@ -271,6 +291,11 @@ def report_era(eras_tf, era, rates, events):
             f"{k} {split[k]}" for k in ("both target", "both stopped", "both timed out", "differ")))
         lines.append(f"  - unpaired (waiting order did not enter or the data ended): {dict(why)}; "
                      f"D > 0: {sum(x > 0 for x in d)}, D < 0: {sum(x < 0 for x in d)}, D = 0: {sum(x == 0 for x in d)}")
+        cr = costs_in_r(ed, pairs, rates)
+        if cr:
+            cs, cl = statistics.fmean(x for x, _ in cr), statistics.fmean(y for _, y in cr)
+            lines.append(f"  - costs in R on the pairs (spread + financing over planned risk): S mean {cs:.3f}R, "
+                         f"waiting order mean {cl:.3f}R; mean D before costs {statistics.fmean(d) + cs - cl:+.3f}R")
         for trig in ("higher_low", "break", "both"):
             dt = [t["r"] - r for t, r in pairs if t["trigger"] == trig]
             lines.append(f"  - trigger {trig}: {len(dt)} pairs" + (f", mean D {statistics.fmean(dt):+.3f}R" if dt else ""))
@@ -293,9 +318,9 @@ def full(arch, dirs, fred, report):
         raise SystemExit("spec not frozen (SPEC_SHA unset or bytes differ); refusing")
     data = T.load_all(arch, dirs)
     rates = F.load_rates(fred)
-    events = F.load_events()
+    events = ()                                   # no news line in GPF-3 (review 2026-12-08)
     lines = [f"# GPF-3 result (run {datetime.now(PT):%a %d %b %Y %I:%M %p} PT)", "",
-             f"Spec sha256 {SPEC_SHA}. D = R(S) - R(waiting order) on the same setup. Šidák family of two, "
+             f"Spec sha256 {SPEC_SHA}; runner sha256 {F.sha(os.path.abspath(__file__))}. D = R(S) - R(waiting order) on the same setup. Šidák family of two, "
              f"lower bound {100 * CONF_LOWER:.2f}%. {F.SUFFIX}.", ""]
     try:
         for era in F.ERAS:

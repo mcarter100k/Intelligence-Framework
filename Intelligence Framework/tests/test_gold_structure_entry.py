@@ -160,16 +160,30 @@ def test_both_triggers_on_one_bar():
     assert st == "entered" and w["i"] == 15 and w["trigger"] == "both" and w["stop"] == pytest.approx(96.5)
 
 
-def test_each_higher_low_arms_once_and_a_passed_one_lets_a_later_break_in():
+def test_a_passed_higher_low_leaves_the_break_line_armed():
+    """A higher low passed on 1:3 does not use up the swing-high line: the
+    later break is still tried (and passed: a later break at a higher price
+    on the same structure can never pass where the higher low failed)."""
     lows = HL_LOWS + [100, 100.5, 101]
     q = bars_from_lows(lows, closes={18: 103.0}, highs={18: 103.5})
     cnt = Counter()
     lv = (100.0, 90.0, 112.0, 150.0)                          # 1:3 fails at 100 (risk 3.5): passed
     st, w = run(q, 4, lv=lv, cnt=cnt)
-    assert cnt["signal_passed_1to3"] >= 1
-    assert st == "end_of_data" or w["i"] > 15
+    assert st == "end_of_data" and cnt["signal_passed_1to3"] == 2    # bar 15 higher low, bar 17 break
     lv2 = (100.0, 90.0, 121.0, 150.0)                          # at 100: (121-100-.5)/4 = 5.1 taken
     assert run(q, 4, lv=lv2)[1]["i"] == 15
+
+
+def test_each_higher_low_arms_once_and_a_later_higher_low_is_taken():
+    # higher low 97 (bar 11) passed at bar 15; a second higher low 97.8 (bar 16) confirmed at bar 20
+    lows = HL_LOWS + [97.8, 98.5, 99, 99.5, 99.8]
+    q = bars_from_lows(lows)
+    assert S.swings(q)[1] == [6, 11, 16]
+    cnt = Counter()
+    st, w = run(q, 4, lv=(100.0, 90.0, 112.0, 150.0), cnt=cnt)   # bar 15: 11.5/4 = 2.88 passed
+    assert cnt["signal_passed_1to3"] == 1
+    assert st == "entered" and w["i"] == 20 and w["trigger"] == "higher_low"
+    assert w["struct"] == 97.8 and w["stop"] == pytest.approx(97.3)        # 11.2/3.5 = 3.2 taken
 
 
 # ── the break trigger and the structure stop (§3.2-3.3) ──────────────────────
@@ -196,6 +210,37 @@ def test_break_stop_runs_from_the_latest_swing_low_and_takes_lower_lows_after_it
     st, w = run(q, 9, lv=(99.0, 90.0, 300.0, 350.0))
     assert st == "entered" and w["i"] == 16 and w["trigger"] == "break"
     assert w["struct"] == 96.8 and w["stop"] == pytest.approx(96.3)
+
+
+def test_a_newer_swing_high_replaces_the_line_only_after_its_confirming_bar():
+    """Review 2026-12-08 (S13): the bar that confirms a newer, higher swing
+    high still breaks the older line if it closes above it."""
+    highs = [101, 102, 103, 104, 106, 104, 103, 102, 101]
+    rows = [(h - .5, h, h - 1.5, h - .5) for h in highs]
+    rows += [(100.5, 101, 99, 100), (100, 104, 102, 103.5), (103.5, 105, 103, 104.5), (104.5, 107, 104, 105.5),
+             (105.5, 106, 104.5, 105.5), (105.5, 105.5, 104, 104.5), (104.5, 105, 103.5, 104.5),
+             (104.5, 106.8, 104.5, 106.5)]                       # bar 16 confirms 107 and closes above 106
+    q = P.qbars(rows)
+    assert S.swings(q)[0] == [4, 12]
+    st, w = run(q, 9, lv=(99.0, 90.0, 300.0, 350.0))
+    assert st == "entered" and w["i"] == 16 and w["trigger"] == "break" and w["entry"] == 106.5
+
+
+def test_the_entry_bars_own_low_is_in_the_structure():
+    q = break_bars([(97, 107, 96.5, 106.5)])                  # the break bar makes the lowest low
+    st, w = run(q, 9, lv=(99.0, 90.0, 300.0, 350.0))
+    assert st == "entered" and w["struct"] == 96.5 and w["stop"] == pytest.approx(96.0)
+
+
+def test_a_close_equal_to_the_line_is_not_a_break():
+    q = break_bars([(103.5, 106.5, 103, 106.0)])
+    assert run(q, 9, lv=(99.0, 90.0, 300.0, 350.0))[0] == "end_of_data"
+
+
+def test_deaths_at_exact_equality():
+    q = bars_from_lows(HL_LOWS)
+    assert run(q, 4, lv=(100.0, 95.0, 200.0, 250.0))[0] == "killed_stop_line"   # bar 6 low = 95 exactly
+    assert run(q, 4, lv=(100.0, 90.0, 100.5, 250.0))[0] == "cancel_tp"          # bar 10 high = 100.5 exactly
 
 
 def test_spent_swing_high_arms_nothing():
@@ -235,18 +280,32 @@ def test_deaths_before_entry():
 
 # ── one cell: GPF-1's code path, the slot, mirror, look-ahead ────────────────
 
-def test_run_cell_reproduces_gpf1_c_when_given_its_signal(walks):
-    n = 0
-    for ed in walks:
-        sh = {k: F.swing_highs([b[2] for b in v], 4) for k, v in (("long", ed["M15"]), ("short", F.mirror(ed["M15"])))}
-        def c_signal(bars, ti, deadline, lv, atr, side, cnt):
-            return G.wait_signal(bars, ti, deadline, lv, atr, "C", sh[side], False, cnt)
-        mine, mc = S.run_cell_s(ed, RATES, signal=c_signal)
-        theirs, tc = G.run_cell(ed, "C", RATES)
-        key = lambda t: (t["key"], t["fi"], t["ei"], t["entry"], t["stop"], t["how"], t["r"], t["r_control"])
-        assert [key(t) for t in mine] == [key(t) for t in theirs]
-        n += len(mine)
-    assert n >= 5
+@pytest.fixture(scope="module")
+def eras30():
+    return [X.era(X.rw(70 * 48, sd, 30, vol=1.1, drift=d)) for sd, d in ((41, 0.03), (42, -0.03), (43, 0.0))]
+
+
+def test_run_cell_reproduces_gpf1_when_given_its_signals(walks, eras30):
+    """run_cell_s is GPF-1's run_cell with the signal swapped: given GPF-1's
+    own A and C (plain and precise stop), it reproduces every trade, on 15-
+    and 30-minute bars, through stop, target and time exits."""
+    n, hows = 0, Counter()
+    for minutes, eds in ((15, walks), (30, eras30)):
+        T.use_tf(minutes)
+        for ed in eds:
+            sh = {k: F.swing_highs([b[2] for b in v], 4) for k, v in (("long", ed["M15"]), ("short", F.mirror(ed["M15"])))}
+            for kind in ("A", "C"):
+                for tight in (False, True):
+                    def sig(bars, ti, deadline, lv, atr, side, cnt):
+                        return G.wait_signal(bars, ti, deadline, lv, atr, kind, sh[side], tight, cnt)
+                    mine = S.run_cell_s(ed, RATES, signal=sig)[0]
+                    theirs = G.run_cell(ed, kind, RATES, tight=tight)[0]
+                    key = lambda t: (t["key"], t["fi"], t["ei"], t["t_in"], t["t_out"], t["entry"], t["stop"],
+                                     t["how"], t["r"], t["r_control"])
+                    assert [key(t) for t in mine] == [key(t) for t in theirs]
+                    n += len(mine)
+                    hows.update(t["how"].split("_")[0] for t in mine)
+    assert n >= 20 and hows["target"] >= 1 and hows["time"] >= 1 and hows["stop"] >= 1
 
 
 def test_walks_trade_and_every_trade_keeps_its_rules(walks, walk_trades):
@@ -259,8 +318,12 @@ def test_walks_trade_and_every_trade_keeps_its_rules(walks, walk_trades):
             assert t["risk"] <= 1.5 * t["atr"] + 1e-9 and t["rr"] >= 3.0
             assert t["t_in"] == ed["M15"][t["fi"]][0] + timedelta(minutes=15)
             assert last_out is None or t["t_in"] >= last_out    # one slot
+            if t["how"] == "time":                               # 120 archive hours from the entry bar
+                qt, ht = [b[0] for b in ed["M15"]], [b[0] for b in ed["H1"]]
+                assert t["ei"] == G.time_exit_index(qt, ht, t["fi"])
+                n["time"] += 1
             last_out = t["t_out"]
-    assert n["higher_low"] >= 3 and n["break"] >= 3
+    assert n["higher_low"] >= 3 and n["break"] >= 3 and n["time"] >= 1
 
 
 def test_mirror_longs_equal_mirrored_shorts(walks):
@@ -276,50 +339,55 @@ def test_mirror_longs_equal_mirrored_shorts(walks):
 
 
 def peeking(q, ti, deadline, lv, atr, sh, sl, cnt=None, buf=S.STRUCT_BUF_ATR):
+    """A planted look-ahead: the structure low also reads the bar after the entry."""
     st, w = S.wait_structure(q, ti, deadline, lv, atr, sh, sl, cnt, buf)
-    if st == "entered" and w["i"] > ti:
-        w = dict(w, i=w["i"] - 1)
+    if st == "entered" and w["i"] + 1 < len(q):
+        struct = min(w["struct"], q[w["i"] + 1][3])
+        stop = min(struct - buf * atr, w["entry"] - G.MIN_STOP_ATR * atr)
+        w = dict(w, struct=struct, stop=stop)
     return st, w
 
 
 def truncation_mismatches(walk, waiter):
-    q = walk["M15"]
-    qt = [b[0] for b in q]
+    """Re-decide every S entry, both sides, from the bars up to the entry bar
+    only; count entries whose bar, price or stop changes."""
     sess = F.session_table(walk["D"])
     h4t = [b[0] for b in walk["H4"]]
-    sh, sl = S.swings(q)
     tried = bad = 0
-    for s in G.build_setups(walk["H4"], sess):
-        if s["side"] != "long" or s["A"] is None or s["atr"] is None or s["order_t"] < qt[0]:
-            continue
-        st, ti, B = G.wait_touch(q, G.bisect.bisect_left(qt, s["order_t"]), s)
-        if st != "touch":
-            continue
-        lv = G.levels(s["A"], B, s["atr"])
-        dl = G.signal_deadline(h4t, qt[ti])
-        st2, w = waiter(q, ti, dl, lv, s["atr"], sh, sl)
-        if st2 != "entered":
-            continue
-        tried += 1
-        cut = q[:w["i"] + 1]
-        sh2, sl2 = S.swings(cut)
-        st3, w3 = S.wait_structure(cut, ti, dl, lv, s["atr"], sh2, sl2)
-        if (st3, w3.get("i"), w3.get("entry"), w3.get("stop")) != (st2, w["i"], w.get("entry"), w.get("stop")):
-            bad += 1
+    for side, q in (("long", walk["M15"]), ("short", F.mirror(walk["M15"]))):
+        qt = [b[0] for b in q]
+        sh, sl = S.swings(q)
+        for s in G.build_setups(walk["H4"], sess):
+            if s["side"] != side or s["A"] is None or s["atr"] is None or s["order_t"] < qt[0]:
+                continue
+            st, ti, B = G.wait_touch(q, G.bisect.bisect_left(qt, s["order_t"]), s)
+            if st != "touch":
+                continue
+            lv = G.levels(s["A"], B, s["atr"])
+            dl = G.signal_deadline(h4t, qt[ti])
+            st2, w = waiter(q, ti, dl, lv, s["atr"], sh, sl)
+            if st2 != "entered":
+                continue
+            tried += 1
+            cut = q[:w["i"] + 1]
+            sh2, sl2 = S.swings(cut)
+            st3, w3 = S.wait_structure(cut, ti, dl, lv, s["atr"], sh2, sl2)
+            if (st3, w3.get("i"), w3.get("entry"), w3.get("stop")) != (st2, w["i"], w.get("entry"), w.get("stop")):
+                bad += 1
     return tried, bad
 
 
-def test_entries_read_nothing_after_the_entry_bar(walks):
+def test_entries_read_nothing_after_the_entry_bar(walks, eras30):
     tried = 0
-    for walk in walks:
+    for walk in walks + eras30:
         t, bad = truncation_mismatches(walk, S.wait_structure)
         assert bad == 0
         tried += t
-    assert tried >= 5
+    assert tried >= 40
 
 
-def test_truncation_positive_control(walks):
-    assert sum(truncation_mismatches(w, peeking)[1] for w in walks) > 0
+def test_truncation_positive_control(walks, eras30):
+    assert sum(truncation_mismatches(w, peeking)[1] for w in walks + eras30) > 0
 
 
 # ── other timeframes and the pairing ─────────────────────────────────────────
@@ -367,6 +435,49 @@ def test_report_labels():
     assert "VERDICT" not in used and "(learning only, no verdict)" in used
     for label in ("trigger higher_low", "trigger break", "side, buffer 0.00", "side, buffer 0.10", "exits on the pairs"):
         assert study.count(label) == 2
+
+
+def long30(sd, d, days=140):
+    return X.era(X.rw(days * 48, sd, 30, vol=1.1, drift=d))
+
+
+def test_side_lines_match_an_independent_computation():
+    T.use_tf(30)
+    ed = long30(46, -0.02)                                   # pairs from both triggers
+    text = "\n".join(S.report_era({tf: ed for tf in S.TFS}, "STUDY", RATES, []))
+    trades = S.run_cell_s(ed, RATES)[0]
+    pairs, _, _ = T.paired(ed, trades, RATES)
+    assert len(pairs) >= 5
+    for trig in ("higher_low", "break"):
+        dt = [t["r"] - r for t, r in pairs if t["trigger"] == trig]
+        assert dt
+        want = f"trigger {trig}: {len(dt)} pairs" + (f", mean D {sum(dt) / len(dt):+.3f}R" if dt else "")
+        assert text.count(want) == 2
+    ra = [t["risk_atr"] for t in trades]
+    assert text.count(f"floor-bound {sum(x <= 0.10 + 1e-9 for x in ra)} of {len(ra)}") == 2
+    for b in (0.0, 0.10):
+        tb = S.run_cell_s(ed, RATES, buf=b, controls=False)[0]
+        assert any(abs(x["stop"] - y["stop"]) > 1e-9 for x, y in zip(tb, trades) if x["fi"] == y["fi"])
+        want = S.fmt_d(S.diff_stats(T.diffs(T.paired(ed, tb, RATES)[0])))
+        assert text.count(f"side, buffer {b:.2f} ATR: {want}") == 2
+
+
+def test_costs_in_r_add_back_to_the_move_over_the_risk():
+    T.use_tf(30)
+    n = 0
+    for ed in (long30(44, 0.02), long30(46, -0.02), long30(47, 0.03, 200)):
+        trades = S.run_cell_s(ed, RATES)[0]
+        pairs, _, _ = T.paired(ed, trades, RATES)
+        sess = F.session_table(ed["D"])
+        setups = {(s["side"], s["order_t"]): s for s in G.build_setups(ed["H4"], sess)}
+        for (t, r_l), (c_s, c_l) in zip(pairs, S.costs_in_r(ed, pairs, RATES)):
+            assert t["r"] + c_s == pytest.approx((t["exit"] - t["entry"]) / t["risk"])
+            det = T.l_on_setup(ed, setups[t["key"]], RATES)[2]
+            z, stop = G.levels(t["A"], t["B"], t["atr"])[:2]
+            assert r_l + c_l == pytest.approx((det["exit"] - det["entry"]) / (z - stop))
+            assert c_s == pytest.approx((0.5 + t["fin"]) / t["risk"])
+            n += 1
+    assert n >= 15
 
 
 @pytest.mark.parametrize("mode", ["counts", "full"])
