@@ -27,7 +27,7 @@ import gold_pullback_tf_study as T  # noqa: E402  (frozen GPF-2 runner, imported
 G, F = T.G, T.F
 PT = G.PT
 SPEC = os.path.join(ROOT, "docs", "specs", "gold_structure_entry_spec.md")
-SPEC_SHA = None                                   # pinned at the owner's sign-off
+SPEC_SHA = "0c8c79b7552d9039d5b3bc10974e356b4143a9d8e359bfd65d440e122241cabb"  # owner sign-off Tue 8 Dec 2026
 TFS = ("M5", "M30")                               # verdict cells (§4; the owner's "5- or 30-minute")
 K = 4                                             # swing k on the signal timeframe (R50, GPF-1/2)
 STRUCT_BUF_ATR = 0.05                             # K3: 0.05 daily ATR beyond the structure

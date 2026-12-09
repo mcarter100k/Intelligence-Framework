@@ -1,7 +1,11 @@
-# Spec GPF-3: the owner's structure entry with a structure stop, against the waiting order (pre-registration draft)
+# Spec GPF-3: the owner's structure entry with a structure stop, against the waiting order (pre-registration)
 
-**Status: DRAFT 2026-12-08.** Not frozen, nothing graded. Counts (§5) and
-power (§6) are filled in before sign-off; no R is computed before the freeze.
+**Status:** FROZEN. **Signed off by the owner Tue 8 Dec 2026, about 6:30 PM
+PT** ("freeze and run"), after independent review and the owner's rulings
+K1–K4, keeping the §3.3 reading of K2. The freeze commit pins this file's
+sha256 in the runner (`SPEC_SHA`). No R of a paired difference was computed
+before the freeze; counts (§5) and power (§6) are outcome-free. It runs
+once. Any change after freezing is a new id and a fresh run.
 
 **Where it comes from.** After R54 the owner said: "when we are looking for
 entry there is market structure on 5 min – 30 min timeframes where you can
@@ -109,7 +113,7 @@ From the touch bar, each bar in turn, after the deaths (§3.4):
   low formed just before the touch and confirmed after it belongs to the
   move down into the zone, not to the turn, so it is not the structure. This
   can happen only when the running top B rose after that low (raising the
-  38.2% line); the owner is asked to confirm this reading at sign-off.
+  38.2% line). The owner kept this reading at sign-off (8 Dec 2026).
 - **Stop** = structure low − 0.05 daily ATR, moved down to entry − 0.10 ATR if
   nearer (GPF-1's floor).
 - Taken only if (target − entry − spread) ÷ (entry − stop + spread) ≥ 3 and

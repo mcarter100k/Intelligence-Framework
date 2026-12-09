@@ -503,6 +503,10 @@ def test_full_refuses_while_unfrozen(tmp_path, monkeypatch):
         S.full("x", {}, "x", str(tmp_path / "r.md"))
 
 
+def test_pinned_spec_hash_matches_the_frozen_spec():
+    assert S.SPEC_SHA is not None and F.sha(S.SPEC) == S.SPEC_SHA
+
+
 def test_full_refuses_if_spec_bytes_differ(tmp_path, monkeypatch):
     monkeypatch.setattr(S, "SPEC_SHA", "0" * 64)
     with pytest.raises(SystemExit, match="not frozen"):
