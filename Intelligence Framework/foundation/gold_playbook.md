@@ -1,6 +1,6 @@
 # Gold playbook: what the framework knows about how gold moves
 
-**As of 2026-12-07.** One page for reading gold (XAU/USD), assembled from
+**As of 2026-12-09.** One page for reading gold (XAU/USD), assembled from
 every gold study the framework has run. Each line carries its evidence label
 and source, so you can tell what has been earned from what is still belief.
 
@@ -58,6 +58,11 @@ Labels: **TESTED** (pre-registered rule, honest N, verdict), **DESCRIPTIVE**
   levels roughly broke even over 90 days. HINDSIGHT, 90-day review.
 - **Use levels for stops, targets and where to watch.** UNTESTED as a gold
   rule. `foundation/chart_reading_method.md` §4.
+- **Round numbers ($10 / $50 / $100) are not barriers.** Price bounced back
+  within 15 minutes off a round level 55.5% of the time, and 55.0% off an
+  ordinary price $3–7 away (+0.5 points, 90% interval −0.6 to +1.7; 5,831
+  approaches, 2021–2026). The average move back, 17 cents, is under the
+  59-cent spread. DESCRIPTIVE, R56 (GRL-1); learning data only.
 
 ## 4. Breaks and fakeouts
 
@@ -153,6 +158,21 @@ Labels: **TESTED** (pre-registered rule, honest N, verdict), **DESCRIPTIVE**
 ## 8. News
 
 - **US news hits at 5:30 AM PT, inside the busiest window** (§2).
+- **How long a release disturbs gold** (5-minute ranges above normal and
+  above a noise ceiling; 2021–2026):
+  - jobs (NFP): from the release to about +35 min (6:05 AM PT); the same in
+    2006–2013;
+  - CPI: to about +30 min; **no window in 2006–2013**, so possibly recent;
+  - the Fed (FOMC, 11:00 AM PT): from 5 min before to at least +175 min,
+    still 1.3× normal where the measurement ends.
+  - The spread on the last quote before the release is 3.2× normal for
+    jobs ($1.31), 2.7× for CPI ($1.19) and 4.0× for the Fed ($1.45), and
+    back near normal on the release bar.
+  - Median move by +5 min: $9.20 (jobs), $7.55 (CPI), $5.74 (Fed); the
+    hour before moves about $2.
+  - The first move's direction does not carry on (2 of 36 cells outside
+    chance, both a jobs reversal tilt). DESCRIPTIVE, R57 (GRW-1). Forward
+    check: first look about July 2027.
 - **"The first 30 minutes after the news sets the direction"** held in 20 of
   28 2026 releases. **That is consistent with chance:** the first move is
   part of the total, so about 62% agreement is expected even with no
@@ -198,6 +218,7 @@ buying, futures positioning. None is fetched or measured.
 | The same, entry signal on the 5-minute, 30-minute or 1-hour chart | 5-minute A REFUTED as an improvement; the rest INCONCLUSIVE or too few; no chart beat the resting order | R54 |
 | The same, entry on 5- or 30-minute structure with the stop under it (owner's method) | Did not beat the resting order; REFUTED as pre-registered, about even across all setups (biased pairing, M43) | R55 |
 | Candle patterns as signals | Penny-driven or no better than drift | R50, R51 |
+| Round numbers as barriers | Bounce rate equal to arbitrary prices; gate to a trading test closed | R56 |
 
 ## 12. Open, in priority order
 
@@ -207,7 +228,8 @@ buying, futures positioning. None is fetched or measured.
    30-minute structure entry with a structure stop, as GPF-3 (R55): did
    not beat the resting order.
 2. **A venue** (Phase E). Without one, no gold verdict can be acted on.
-3. **News reactions** (GNC-1) and **falls vs rallies**.
+3. **News reactions** (GNC-1; R57 now gives the stand-aside window and
+   the spread spike) and **falls vs rallies**.
 4. **Drivers** (real yields, dollar) as context lines, not signals.
 5. **Reps:** weekly markups plus the idea log (`scripts/trader_review.py`),
    graded every Friday. This is the fastest honest path to getting sharp,

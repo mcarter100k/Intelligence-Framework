@@ -10185,3 +10185,23 @@ The forward check (spec §10 in each) takes one look per cell, on data from 2026
   - a forward gold 5-minute fetch (bid/ask) into the research archive;
   - a forward release table.
   - Until both exist, the `progress` modes count only what is held.
+
+---
+
+## 2026-12-09 — MERGE: `feat/gold-pullback-fib` (R52–R55) and `feat/gold-market-research` (R56, R57) into `main` (owner: "merge both branches")
+
+- **Scope:**
+  - Studies, tests, specs and foundation docs only.
+  - Neither branch touches a protected module or `scripts/` (`git diff --name-only main...<branch>`), so no team review is required and no live run applies.
+  - `feat/gold-fib-retest` (FRT-1, R52) is an ancestor of `feat/gold-pullback-fib` and comes in with it.
+- **Order:**
+  1. `feat/gold-pullback-fib` was merged into `feat/gold-market-research` first (`c62249d`).
+  2. The conflicts were only in this file and `foundation/research_findings.md`. Both sides were kept in full: the pullback-fib entries first, then the 9 Dec results. R52–R55 replace the placeholder row ahead of R56, R57.
+  3. No line of either side is missing from the merged file (sorted-line comparison: 0 missing from each).
+- **Suites (Wed 9 Dec 2026):**
+  - `feat/gold-pullback-fib` alone: 1751 passed, 10 skipped, 3 deselected, 16 xfailed.
+  - The merged tree: 1848 passed, 10 skipped, 3 deselected, 16 xfailed (1751 + 1685 − 1588 shared with `main`).
+- **Docs updated with the merge:**
+  - `foundation/gold_playbook.md` gains round numbers (§3), the release window (§8) and a closed-idea row (§11).
+  - The trading-foundation SKILL.md count is now 57; it read 53 in the description and 55 in the table.
+  - The installed skill is rebuilt from `foundation/build_skill.sh` after the merge.
