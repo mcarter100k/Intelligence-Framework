@@ -1,7 +1,8 @@
 # Spec GRW-1: gold around US releases, measured on our own data (descriptive pre-registration draft)
 
-**Status: DRAFT rev 2, 2026-12-08** (rev 2 adds the forward check, §10,
-on the owner's instruction). Not frozen and not run. No price
+**Status: FROZEN Wed 9 Dec 2026** (rev 2 with §11; the owner approved on
+8 Dec 2026: "yes approve both specs"; sha256 pinned in the runner). Not
+yet run. Rev 2 added the forward check, §10, on the owner's instruction. No price
 around any release has been computed for this spec. The counts step reads
 bar times only.
 - The owner approved the study on 8 Dec 2026 ("yes gold around US releases
@@ -587,3 +588,96 @@ days, N = the forward usable count) and window rule.
 4. The progress report reads no price (a planted price read is caught).
 5. Named mutants for each rule, each caught.
 
+
+## 11. Implementation decisions (recorded 9 Dec 2026, before the sha pin)
+
+The owner approved rev 2 on 8 Dec 2026 ("yes approve both specs, go with
+your 2006–2013 choice"). The §2.3 rule therefore stands: on 2006–2013, Q1
+range ratios only. These decisions were made while writing the full step.
+They fill gaps the text left open, and they are pinned with it. No price
+around a release had been computed when they were made.
+
+**Rules**
+- **Window when bar 0 itself is not elevated:** if one run ends at −1 or
+  one starts at +1, the window is their union, reported "with a gap at
+  bar 0".
+- **A pooled 8:30 AM ET cell on 2021–2026** (NFP and CPI together), Q1
+  only. It is the forward reference for §10.3's first look, which needs a
+  USED window.
+- **Pseudo-releases (noise ceiling):**
+  - Each release gets a pool of days at its own ET clock and weekday.
+  - Pool days are not table dates, early closes or Good Fridays, and each
+    has at least 5 baseline days.
+  - Each pool day's ratio profile is computed once.
+  - Within a draw, days are drawn without replacement from each pool, or
+    with replacement if the pool is smaller than needed.
+- **Q2:** the dollar median uses every release with a spread at that
+  offset. The ratio needs at least 5 baseline spreads.
+- **Q3:** each interval comes from 10,000 bootstrap resamples of the
+  median.
+- **Q4 report:**
+  - The segmented match against the L-shuffle mean and its 5th–95th
+    percentiles.
+  - The overlapping count against its own null's mean and its 5th–95th
+    percentiles.
+  - That null uses only releases with a session ATR.
+- **Loaders:**
+  - 2006–2013 bars must fall between 2005-01-01 and 2013-12-31.
+  - 2021–2026 bars must fall after 2021-04-26 and by 2026-09-10.
+  - Both refuse the sealed block.
+- **Forward:**
+  - Exactly the first 20 usable releases of the cell.
+  - Release times at or after 2026-09-10 22:00 UTC.
+  - "Pooled over a … b" means the median across releases of each
+    release's mean ratio over offsets a … b, skipping blank offsets.
+  - The USED result prints one `FORWARD WINDOW` line per cell, and the
+    forward mode reads it.
+
+**Tests, old → new (§7)**
+- **§7.3 (null control):**
+  - Old: "the pseudo-release profile, averaged across draws, lies within
+    0.95–1.05 at every offset".
+  - New: that band is checked on synthetic data with low-dispersion
+    ranges. The synthetic null must also find a window or an elevated
+    offset in at most 2 of 20 seeds.
+  - On real data the report prints the averaged profile's minimum and
+    maximum, but this is not a pass/fail line.
+  - Reason: a finite pool of comparison days has sampling noise of its
+    own. A synthetic smoke run with a pool of about 70 days gave 0.81–1.24,
+    and with high-dispersion ranges even 1,300 days gave 0.94–1.07.
+- **Synthetic test data** carry a 4:55 PM ET bar on every day. Without it
+  the early-close rule removes every baseline day, which is that rule
+  working as designed.
+- **§7.5 (Q4 positive control):**
+  - 500 releases.
+  - The segmented match must land within 0.07 of 50%, and the L shuffle
+    within 0.05 of 50%.
+  - The overlapping count must land within 0.07 of 0.5 + arcsin(ρ)/π
+    (about 0.73), and its own null within 0.05 of it.
+- **Added tests:**
+  - the window rule's cases;
+  - the sealed block refused by both loaders;
+  - the forward release table starting after the boundary session;
+  - the progress mode reading no price.
+  - the 1.5 line and the noise ceiling, each at its exact edge;
+  - the ratio using the baseline median, not the mean;
+  - the Q4 shuffle breaking a planted continuation;
+  - zero moves never matching;
+  - the pool holding only the same weekday, with no table days or early
+    closes;
+  - "window holds" needing 1.5, not 1.25;
+  - the forward start, pinned as a literal date.
+- **Full-step mutants (9 Dec 2026):** 28 named mutants were run on
+  scratch copies, with `PYTHONDONTWRITEBYTECODE=1`.
+  - 19 were caught at first. Nine survived:
+    - the 1.5 line made strict;
+    - the noise ceiling removed;
+    - the baseline mean used for its median;
+    - the shuffle permuting E with L;
+    - zero moves counted as matches;
+    - the pool ignoring the weekday;
+    - the pool admitting table days;
+    - the "holds" bar lowered to 1.25;
+    - the forward start moved an hour earlier.
+  - All nine now have tests, and all 28 are caught. The unmutated copy
+    passes 44 of 44.

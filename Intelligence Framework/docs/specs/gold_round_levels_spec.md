@@ -1,7 +1,8 @@
 # Spec GRL-1: do round-number prices act as barriers on gold? (descriptive pre-registration draft)
 
-**Status: DRAFT rev 2, 2026-12-08** (rev 2 adds the forward check, §10,
-on the owner's instruction). Not frozen and not run. No outcome
+**Status: FROZEN Wed 9 Dec 2026** (rev 2 with §11; the owner approved on
+8 Dec 2026: "yes approve both specs"; sha256 pinned in the runner). Not
+yet run. Rev 2 added the forward check, §10, on the owner's instruction. No outcome
 has been computed for this spec (see the reviewer's disclosure in §9).
 - The owner approved the study on 8 Dec 2026 ("yes … round numbers"),
   following `docs/reports/gold_market_research_2026-12-08.md` §5 item 3.
@@ -479,3 +480,84 @@ sample size fixed before the USED run.
 4. The progress report computes no bounce (a planted read is caught).
 5. Named mutants for each rule, each caught.
 
+
+## 11. Implementation decisions (recorded 9 Dec 2026, before the sha pin)
+
+The owner approved rev 2 on 8 Dec 2026 ("yes approve both specs"). These
+decisions were made while writing the full step. They fill gaps the text
+left open, and they are pinned with it. No outcome had been computed when
+they were made.
+
+**Rules**
+- **Run target inside a bar:** a bar whose high reaches the $1.25 target
+  counts as reached even if that bar then closes back across L. The close
+  comes at the bar's end.
+- **A break must come by bar t + 3.** A first close beyond L + tol at
+  t + 4 or later is not a break.
+- **INSUFFICIENT:** a cell's round events or its control events come from
+  fewer than 20 sessions.
+- **Bootstrap:**
+  - One multinomial resample matrix over the sessions holding any event,
+    shared by every cell (10,000 resamples, seed 20261208).
+  - The week-block version resamples whole ISO weeks of session dates.
+  - The interval runs from the 5th to the 95th percentile.
+  - The two-sided p used for Holm is 2 × the smaller of the shares of
+    resampled differences ≤ 0 and ≥ 0, capped at 1.
+- **Session true range:** the largest of H − L, |H − previous close| and
+  |L − previous close|, using the previous session in the data. ATR is the
+  mean over the 14 sessions before, and needs 14 true ranges.
+- **Random sets:** point estimates only. The round rate minus each set's
+  rate, reported as the median and range over the 20 sets.
+- **Q2 descriptive excursions:** medians, round vs control, no interval.
+- **Splits:**
+  - Release split: bar t opens within 15 minutes either side of a
+    scheduled release time.
+  - 4–8 AM PT: bar t's open time in PT.
+- **Forward:**
+  - The USED result prints one `FORWARD INPUTS` line (d_used, se_used,
+    n_used, n_fwd). The forward mode reads it.
+  - The forward look uses exactly the first N_fwd forward sessions, or 774
+    when capped, however many exist at the time.
+
+**Tests, old → new (§7)**
+- **§7.7 and §7.8 (positive and null controls):**
+  - Old: a random walk at the real primary-cell N, 100 seeds.
+  - New: synthetic events at the real N, run through the production
+    statistic: 1,387 sessions, about 4.2 round and 8.5 control events per
+    session, and a shared session effect with SD 0.05. 400 resamples per
+    seed, 100 seeds.
+  - Plus two end-to-end random-walk tests of the whole pipeline: a planted
+    reflecting barrier is detected, and a plain walk covers zero.
+  - Reason: 100 full walks at the real N take too long for the suite. The
+    statistic layer is where power and coverage are decided.
+- **§7.9 (reflect-only barrier):**
+  - The planted barrier reflects the first touch of a round level in a
+    session with probability 0.6, and is inert afterwards (no cascade).
+  - Each of the 100 seeds is a 12,000-bar walk, with about 40 round clean
+    breaks.
+  - At 3,000 bars (about 10 breaks), percentile intervals under-cover even
+    with no barrier at all (88 of 100, observed 9 Dec). The reflect-only
+    case gave 83 of 100, with a mean difference of +2.5 points (SE 2.0
+    points): under-coverage, not bias.
+  - Added: one 120,000-bar walk, whose interval must cover zero. Observed
+    −3.2 points, interval −7.7 to +1.6.
+- **§7.10 (mirror):**
+  - Old: mirrored prices swap the results exactly.
+  - New: exactly, with the tolerance shrunk below one milli-dollar.
+  - Reason: tol scales with the level, so mirroring 2,030 into 1,970 changes
+    the band, and touches at its edge flip.
+- **Added tests:**
+  - the path-strict rule when bar t itself closes beyond;
+  - the money metric's sign from both sides;
+  - the release, morning and spread fields;
+  - week-block weights shared within a week;
+  - the two-sided p;
+  - the break window's edge at t + 3.
+  - the morning window's end at 8:00 AM PT;
+  - the forward start, pinned as a literal date.
+- **Full-step mutants (9 Dec 2026):** 27 named mutants were run on
+  scratch copies, with `PYTHONDONTWRITEBYTECODE=1`.
+  - 25 were caught at first. Two survived: the break search running to
+    t + 4, and the morning window including 8 AM.
+  - Both now have tests, and all 27 are caught. The unmutated copy passes
+    51 of 51.
