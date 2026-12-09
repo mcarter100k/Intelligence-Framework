@@ -10254,3 +10254,29 @@ Owner sign-off Wed 9 Dec 2026: "approve the fib spec". Frozen as rev 2 in `43e9e
 - 62 tests in `tests/test_gold_fib_holds.py`.
 - Full step: 42 named mutants (`studies/gold_fib_holds_mutants.py`). 37 were caught at first; the 5 survivors were fixed by tests; then 42 of 42 caught (spec §8.2).
 - **Suite on the branch before the run:** 1910 passed, 10 skipped, 3 deselected, 16 xfailed.
+
+---
+
+## 2026-12-09 — CORRECTION to GFH-1 (R58): STUDY bars were read without the approved weekend rule
+
+- **What was wrong:** GFH-1 read the raw STUDY files (`leg_data/study/XAU_USD_{D,H4,H1}.csv`, the 15-minute and 5-minute STUDY archives, and weekly bars built from the raw daily). It did not apply the approved weekend rule (`study_weekend_candle_spec.md` §6, owner ruling 2026-10-22), under which Saturday-session candles are dropped and Sunday-session candles folded into the next session.
+- **How much of the data it touches** (weekend-session bars in the raw STUDY files):
+
+  | Daily | 4-hour | 1-hour | 15-minute | 5-minute |
+  |---|---|---|---|---|
+  | 14.4% | 5.9% | 2.7% | 0.8% | 0.3% |
+
+  - The USED files hold none, so the 2021–2026 replication is unaffected.
+- **Precedent:**
+  - R45 and R52–R55 used the converted archive `research_archive_legs` for daily, 4-hour and 1-hour.
+  - R53–R55 used the raw 15-minute STUDY archive, as GFH-1 did.
+- **What it means for R58:**
+  - **The STUDY cells for weekly, daily, 4-hour and 1-hour were computed on bars the approved rule would remove or merge.** That includes the primary 4-hour and 1-hour cells.
+  - The 15-minute primary cells (0.8%) match R53's treatment.
+  - The recorded verdict ("no level SUPPORTED") is unchanged in the record: the spec allows no re-run.
+  - It now carries this label: **STUDY daily, 4-hour and 1-hour on unconverted bars.** Whether a corrected run should be made is the owner's decision. It would need a new id (GFH-2) and would not be blind, because R58's outcome is known.
+- **How it was caught:**
+  - BRK-1's first counts run gave 186 graded daily STUDY breaks, against R45's 151.
+  - Applying the rule reproduced R45's 151 and 96 exactly, and reproduced `research_archive_legs` bar for bar.
+  - GFH-1's spec named the raw files, and neither the independent review nor I checked them against the weekend rule.
+- **Prevention:** BRK-1 now converts every STUDY instrument with `history_study_convert.convert` before the span cut. Its counts step prints whether the converted bars are identical to `research_archive_legs`. A mutant that skips the rule is caught by a test.

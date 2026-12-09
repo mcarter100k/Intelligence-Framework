@@ -1,8 +1,16 @@
 # Spec BRK-1: what is around gold's breakouts, and does it change whether they hold? (descriptive pre-registration draft)
 
-**Status: DRAFT rev 0, Wed 9 Dec 2026.** Not frozen. No data read for it.
-Next steps: a counts step, an independent review, owner sign-off, freeze,
-then one run (§9).
+**Status: DRAFT rev 0.2, Wed 9 Dec 2026.** Not frozen. The counts step has
+run (§9.1); no held share by tag has been computed.
+- **Rev 0.2:** the STUDY bars now go through the approved weekend rule (§2).
+  The first counts run read the raw files without it (§9.1).
+- **Owner decisions, Wed 9 Dec 2026:** "yes to all three, use 3 days". That
+  means:
+  - real yields from FRED are in (T7);
+  - EUR/USD was fetched and joins the dollar basket (§2);
+  - the 4-hour failure window is 3 days, 18 bars (§3).
+- **Next steps:** a counts step, an independent review, owner sign-off,
+  freeze, then one run (§9).
 - **Owner request, Wed 9 Dec 2026:** "We want to understand how this pair is
   moving, what is driving these moves. When we're having breakouts, is it
   news that's affecting this? Is it just market structure? Did something
@@ -60,17 +68,44 @@ then one run (§9).
   skipped and counted. The rules are as in GFH-1 §2.
 - **Gold:** XAU_USD daily, 4-hour and 1-hour mid bars,
   `~/intel_study_archives/leg_data/{study,modern}/XAU_USD_{D,H4,H1}.csv`.
+- **The weekend rule (rev 0.2).** Every instrument's D, H4 and H1 bars go
+  through `history_study_convert.convert` before the span cut. That is the
+  approved rule (`study_weekend_candle_spec.md` §6): Saturday-session candles
+  are dropped, and Sunday-session candles are folded into the next session.
+  - It is the same code that built `research_archive_legs`.
+  - The counts step checks that the converted gold bars are identical to
+    that archive's rows, span by span, and prints the result.
+  - The raw STUDY files hold weekend-session candles: gold D 14.4%, H4 5.9%,
+    H1 2.7%. The USED files hold none.
 - **The dollar:** USD/JPY, GBP/USD and AUD/USD, at the same timeframes and in
   the same folders. All three files are on disk for both spans; I checked the
   file names but have not read the bars.
-  - **EUR/USD is not in the archive.** The basket therefore leaves out the
-    largest part of the dollar index. Adding it needs a fetch from the OANDA
-    account into the archive (§10, open question 2).
+  - **EUR/USD (added rev 0.1):** fetched Wed 9 Dec 2026 2:50 PM PT by
+    `studies/brk1_data.py eurusd`, into
+    `leg_data/{study,modern}/EUR_USD_{D,H4,H1}.csv`.
+    - It used the same two guarded fetches as the other legs, so the sealed
+      block was refused before sending and on receipt.
+    - Hashes are in `leg_data/data_hashes_eur_usd.json`.
+    - Candles: STUDY D 3,005, H4 15,268, H1 58,726; modern D 1,460, H4 8,760,
+      H1 35,037.
+    - The run went through `reality_run.py`: exit 0, project unchanged.
+  - The dollar-leg files start in January 2005. The loader skips bars
+    before the span's start and counts them.
 - **Scheduled US releases:**
   - STUDY: `~/intel_study_archives/us_events_2005_2013/us_events_2005_2013.csv`
     (NFP 108, CPI 108, FOMC 78 rows);
   - USED: `studies/us_events_2021_2026.csv` (NFP 66, CPI 66, FOMC 45).
   - Both are the tables GRW-1 and GFH-1 used. Scheduled rows with a time only.
+- **US real yields (T7, added rev 0.1):** FRED series DFII10, the daily US
+  10-year TIPS yield.
+  - Fetched Wed 9 Dec 2026 by `studies/brk1_data.py fred` into
+    `~/intel_study_archives/fred/DFII10_{study,used}.csv`, with hashes in
+    `fred/data_hashes.json`.
+  - It was requested one window at a time (2005-01-01 → 2013-12-31 and
+    2021-04-27 → 2026-09-09), so no sealed-block row was downloaded. The
+    parser refuses one in any case (tested).
+  - Rows: STUDY 2,347 (94 holidays); USED 1,402 (59 holidays).
+  - The fetch sent no account details and nothing personal.
 - **Session:** `(t in New York + 7 hours).date()`, as in GFH-1.
 
 ## 3. Breakouts
@@ -84,8 +119,9 @@ then one run (§9).
   level. Each level gives at most one break.
 - **Held or failed:**
   - **Daily:** failed if a close is back inside on bars d+1 to d+3 (R45).
-  - **4-hour:** failed if a close is back inside on bars d+1 to d+6, about
-    one day. (6 is a draft choice for review: R45 had no 4-hour version.)
+  - **4-hour:** failed if a close is back inside on bars d+1 to d+18, the
+    same 3 days as R45's daily window. Owner decision, Wed 9 Dec 2026: "use 3
+    days".
   - Otherwise held. A break whose window runs past the data is excluded and
     counted.
 - **The break's size:** its close beyond the level, in ATR14 of its
@@ -110,12 +146,12 @@ signal one).
 | Tag | Definition | When known |
 |---|---|---|
 | **T1 Scheduled release** | 4-hour: an NFP, CPI or FOMC time inside the break bar, or in the hour before its open. Daily: a release on the break's session. Also split by event type. | ahead |
-| **T2 The dollar moved with it** | The dollar basket's move on the same bar, `(r_USDJPY − r_GBPUSD − r_AUDUSD) / 3`. Each r is that pair's close-to-close change on the bar, divided by its own ATR14. The tag is set when the basket moves **≥ 0.5** against the break's direction (the dollar down for an upside gold break). Sensitivities 0.25 and 1.0. | same time |
+| **T2 The dollar moved with it** | The dollar basket's move on the same bar, `(r_USDJPY − r_EURUSD − r_GBPUSD − r_AUDUSD) / 4`, equal weights. Each r is that pair's close-to-close change on the bar, divided by its own ATR14. The tag is set when the basket moves **≥ 0.5** against the break's direction (the dollar down for an upside gold break). Sensitivities 0.25 and 1.0. | same time |
 | **T3 With the big trend** | The break's direction matches the sign of gold's close minus its close 13 weeks earlier (65 daily bars; 390 4-hour bars). This is R45's untested hypothesis. | ahead |
 | **T4 Quiet before** | The range of the 20 bars before the break, divided by ATR14, is in the lowest third of that timeframe and span. | ahead |
 | **T5 Session of the break** | The PT hour of the first 1-hour close beyond the level: 3–11 PM PT Asia; midnight–4:59 AM London; 5 AM–1:59 PM New York. 2:00–2:59 PM PT is the daily break and gets no session. | ahead (the clock) |
 | **T6 Big move, no scheduled news** | The break bar's true range is at least 2 ATR14 and T1 is not set. A stand-in for "something happened" that no data on disk can name. | same time |
-| **T7 Real yields** (only if the owner approves an outside source, §10) | The daily change in the US 10-year TIPS yield (FRED series DFII10) on the break session is at least 5 basis points against the break's direction. Daily only. | same time |
+| **T7 Real yields** (owner-approved, rev 0.1) | The daily change in the US 10-year TIPS yield (FRED series DFII10) on the break session is at least 5 basis points against the break's direction. Daily only. | same time |
 
 ### 4.2 The base rate (Q1)
 
@@ -183,7 +219,7 @@ every tag's share without the ordering.
   daylight saving is handled.
 - **T2:**
   - the basket's signs: the dollar is up when USD/JPY rises and when
-    GBP/USD and AUD/USD fall;
+    EUR/USD, GBP/USD and AUD/USD fall;
   - each pair is divided by its own ATR;
   - the bars are matched on time, and a missing bar for any pair leaves T2
     unset and counted.
@@ -243,14 +279,73 @@ every tag's share without the ordering.
    `studies/gold_breakout_drivers_result.md` and to the validation_log with a
    finding number, whatever it says.
 
-## 10. Open questions for the owner before the counts step
+### 9.1 Counts (Wed 9 Dec 2026; no held share by tag)
 
-1. **Real yields (T7):** may the study download the public FRED series DFII10
-   (the US 10-year TIPS yield, daily, 2003 onward)? It is a public file with
-   no account and nothing personal sent. If not, T7 is dropped.
-2. **EUR/USD:** may EUR/USD daily, 4-hour and 1-hour bars be fetched from the
-   OANDA account into the research archive, for both spans? Without them the
-   dollar basket misses its largest part.
-3. **4-hour failure window:** 6 bars (about one day) is a draft choice. It
-   could match R45's 3 days (18 bars) instead. The review will weigh it, but
-   it is the owner's call.
+- **First run, rev 0.1 (superseded):**
+  - It read the raw STUDY files without the weekend rule: exit 0, project
+    UNCHANGED.
+  - It found 186 graded daily breaks on STUDY against R45's 151. That
+    mismatch led to the weekend-candle check above.
+  - Its numbers are not used.
+- **Rev 0.2 run:** `reality_run.py --no-env --code <worktree> script … counts
+  ~/intel_study_archives`. Exit 0, stderr empty, project UNCHANGED by hash.
+  - **Converted gold bars are identical to `research_archive_legs`:** True
+    for D, H4 and H1, on STUDY and on USED.
+    - STUDY: D 2,025, H4 12,111, H1 47,989 bars.
+    - USED: D 1,388, H4 8,321, H1 31,816.
+  - **Daily graded breaks equal R45's exactly:** STUDY 82 up + 69 down = 151;
+    USED 59 + 37 = 96. This is an independent check of the break logic.
+- **4-hour graded breaks, STUDY (USED):**
+  - up 412 (289), down 328 (230);
+  - total 740 (519);
+  - weeks with a graded break: up 275, down 248.
+- **Tags among graded 4-hour STUDY breaks (up + down):**
+  - T1 54;
+  - T2 276;
+  - T3 438;
+  - T4 381;
+  - T6 288;
+  - T5: Asia 131, London 178, New York 426, none 5.
+  - The tag could not be computed for T3 on 18 breaks (under 13 weeks of
+    history).
+- **Base shares over all STUDY 4-hour bars:**
+  - T1 3.2%;
+  - T2 12.1% (up) / 11.7% (down);
+  - T3 61.6% / 38.3%;
+  - T4 33.3% (by construction);
+  - T6 6.8%.
+- **Seen in the counts, though it was not meant as a result:** the counts and
+  base shares together give Q1's point estimates. For example, 7.3% of 4-hour
+  STUDY breaks carry T1 against 3.2% of bars. Q1 is descriptive, and Q2
+  (primary) has not been computed. The spec planned this output in §9 step 1.
+- **Power for the 3 primary cells** (4-hour STUDY, held share near 33%,
+  binomial, before the week design effect and the size adjustment, both of
+  which widen it). The smallest difference detectable at 80% power, as a
+  single test at 10% / at Holm's first step with m = 3:
+  - **T1, release** (54 with / 686 without): 17 / 20 points;
+  - **T2, dollar** (276 / 464): 9 / 11 points;
+  - **T3, big trend** (438 / 302): 9 / 10 points.
+  - T1 can only see a very large effect.
+  - The review should weigh whether T1 belongs in the primary family, or
+    whether daily breaks plus 4-hour breaks within ±1 hour of a release would
+    give it more.
+- **Counts-step mutants** (`studies/gold_breakout_drivers_mutants.py`,
+  scratch copies, `PYTHONDONTWRITEBYTECODE=1`): 22 named.
+  - 17 of the first 21 were caught at first. Three survivors were gaps, now
+    each covered by a test:
+    - the trend lookback one bar short;
+    - the big-move ATR at the current bar;
+    - the quiet range including the break bar.
+  - The weekend rule skipped (C22) is caught.
+  - Removing one sealed check survives, because the span cut refuses
+    sealed bars again. Removing both is caught.
+  - **One is equivalent:** a swing usable on its own confirmation bar. A bar
+    that closes beyond a swing lies inside that swing's window, so its high
+    cancels the swing.
+  - Rerun: 21 of 22 caught, the remaining one equivalent. 17 tests pass.
+
+## 10. Owner decisions (were open questions in rev 0)
+
+1. **Real yields (T7):** yes. Fetched; see §2.
+2. **EUR/USD:** yes. Fetched; see §2.
+3. **4-hour failure window:** 3 days (18 bars), matching R45; see §3.
