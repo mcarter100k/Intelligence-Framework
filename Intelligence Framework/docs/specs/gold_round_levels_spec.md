@@ -1,10 +1,10 @@
 # Spec GRL-1: do round-number prices act as barriers on gold? (descriptive pre-registration draft)
 
-**Status: DRAFT 2026-12-08.** Not frozen, not run. No price has been read
-for this spec.
+**Status: DRAFT rev 1, 2026-12-08.** Not frozen and not run. No outcome
+has been computed for this spec (see the reviewer's disclosure in §9).
 - The owner approved the study on 8 Dec 2026 ("yes … round numbers"),
   following `docs/reports/gold_market_research_2026-12-08.md` §5 item 3.
-- **Descriptive:** no trading rule, no verdict.
+- **Descriptive:** no trading rule and no verdict.
 - **Free zone:** a study, its tests, and data outside the repo.
 
 **Why.** It is the one chart idea with outside evidence that this framework
@@ -18,30 +18,41 @@ has never checked.
   through (READ).
 - **Gold:** barrier effects are found at prices ending in 0 and 00, but on
   London fix prices, not intraday (READ).
-- **No one has measured this on intraday gold** with an arbitrary-level
-  control.
+- **We found no study** of this on intraday gold with an arbitrary-level
+  control. That is a search result, not proof that none exists.
+
+**This is a fixed-grid adaptation inspired by Osler, not a replication.**
+Osler used 1-minute bid/ask data from 9 AM to 4 PM New York, levels
+published by firms, and random controls drawn each day. This study uses
+5-minute mid prices around the clock, round numbers, and same-density
+grids. Osler's bounce rule (the side of the level at the horizon) is the
+primary rule here (§4).
 
 ---
 
 ## 1. Questions
 
-- **Q1. Bounce.** When gold's price reaches a round level, does it turn
-  back more often than when it reaches an arbitrary level nearby?
-- **Q2. Run after a break.** When gold closes through a round level, does
-  it travel further in the next hour than after closing through an
-  arbitrary level?
-
-Each question is answered per tier ($100, $50, $10) and against controls.
+- **Q1. Bounce.** When gold's price reaches a round level, is it back on
+  its original side 15 minutes later more often than at an arbitrary
+  level?
+- **Q2. Run after a break.** When gold closes just through a round level,
+  does it carry on further than after closing through an arbitrary level?
+  Q2 **cannot identify stop clustering.** A difference could also come
+  from selection: if weak approaches turn back, the breaks that remain are
+  the strong ones.
 
 ## 2. Data
 
 - **USED, 2021-04-27 → 2026-09-09** (learning only, never evidence):
   XAU_USD M5 mid
-  (`~/intel_study_archives/gold_subhourly_used/XAU_USD_M5_USED.csv`).
+  (`~/intel_study_archives/gold_subhourly_used/XAU_USD_M5_USED.csv`), and
+  M5 bid/ask (`XAU_USD_M5_BA_USED.csv`, same folder) for the spread.
+- The runner refuses a file whose name contains STUDY, and any bar
+  outside the span (tested).
 - **STUDY 2006–2013 is not read.** It is kept clean for a possible later
-  pre-registered trading test, which is written only if this study shows a
-  difference large enough to pay the spread (§6). Running this on STUDY
-  first would make that later test in-sample.
+  pre-registered trading test, written only if this study passes the gate
+  in §6. Running this on STUDY first would make that later test
+  in-sample.
 - **2014–2021 is sealed and is never read.**
 
 ## 3. Levels
@@ -50,127 +61,324 @@ Each question is answered per tier ($100, $50, $10) and against controls.
   - **$100:** multiples of 100.
   - **$50:** multiples of 50 that are not multiples of 100.
   - **$10:** multiples of 10 that are not multiples of 50.
-- **Controls** (Osler's design: arbitrary levels with the same density):
-  - **Fixed offsets.** For each $10 multiple M, the levels M + $3.37 and
-    M + $6.63. Their spacing matches the $10 tier, and neither lies within
-    $1.50 of any $5 multiple.
-  - **Random offsets.** 20 sets. Each set is one offset drawn uniformly
-    from [$1.50, $3.50] ∪ [$6.50, $8.50] (seed fixed), applied to every $10
-    multiple, so every random level stays at least $1.50 from any $5
-    multiple. The control rate is the median across sets, with its spread.
-  - The $50 and $100 tiers are compared with the same controls, restricted
-    to levels within $50 of the round level, so the price region matches.
+- **Controls** (arbitrary levels with the same density):
+  - **Fixed pair (the main control).** For each $10 multiple M, the
+    levels M + $3.37 and M + $6.63. Each is a $10 grid like the round
+    family, and neither lies within $1.50 of any $5 multiple.
+  - **Random sets (robustness only).** 20 sets. Each set is one offset
+    drawn uniformly from [$1.50, $3.50] ∪ [$6.50, $8.50] (seed 20261208),
+    applied to every $10 multiple. The spread across the 20 sets is shown
+    as robustness. It is not a sampling interval.
+- All tiers are compared with the same controls. The price-regime split
+  (§5) is the price-region check.
 
 ## 4. Events
 
-Prices are mid; t is a 5-minute bar; P is the bar's close.
+Prices are mid, in integer milli-dollars, so every tie is exact. Bar t is a
+5-minute bar labelled by its open time. Its close is the last quote of the
+bar.
 
-- **Tolerance:** tol = 0.01% of the level (about $0.20 at $2,000 and $0.40 at
-  $4,000; Osler's "hit" width).
+- **Tolerance:** tol = |L| ÷ 10,000 (0.01% of the level: about $0.20 at
+  $2,000 and $0.40 at $4,000; Osler's "hit" width).
 - **Approach from below** to level L at bar t:
-  - the previous bar's close is below L − 5·tol;
+  - the previous bar's close is below L − 5·tol (strictly);
   - bar t's high reaches L − tol or higher.
 
-  Approach from above is the mirror. Both directions are reported
-  together and apart.
-- **One event per level per session.** Only the first approach to a given
-  level in a session counts. A session runs 3:00 PM PT to 2:00 PM PT the
-  next day, gold's trading day.
-- **Several levels in one bar:** a bar that passes several levels in one
-  sweep counts an approach only for the **first** level in its path. The
-  levels it skips are not approaches.
-- **Bounce (Q1)** at horizon H (15 and 60 minutes; 15 is primary, as in
-  Osler): no 5-minute close beyond L + tol (L − tol from above) in bars t
-  … t + H, and the close at t + H on the original side.
-- **Break (Q2):** a 5-minute close beyond L by at least tol. The run is the
-  largest further excursion beyond L over the next 60 minutes:
-  - in dollars, and in daily ATR (14-day, from completed days);
-  - plus the share of breaks that go 0.10 ATR beyond L before closing back
-    across L.
+  Approach from above is the mirror. Directions are reported together and
+  apart.
+- **Several levels in one bar:** only the **first** level in the bar's path
+  counts on each side. The levels it skips are not approaches.
+- **One event per level per session.** The first approach to a level in a
+  session, from either side, decides that level for the session. A session
+  runs 3:00 PM PT to 2:00 PM PT the next day (gold's trading day; no bars
+  fall in the 2 PM PT hour).
+- **Exclusions (counted and printed).** A first approach is dropped, and
+  still uses up its level for the session, when:
+  - bar t does not follow the previous bar by exactly 5 minutes (a time
+    gap), or
+  - bar t opens already at or beyond L − tol (a gap open: nothing traded
+    toward the level).
+- **Horizons (by bar, not by clock arithmetic):** H = 15, 30, 60 minutes
+  is the close of bar t + 3, t + 6, t + 12. An event is used at horizon H
+  only if bars t+1 … t+H/5 exist, each 5 minutes after the last, all in
+  bar t's session. Otherwise it is dropped for that horizon and counted.
+- **Bounce (Q1), primary rule (Osler's):** the close at t + H is on the
+  original side of L itself: below L for an approach from below, above L
+  from above. A close exactly at L is not a bounce.
+- **Bounce, path-strict rule (secondary):** additionally, no close in bars
+  t … t+H/5 is at or beyond L + tol (L − tol from above).
+- **Break (Q2).** Only after an approach event: the first close in bars
+  t … t+3 at or beyond L + tol (L − tol from above). That bar is b. A
+  close at exactly L + tol is a break.
+- **Clean break:** b closes less than $0.75 beyond L.
+- **Run (Q2):**
+  - **Primary:** among clean breaks, the share where price reaches
+    $1.25 beyond L (high ≥ L + $1.25 from below) within bars b+1 … b+3,
+    before any close back across L.
+    - The $1.25 target lies inside the $1.50 gap between any round level
+      and any control level. A run toward it therefore never meets a
+      level of the other family, which removes the spacing confound
+      (review H1).
+  - **Descriptive:** the largest further excursion beyond b's close over
+    bars b+1 … b+3 and b+1 … b+12:
+    - in session ATR (primary unit);
+    - and in dollars.
+    - These carry the spacing caveat. A control break can meet a round
+      level after $1.50, and a round break meets nothing for $10.
+  - No event reads a bar after t + 15.
+- **Session ATR** (M42): the mean true range of the 14 completed sessions
+  before the event's session. It is built from the M5 bars, with session
+  high, low and the previous session's close. The in-progress session is
+  never used (tested). Events with fewer than 14 completed sessions before
+  them are skipped and counted.
 
 ## 5. Statistics and honesty
 
-- **Unit:** an approach. Approaches in one session share a market, so
+- **Unit:** an approach event. Events in one session share a market, so
   every interval is a **bootstrap over sessions** (10,000 resamples, seed
-  fixed), not over approaches.
-- **Main figure, per tier:** the bounce rate at round levels minus the rate
-  at controls, from sessions that hold events of both kinds, with its 90%
-  interval. Q2 the same, on median run.
-- **Splits:**
-  - from below vs from above;
-  - the 4–8 AM PT window vs the rest of the day;
-  - by year;
-  - by price regime (below $2,500 vs above).
+  20261208).
+- **Estimator:** a pooled rate in each resample. Bounces ÷ events at round
+  levels, minus bounces ÷ events at the fixed-pair controls, with all
+  events of the resampled sessions. The 90% interval is percentile-based.
+- **Primary cells. Only these can open the gate in §6:**
+  - **Q1:** all round tiers pooled, 15 minutes, both directions, full
+    sample, Osler's rule. Round minus fixed-pair rate.
+  - **Q2:** the same pooling, the primary run share. Round minus
+    fixed-pair.
+- **Per tier ($100, $50, $10):** the same figures with Holm's correction
+  across the three tiers at a family-wide 10%. They are descriptive unless
+  they pass Holm.
+- **Everything else is descriptive:**
+  - the 30- and 60-minute horizons;
+  - the path-strict rule;
+  - the random sets;
+  - the splits: from below vs from above; 4–8 AM PT vs the rest; by year;
+    price regime below $2,500 vs above; the resolution subset (bar t's
+    range under $3.37);
+  - the release split: events with bar t within 15 minutes of a release in
+    `studies/us_events_2021_2026.csv` vs the rest. Osler's window excluded
+    the 8:30 releases.
+- The report prints, next to the descriptive table, **the number of cells
+  and the expected count of chance exclusions** (cells × 0.10).
+- **Sensitivity:** the primary cells again with a week-block bootstrap
+  (whole Monday–Friday weeks), because the same level is often revisited
+  on consecutive days.
 - **Any cell under 20 sessions is reported INSUFFICIENT.**
-- **Counts** of sessions and approaches per tier are confirmed by a
-  counts-only run before freezing (no bounce or run computed). The $100
-  tier is expected to be the thinnest.
+- **Power** (80% power, two-sided 10%, binomial approximation without the
+  session design effect, so optimistic), against the fixed-pair controls
+  (11,817 events):
+
+  | Cell | Events | Smallest detectable difference |
+  |---|---|---|
+  | Pooled round (primary) | 5,842 | about 2.0 points |
+  | $10 | 4,721 | about 2.1 points |
+  | $100 | 556 | about 5.4 points |
+  | $50 | 565 | about 5.4 points |
+
+  - Osler's difference was 4.6 points. The $100 and $50 tiers alone
+    cannot detect it reliably.
+  - Q2's N is unknown until the run, because counting breaks would reveal
+    the bounce rate.
+- **M41 does not apply.** There is no estimate in the spec's unit on
+  non-verdict data, and no verdict.
 - **Hindsight warning,** printed in the report: 2021–2026 has been looked
   at many times. A difference here is a hypothesis, not evidence.
 
-### 5.1 Counts (counts-only run, Tue 8 Dec 2026; no bounce or run computed)
+### 5.1 Counts (counts-only run rev 1, Tue 8 Dec 2026; no bounce, break or run computed)
 
-Via `scripts/reality_run.py --no-env --code <worktree>`: exit 0, stderr 0
-bytes, project UNCHANGED by hash. The counting code has 13 tests, and six
-mutants were caught (signed tolerance, no per-session dedupe, last level of a
-sweep, no gap rule, session boundary off by an hour, STUDY accepted).
+**Run:** `scripts/reality_run.py --no-env --code <worktree> script <worktree>/studies/gold_round_levels_study.py counts …XAU_USD_M5_USED.csv`.
+- Exit 0; stderr empty; project files UNCHANGED (verified by hash).
+- Output directory: `reality_run_dyi78g8w`.
 
-Data: 381,285 five-minute bars, 2021-04-27 → 2026-09-09, 1,387 sessions.
+**Data:** 381,285 five-minute bars, 2021-04-27 → 2026-09-09, 1,387
+sessions.
 
-| Family | Approaches | From below | From above | Sessions with one | Sessions shared with the fixed controls |
+| Family | Events | From below | From above | Sessions with one | Usable at 15 / 30 / 60 min |
 |---|---|---|---|---|---|
-| Round $100 | 578 | 305 | 273 | 511 | 511 |
-| Round $50 | 578 | 291 | 287 | 514 | 514 |
-| Round $10 | 4,868 | 2,525 | 2,343 | 1,348 | 1,347 |
-| Control +$3.37 | 6,072 | 3,105 | 2,967 | 1,381 | — |
-| Control +$6.63 | 6,112 | 3,076 | 3,036 | 1,378 | — |
+| Round $100 | 556 | 288 | 268 | 491 | 556 / 555 / 555 |
+| Round $50 | 565 | 281 | 284 | 502 | 564 / 562 / 559 |
+| Round $10 | 4,721 | 2,426 | 2,295 | 1,343 | 4,711 / 4,697 / 4,676 |
+| Control +$3.37 | 5,888 | 2,992 | 2,896 | 1,376 | 5,878 / 5,868 / 5,837 |
+| Control +$6.63 | 5,929 | 2,964 | 2,965 | 1,371 | 5,912 / 5,897 / 5,866 |
 
-- 20 random control sets (offsets $1.56–$8.32): median 6,073 approaches,
-  range 6,046–6,123.
-- Round approaches inside the 4–8 AM PT window / the rest: $100 154 / 424;
-  $50 167 / 411; $10 1,274 / 3,594.
-- **Consistency check:** the three round tiers together (6,024) and each
-  control family (about 6,070) are both one level every $10, and their
-  counts agree.
-- **Every cell clears 20 sessions.** The thinnest is $100, with 511
-  sessions.
+**Excluded first approaches** (time gap / gap open):
+- Round: 179 / 3.
+- Control +$3.37: 182 / 2.
+- Control +$6.63: 181 / 2.
+- The reviewer counted about 156–162 gap opens per family. INFERRED: most
+  of those follow a time gap and are counted here as time gaps (the time
+  gap is checked first). NOT CHECKED directly.
+
+**Random control sets** (20, offsets $1.56–$8.32): median 5,876 events,
+range 5,847–5,940.
+
+**Bars with a range under $3.37** (the resolution subset), by year:
+
+| Year | Bars under $3.37 | All bars |
+|---|---|---|
+| 2021 | 47,385 | 48,599 |
+| 2022 | 68,164 | 70,963 |
+| 2023 | 68,737 | 70,684 |
+| 2024 | 65,889 | 71,208 |
+| 2025 | 47,631 | 70,922 |
+| 2026 | 12,613 | 48,909 |
+
+2026 is mostly too coarse for this grid.
+
+**Consistency check:** the three round tiers together (5,842) and each
+control family (5,888 and 5,929) are each one level every $10, and their
+counts agree.
+
+**Every cell clears 20 sessions.** The thinnest is $100, with 491.
+
+**Old → new (rev 0 → rev 1):** $100 578 → 556; $50 578 → 565; $10 4,868 →
+4,721; controls 6,072 / 6,112 → 5,888 / 5,929.
+- The drop equals the new exclusions exactly (review M5):
+  - round 6,024 → 5,842 is −182 = 179 + 3;
+  - +$3.37: −184 = 182 + 2;
+  - +$6.63: −183 = 181 + 2.
+- Rev 0 already deduped per level and already took the first level from
+  above. The reviewer's surviving mutants showed those paths were
+  untested, not wrong (review M3). Tests now cover them.
+
+**Tests and mutants.** The counting code has 22 tests (22 passed). 16
+named mutants were each caught on a scratch copy (run with
+`PYTHONDONTWRITEBYTECODE=1`; the unmutated copy passed 22/22):
+- signed tolerance;
+- the last level of a sweep down;
+- the last level of a sweep up;
+- no gap rule from above;
+- no gap rule from below;
+- dedupe per direction;
+- dedupe per level across sessions;
+- session boundary off by an hour;
+- STUDY file accepted;
+- no span check;
+- no gap-open exclusion;
+- no time-gap exclusion;
+- an excluded approach not using up its level;
+- window check without the session;
+- window check without contiguity;
+- strict reach.
+
+**Correction.** Rev 0's "six mutants were caught" had no record in the
+validation_log or the archive (review L5). It is replaced by the list
+above, which will be logged.
 
 ## 6. What a result would and would not mean
 
-- **A bounce difference of a few points (Osler's was 4.6)** is not a trade.
-  The report translates it into money:
-  - the difference × the median bounce size, against the median spread
-    (about $0.35, `foundation/market_data_facts.md`);
-  - so a reader can see whether it could ever pay.
-- **Worth a pre-registered trading test on STUDY:** if the interval
-  excludes zero and the money translation exceeds the spread.
-- **Recorded as a negative descriptive result:** if not.
+- **The money metric (one, pinned):** the mean signed mid move from
+  L − tol (L + tol from above) to the close at t + 3.
+  - It is signed so that a move back to the original side is positive.
+  - Round minus fixed-pair, in dollars and in % of price, with its 90%
+    session-bootstrap interval.
+  - It is compared with the per-event spread: the bid/ask spread at bar t's
+    close from `M5_BA`, taken as its median over round events.
+  - The spread at a close is a lower bound on the bar's widest spread.
+  - It rose to about $0.63–0.71 in 2025–26 (`foundation/market_data_facts.md`),
+    more than tol, so a mid "hit" often would not fill a resting order at
+    L.
+- **Gate: worth a pre-registered trading test on STUDY** only if **all**
+  of these hold:
+  - the Q1 primary cell's 90% interval excludes zero (round above);
+  - the money metric's round-minus-control interval excludes zero;
+  - the mean signed move at round levels exceeds the median per-event
+    spread.
+  - Q2's primary cell is reported beside the gate but does not open it.
+    Fading a round level could lose more on breaks.
+- **Otherwise:** recorded as a negative descriptive result.
 - **Never a live rule** without that later test.
 
 ## 7. Tests (written before the run)
+
 1. **Tiers are disjoint.** No control level lies within $1.50 of a $5
-   multiple.
-2. **Approach detection** on hand-built bars: from below, from above, and
-   an exact touch at L − tol.
-3. **First approach per session only.** A second touch the same session
-   is ignored.
-4. **A multi-level sweep** counts only the first level.
-5. **Bounce and break** at exact equality: a close at exactly L + tol is a
-   break.
-6. **Positive control.** On a random walk with a planted reflecting
-   barrier at $10 multiples (60% reflection), the bounce difference is
-   detected.
-7. **Null control.** On a plain random walk, the round–control difference
-   interval covers zero in at least 90% of 100 seeds.
-8. **Mirror.** Mirrored prices swap the above and below results exactly.
-9. **Truncation.** No event reads a bar after t + 60 minutes. A planted
-   peek is caught.
-10. **STUDY refusal.** Pointing the runner at the STUDY archive raises an
-    error.
-11. **Spec pin and run once;** named mutants, each caught.
+   multiple. *(written)*
+2. **Approach detection** on hand-built bars:
+   - from below and from above, each with its gap rule;
+   - an exact tie at L − 5·tol is not an approach (integer arithmetic);
+   - the tolerance uses |L|. *(written)*
+3. **First approach per level per session** from either side; a new
+   session counts again; the 3:00 PM PT boundary. *(written)*
+4. **A multi-level sweep** counts only the first level, up and down.
+   *(written)*
+5. **Exclusions:** gap open and time gap are dropped, counted, and use up
+   the level; the window needs contiguous bars in the session. *(written)*
+6. **Bounce and break at exact equality:**
+   - a close at exactly L is not a bounce;
+   - a close at exactly L + tol is a break;
+   - a clean break at exactly $0.75 is not clean.
+7. **Positive control (Q1):** a random walk with a planted reflecting
+   barrier at $10 multiples, tuned to a +4.6-point bounce difference at
+   the real primary-cell N. The interval excludes zero in at least 80 of
+   100 seeds (the expected power is above 99% at about 2.0 points'
+   detectable difference).
+8. **Null control:** on a plain random walk, the primary-cell interval
+   covers zero in **at least 84 of 100 seeds**.
+   - If coverage is exactly 90%, P(≥ 84/100) = 0.979, and P(≥ 90/100) is
+     only 0.583. That was rev 0's threshold, which fails a correct
+     procedure 42% of the time (review H3).
+9. **Reflect-only barrier (Q2):** a random walk where round levels
+   reflect but nothing cascades shows **no** Q2 primary difference (the
+   interval covers zero in at least 84 of 100 seeds). If it shows one,
+   the Q2 design is measuring the spacing.
+10. **Mirror:** mirrored prices swap the above and below results exactly.
+    *(written for events)*
+11. **Truncation:** no event reads a bar after t + 15. A planted peek is
+    caught.
+12. **ATR (M42):** the in-progress session is excluded, and fewer than 14
+    sessions means skip-and-count.
+13. **STUDY refusal** by file name and by date. *(written)*
+14. **Spec pin and run once;** named mutants, each caught.
 
 ## 8. Process
-1. Draft (this) → counts-only run → independent review → owner sign-off.
-2. sha256 pinned, then one run through `scripts/reality_run.py --no-env`.
-3. The verbatim output is kept in `studies/gold_round_levels_result.md`
+
+1. Draft → counts-only run → independent review (done, REQUEST CHANGES)
+   → rev 1 (this) → owner sign-off.
+2. The full step (bounce, break, run, bootstrap, money metric) and tests
+   6–12 and 14 are written. Named mutants are run.
+3. sha256 pinned, then one run through `scripts/reality_run.py --no-env`.
+4. The verbatim output is kept in `studies/gold_round_levels_result.md`
    and the validation_log.
+
+## 9. Review record
+
+- **Independent review, 8 Dec 2026: REQUEST CHANGES.**
+  - **HIGH:**
+    - H1: Q2 confounded by spacing.
+    - H2: no primary cell or multiplicity control.
+    - H3: null test miscalibrated.
+  - **MEDIUM:**
+    - M1: Osler fidelity.
+    - M2: the "within $50" rule did nothing; estimator unpinned.
+    - M3: from-above paths untested; three mutants survived.
+    - M4: bar resolution.
+    - M5: gaps and windows.
+    - M6: the money metric.
+    - M7: power and M41.
+  - **LOW:** L1 float ties, L2 early-2021 data, L3 week blocks, L4
+    release bars, L5 unchecked claims.
+  - Every finding is addressed above. M43 is cited nowhere here: it exists
+    only on the unmerged `feat/gold-pullback-fib` branch.
+- **Reviewer's disclosure (rule 11):** while checking bar coarseness, the
+  reviewer computed one near-outcome statistic on USED. That was the share
+  of hit bars whose own close is already through L ± tol, per family. They
+  kept the numbers out of the report so the drafter stays blind. The
+  numbers exist only in the review transcript. The drafter has not read
+  them. Whether anyone reads them is the owner's decision.
+- **Rev 0 → rev 1** (old → new):
+  - bounce rule: path-strict primary → Osler's side-of-L primary,
+    path-strict secondary;
+  - horizons: 15 and 60 → 15, 30 and 60, by bar;
+  - Q2: run from L, 60 minutes, 0.10-ATR share → break pinned after an
+    approach, run from the break close, clean-break $1.25 share primary,
+    ATR run descriptive;
+  - controls: "within $50" → removed; fixed pair main, random sets
+    robustness;
+  - gate: "the interval excludes zero" → the primary cell plus the money
+    metric (§6);
+  - null test: ≥ 90/100 → ≥ 84/100; positive control at +4.6; the
+    reflect-only test added;
+  - exclusions, integer ties, the span check on every bar, week-block
+    sensitivity, the release split, the resolution subset, power, M41 and
+    M42 lines added;
+  - counts rerun (§5.1).
