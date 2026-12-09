@@ -108,6 +108,33 @@ Prices are mid; t is a 5-minute bar; P is the bar's close.
 - **Hindsight warning,** printed in the report: 2021–2026 has been looked
   at many times. A difference here is a hypothesis, not evidence.
 
+### 5.1 Counts (counts-only run, Tue 8 Dec 2026; no bounce or run computed)
+
+Via `scripts/reality_run.py --no-env --code <worktree>`: exit 0, stderr 0
+bytes, project UNCHANGED by hash. The counting code has 13 tests, and six
+mutants were caught (signed tolerance, no per-session dedupe, last level of a
+sweep, no gap rule, session boundary off by an hour, STUDY accepted).
+
+Data: 381,285 five-minute bars, 2021-04-27 → 2026-09-09, 1,387 sessions.
+
+| Family | Approaches | From below | From above | Sessions with one | Sessions shared with the fixed controls |
+|---|---|---|---|---|---|
+| Round $100 | 578 | 305 | 273 | 511 | 511 |
+| Round $50 | 578 | 291 | 287 | 514 | 514 |
+| Round $10 | 4,868 | 2,525 | 2,343 | 1,348 | 1,347 |
+| Control +$3.37 | 6,072 | 3,105 | 2,967 | 1,381 | — |
+| Control +$6.63 | 6,112 | 3,076 | 3,036 | 1,378 | — |
+
+- 20 random control sets (offsets $1.56–$8.32): median 6,073 approaches,
+  range 6,046–6,123.
+- Round approaches inside the 4–8 AM PT window / the rest: $100 154 / 424;
+  $50 167 / 411; $10 1,274 / 3,594.
+- **Consistency check:** the three round tiers together (6,024) and each
+  control family (about 6,070) are both one level every $10, and their
+  counts agree.
+- **Every cell clears 20 sessions.** The thinnest is $100, with 511
+  sessions.
+
 ## 6. What a result would and would not mean
 
 - **A bounce difference of a few points (Osler's was 4.6)** is not a trade.

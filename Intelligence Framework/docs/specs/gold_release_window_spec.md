@@ -63,8 +63,29 @@ Each question is answered separately for **payrolls (NFP), CPI and FOMC**.
   - every row carries its source;
   - scheduled releases only.
 
-  **Failing check:** its 2026 rows must equal `studies/us_events_2026.csv`
-  exactly (date, event, time). Any difference stops the run.
+  **Failing check:** inside the USED price span (through 2026-09-09), its
+  2026 rows must equal `studies/us_events_2026.csv` exactly (date, event,
+  time). Any difference stops the run. Rows after the span cannot enter a
+  measurement; the runner lists them and never compares them away silently.
+  - *Amended 2026-12-08, old → new:* "all 2026 rows" → "2026 rows inside the
+    price span". The full comparison failed only on NFP 2026-11-06 and CPI
+    2026-11-10. Both are in `us_events_2026.csv` but not yet in the saved BLS
+    sources, and both fall after the price data ends.
+- **How the 2021–2026 table was built (8 Dec 2026).** It is archived at
+  `~/intel_study_archives/us_events_2021_2026/` (raw pages, scripts, NOTES,
+  checks, planted errors: 16 of 16 caught).
+  - 177 rows: FOMC 45, CPI 66, NFP 66.
+  - **Every FOMC date and its 2:00 PM ET time** is read from the Fed's own
+    statement page.
+  - **CPI and NFP dates** come from the BLS archive index pages saved on
+    1 Nov 2026, cross-checked against ALFRED vintage dates.
+  - **The 8:30 AM ET time for CPI and NFP is assumed, not read.** bls.gov
+    blocked every request (HTTP 403). Inside 2026 the times agree with the
+    separately sourced `us_events_2026.csv`.
+  - The October 2025 CPI and jobs reports were not published (the
+    shutdown), so they are absent.
+  - Five jobs reports fell on a day other than Friday; each is listed in the
+    archive's checks.
 - **Time conversion:** ET → UTC through `zoneinfo` (US Eastern), so
   daylight-saving weeks are handled. A release whose 5-minute bar is
   missing from the data is excluded and counted.
@@ -126,6 +147,26 @@ way, so Q1–Q3 do not touch it.
   events, but kept out of each other's baseline. The overlap is listed.
 - **Uncertainty:** each profile point carries a bootstrap 90% interval
   across releases (10,000 resamples, seed fixed).
+
+### 4.1 Counts (counts-only run, Tue 8 Dec 2026; bar times only, no price read)
+
+Via `scripts/reality_run.py --no-env --code <worktree>`: exit 0, project
+UNCHANGED by hash. The counting code has 10 tests, and six mutants were
+caught.
+
+| Span | Event | Releases | Release bar present | Usable (≥ 5 normal days) | Status |
+|---|---|---|---|---|---|
+| STUDY | NFP | 93 | 93 | 93 | ok |
+| STUDY | CPI | 93 | 93 | 93 | ok |
+| STUDY | FOMC | 19 | 19 | 19 | **INSUFFICIENT** (declared, §4) |
+| USED | NFP | 64 | 62 | 62 | ok |
+| USED | CPI | 63 | 63 | 63 | ok |
+| USED | FOMC | 43 | 43 | 43 | ok |
+
+- The two USED payroll releases with no bar are 7 Apr 2023 and 3 Apr 2026,
+  both Good Fridays, when gold is shut.
+- Days with two releases: 30 Oct 2013 (CPI and FOMC) and 12 Jun 2024 (CPI
+  and FOMC).
 
 ## 5. Output
 
