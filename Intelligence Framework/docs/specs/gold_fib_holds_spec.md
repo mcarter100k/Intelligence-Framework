@@ -1,8 +1,12 @@
 # Spec GFH-1: do gold pullbacks hold at Fibonacci levels more than at other prices? (descriptive pre-registration draft)
 
-**Status: DRAFT rev 1, Wed 9 Dec 2026** (independent review applied, §9).
-Not frozen. No outcome has been computed. The counts step (§8) counts legs
-and touches only.
+**Status: FROZEN rev 2, Wed 9 Dec 2026.**
+- **Owner sign-off:** "approve the fib spec", Wed 9 Dec 2026.
+- Rev 2 adds only the freeze notes (§8.3) and the full-step mutation record
+  (§8.2). They fix implementation details the design left open. Both were
+  written before any outcome was computed on real data.
+- The runner pins this file's sha256. Any edit after the freeze makes it
+  refuse to run.
 - **Owner request, Wed 9 Dec 2026:** "We need to test every fib level …
   Is the price holding at the 23? Do it hold at the 38? Do it hold at the
   50? … is the hold on the 4 hour? Is it the daily? … We need to look at
@@ -512,6 +516,67 @@ Each is at least 4 points from every Fibonacci ratio and from the thirds
       are now pinned by a test and caught.
     - the touch search from B + 1, which is equivalent as before.
 - 23 tests pass on the unmutated copy.
+- **Full step, 42 named mutants** (`studies/gold_fib_holds_mutants.py`,
+  Wed 9 Dec 2026, each on a scratch copy, `PYTHONDONTWRITEBYTECODE=1`):
+  - 37 were caught at first. 5 survived, and each was a real gap:
+    - a one-sided p;
+    - INSUFFICIENT counting records instead of weeks;
+    - the 2-ATR subset at 1 ATR;
+    - the close version's window one bar short;
+    - a tie with a placebo counted as beating it.
+  - Each now has a test. Rerun: **42 of 42 caught**, and 62 tests pass on
+    the unmutated code.
+  - **Finding from the 2-ATR test:** on random walks every leg in a 12,000-bar
+    hourly walk was at least 2 ATR. The 2-ATR sensitivity may therefore differ
+    little from the main cells. The test now uses a hand-built 1.5-ATR leg.
+
+### 8.3 Freeze notes (rev 2: implementation details fixed before any outcome)
+
+These settle points the design left open. None was chosen by looking at real
+outcomes. The only data seen were random walks and hand-built bars in the
+tests.
+1. **Placebo rule (§6).** A level must beat every placebo centre that has an
+   estimate and is not INSUFFICIENT, and at least one placebo must qualify.
+   - On a random walk, centre 12 had no matched touch and centre 17 had 5: a
+     swing confirmed k bars after its extreme has nearly always passed 6–23%.
+   - Read literally ("all 7"), the rule could never pass. The report prints
+     how many placebos were compared and how many skipped.
+2. **Bootstrap (§5).**
+   - Blocks are fixed runs of L consecutive weeks, counted from the Monday of
+     the span's first session, over every week of the span (empty weeks
+     included).
+   - The weights are multinomial over the blocks: 10,000 resamples, seed
+     20261209.
+   - A resample in which a rate is undefined is dropped and counted.
+3. **INSUFFICIENT (§5).** Q2 and Q3: the smallest, across the level and its
+   two controls, of the number of weeks with a graded touch. Q1: weeks with a
+   pullback ending in each band.
+4. **Q2 scan.** The touch bar, then the next 60 bars.
+5. **Close version.**
+   - On a later bar, a high reaching the hold line counts before that bar's
+     close, because the high comes no later than the close.
+   - A start bar that closes through while its high reaches the hold line is
+     ambiguous.
+6. **Next timeframe down.**
+   - The span ends at the open of the higher bar t + 61, matching Q2's touch
+     bar plus 60 bars.
+   - Two kinds of touch are excluded and counted: no lower bars in the span
+     (`ltf_missing`), and lower bars that never reach the level
+     (`ltf_no_touch`).
+   - It is truncated, not timed out, if the lower data end before the span
+     does.
+7. **New-extreme hold.** The hold line is a high above the extreme, and the
+   touch-bar rule is as in Q2.
+8. **Exclusions.** The gap, ambiguous, timeout and truncated exclusions apply
+   to every Q3 measure too.
+9. **Splits.**
+   - **Morning:** the touch bar opens 4:00–7:59 AM PT.
+   - **Release:** a scheduled US release falls between 15 minutes before the
+     touch bar's open and 15 minutes after its close.
+   - Morning and release classify each touch by its own bar.
+   - **Leg-size thirds:** cut at the 1/3 and 2/3 order statistics of size/ATR
+     over the timeframe and span's legs, both directions.
+   - **Year:** the session year of B + k.
 
 ## 9. Review record
 
@@ -552,6 +617,8 @@ Each is at least 4 points from every Fibonacci ratio and from the thirds
     - a hand-written fall test was added.
   - **L10:** the k-bar confirmation substitution is stated, a 2-ATR
     sensitivity is added, and confluence is named out of scope.
+- **Owner sign-off, Wed 9 Dec 2026:** "approve the fib spec". Frozen as rev
+  2 with the freeze notes (§8.3).
 - **Not checked by the reviewer:** Osler (2000), whose PDF was unreadable,
   and weekend gaps, which the simulations did not contain. The 4.6-point
   figure is VERIFIED in GRL-1's own review (`gold_round_levels_spec.md`).
