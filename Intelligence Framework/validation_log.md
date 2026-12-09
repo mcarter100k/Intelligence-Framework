@@ -10205,3 +10205,52 @@ The forward check (spec §10 in each) takes one look per cell, on data from 2026
   - `foundation/gold_playbook.md` gains round numbers (§3), the release window (§8) and a closed-idea row (§11).
   - The trading-foundation SKILL.md count is now 57; it read 53 in the description and 55 in the table.
   - The installed skill is rebuilt from `foundation/build_skill.sh` after the merge.
+
+---
+
+## 2026-12-09 — GFH-1 RESULT (R58): gold pullbacks do not hold at Fibonacci levels more than at the prices next to them
+
+Owner sign-off Wed 9 Dec 2026: "approve the fib spec". Frozen as rev 2 in `43e9efd`; the spec sha256 (`b8ff2338…`) is pinned in the runner, and the runner refused to run without it (test, and mutant F34). Run once.
+
+- **Run:** `scripts/reality_run.py --no-env --code <worktree> script <worktree>/studies/gold_fib_holds_study.py full ~/intel_study_archives <worktree>/studies/gold_fib_holds_result.md`, Wed 9 Dec 2026 2:25 PM PT.
+  - Exit 0, stderr empty, live project UNCHANGED by hash.
+  - Runner sha256 `1d326196…`. The report is `studies/gold_fib_holds_result.md`, verbatim.
+- **Spans:** STUDY 2006-03-19 → 2013-12-31 (primary); USED 2021-04-27 → 2026-09-09 (replication, learning only). The sealed 2014–2021 block was not read: the loader refuses it, and no bar was refused.
+
+### Primary (12 cells, STUDY, Holm m = 12 at 10%)
+- **No level is SUPPORTED, and no cell passed Holm.** The smallest p values were 0.074 (1-hour 78.6, **negative**: −5.3 points) and 0.082 (15-minute 61.8, +2.8 points). The first Holm step needed 0.0083.
+- **The estimates, level minus its two neighbours' mean, run −6.0 to +2.8 points.** Six are above zero and six below:
+  - 4-hour: −6.0, −2.2, −0.6, −1.7;
+  - 1-hour: +2.3, +1.6, +0.6, −5.3;
+  - 15-minute: −2.8, +0.0, +2.8, +0.1.
+- **Placebo prices beat the fib levels.** On 4-hour, every fib level lost to all 4 usable placebo centres (for example 44: +8.4, 88: +5.7).
+- **USED:** no cell is positive with an interval above zero. 4-hour 38.2 is INSUFFICIENT.
+- **Reading (spec §6):** DESCRIPTIVE. On gold, Fibonacci levels do not hold more often than the prices next to them.
+
+### Descriptive facts (not evidence; one run)
+- **Pullbacks bounce more often than they deepen, at every depth, fib or not.** On STUDY 4-hour, 1-hour and 15-minute, the 1:1 hold rate is 57–78% at both levels and controls, and it rises with depth (15-minute: 57% at 38.2, 68% at 78.6).
+  - The same rule gave 40–45% on random walks.
+  - It is a property of confirmed gold legs, not of Fibonacci ratios.
+- **23.6% held less than its neighbours** on 1-hour (−17.1 points, interval −32.8 to −2.2) and 15-minute (−15.5, −27.2 to −3.6). Descriptive only: 23.6 is rarely tradeable after confirmation (spec §5).
+- **Close holds (Q3):** at 38.2–78.6 on STUDY 4-hour, 1-hour and 15-minute, same-timeframe close holds run 68–83% (levels and controls). Level-minus-neighbour differences on the same and next timeframe run −7.5 to +5.0 points (4-hour 50 same timeframe: −7.5; 1-hour 50 on the next timeframe down: +5.0). Nothing repeats across timeframes.
+- **Where pullbacks end (Q1):** no consistent Fibonacci bump. Across both spans and all timeframes, 7 Fibonacci-level cells (not INSUFFICIENT) have an interval excluding zero:
+  - 4 positive: 4-hour closes 38.2 +1.6; 1-hour wicks 23.6 +0.7 and 61.8 +0.6; 5-minute closes 50 +0.3;
+  - 3 negative: 1-hour closes 38.2 −1.0; 15-minute wicks 78.6 −0.4; USED 1-hour wicks 50 −1.1.
+  - None repeats in the other span, and the signs are mixed.
+- **Chance check:** 104 of 1,684 descriptive cells have an interval excluding zero. The report's "expected about 168" counts INSUFFICIENT cells, which cannot qualify, so the true expectation is lower. Either way there is no excess.
+
+### Corrections and limits (stated first in the owner report)
+- **Many touches could not be scored.** Both 8-point lines often fall inside a single bar, so the bar is ambiguous and excluded. Only 41% (4-hour), 55% (1-hour) and 56% (15-minute) of STUDY touches were graded.
+  - The counts-step power table assumed every matched touch would be graded.
+  - Detectable differences recomputed from the run's own intervals (80% power, single test / Holm first step):
+    - 4-hour: 14–17 / 19–24 points;
+    - 1-hour: 7–11 / 10–15;
+    - 15-minute: 4–7 / 5–10.
+  - Before the run I told the owner 4-hour 10–25, 1-hour 6–15 and 15-minute 3–9. The low ends were optimistic by about 1–4 points.
+  - The 15-minute cells could still see an effect of Osler's size (4.6 points) at 61.8 and 78.6, and found none.
+- **The ambiguous exclusion is not random:** it drops the widest bars. The close version keeps 1.5–1.9 times as many touches and agrees: no Fibonacci difference.
+
+### Tests and mutation record
+- 62 tests in `tests/test_gold_fib_holds.py`.
+- Full step: 42 named mutants (`studies/gold_fib_holds_mutants.py`). 37 were caught at first; the 5 survivors were fixed by tests; then 42 of 42 caught (spec §8.2).
+- **Suite on the branch before the run:** 1910 passed, 10 skipped, 3 deselected, 16 xfailed.
