@@ -1,6 +1,7 @@
 # Spec GRL-1: do round-number prices act as barriers on gold? (descriptive pre-registration draft)
 
-**Status: DRAFT rev 1, 2026-12-08.** Not frozen and not run. No outcome
+**Status: DRAFT rev 2, 2026-12-08** (rev 2 adds the forward check, §10,
+on the owner's instruction). Not frozen and not run. No outcome
 has been computed for this spec (see the reviewer's disclosure in §9).
 - The owner approved the study on 8 Dec 2026 ("yes … round numbers"),
   following `docs/reports/gold_market_research_2026-12-08.md` §5 item 3.
@@ -339,6 +340,9 @@ above, which will be logged.
 3. sha256 pinned, then one run through `scripts/reality_run.py --no-env`.
 4. The verbatim output is kept in `studies/gold_round_levels_result.md`
    and the validation_log.
+5. The forward check (§10) is frozen with this spec, under the same sha.
+   Its look is entered in the validation_log's PENDING LIVE CONFIRMATION
+   section when the spec is frozen.
 
 ## 9. Review record
 
@@ -382,3 +386,96 @@ above, which will be logged.
     sensitivity, the release split, the resolution subset, power, M41 and
     M42 lines added;
   - counts rerun (§5.1).
+- **Rev 1 → rev 2** (owner, 8 Dec 2026: "write the forward check into both
+  specs"): §10 added; §8 step 5 added. Nothing else changed.
+
+## 10. Forward check (added rev 2, owner 2026-12-08)
+
+**Why.** 2021–2026 has been looked at many times, so a USED difference is
+a hypothesis. The forward span is the only recent data nobody has seen.
+The check confirms or refutes the USED result on it, with the test and its
+sample size fixed before the USED run.
+- The sealed exam (2014-01-02 → 2021-04-22) stays sealed. This
+  descriptive study does not qualify to open it (`data_map_spec.md`
+  §11.6).
+- STUDY 2006–2013 stays kept for the trading test in §6.
+
+### 10.1 Data
+- **Span:** FORWARD, from the first FORWARD session, 2026-09-11 (bars from
+  2026-09-10 22:00 UTC, 6:00 PM ET), to the last complete session before
+  the fetch.
+  - The 2026-09-10 boundary session belongs to no span
+    (`data_map_spec.md` §11.6 rule 5). It is refused.
+  - So is anything before it.
+- **Candles:** XAU_USD M5 mid and M5 bid/ask, from the same forward fetch
+  as GRW-1 §10.1.
+  - That is a new script modelled on `studies/gold_subhourly_used_data.py`,
+    with files in `~/intel_study_archives/gold_subhourly_forward/`, hashed.
+  - The files are verified against a separately fetched forward H1 file.
+  - **No forward gold candle exists in the repo's archives today.**
+- The release split uses the extended release table from GRW-1 §10.1.
+
+### 10.2 What is checked
+- **The Q1 primary cell only:** all round tiers pooled, 15 minutes, both
+  directions, Osler's rule, round minus the fixed-pair controls. It uses
+  the frozen code, unchanged, with the same session bootstrap.
+- **It is run only if the USED primary cell came out positive** (round
+  above control).
+  - If USED shows no positive difference, there is nothing to confirm.
+  - That is recorded, and the forward check is not run as a test.
+- **Pass (the one pass/fail line):** the forward 90% interval's lower end
+  is above zero. That is a one-sided test at 5%, in the USED direction.
+- **Printed beside it, with no pass/fail:**
+  - the forward Q2 primary cell;
+  - the money metric, against the forward per-event spread;
+  - the three tiers;
+  - the forward resolution subset.
+
+### 10.3 When (one look, its size fixed by the USED run)
+- **Required forward sessions:**
+  N_fwd = N_used × (2.487 × SE_used ÷ d_used)².
+  - d_used is the USED primary difference, and SE_used its
+    session-bootstrap standard error.
+  - N_used is 1,387 sessions.
+  - 2.487 is the 80%-power multiplier at one-sided 5%.
+  - The sample-size step of the full run computes N_fwd and prints it.
+- **Examples** (INFERRED arithmetic, with SE_used set from the optimistic
+  2.0-point detectable difference in §5; gold trades about 258 sessions a
+  year):
+
+  | USED difference | Forward sessions needed | About |
+  |---|---|---|
+  | 4.6 points (Osler) | 262 | 1 year |
+  | 3.0 points | 616 | 2.4 years |
+  | 2.0 points | 1,386 | 5.4 years |
+
+- **Cap: 3 years of forward sessions (774).** If N_fwd exceeds it:
+  - the forward check is declared **unable to confirm** at the USED
+    effect size, and that is recorded at once;
+  - a single descriptive look is taken at 774 sessions, labelled
+    INSUFFICIENT.
+- **Counts-only progress reports** (sessions and approaches, no bounce)
+  may run at any time.
+- **One look.** It is taken the first time the forward span reaches N_fwd
+  sessions. There is no second look.
+
+### 10.4 What a forward result means
+- **Pass:** the round-level difference held on unseen data.
+  - It strengthens the case for the STUDY trading test in §6. The §6 gate
+    still applies in full.
+  - It is not a VALIDATED trading claim.
+- **Fail:** recorded as a negative result in the validation_log, beside
+  the USED result. The §6 STUDY trading test is then not written without
+  the owner's ruling.
+- **Forward bars are research only,** labelled FORWARD. The live path never
+  reads them.
+
+### 10.5 Tests (written with the full step)
+1. The forward loader refuses any bar before 2026-09-10 22:00 UTC,
+   including the boundary session.
+2. The N_fwd formula on pinned inputs. A USED difference ≤ 0 means no
+   test. N_fwd above 774 means "unable to confirm".
+3. The one-look rule: a second forward run refuses.
+4. The progress report computes no bounce (a planted read is caught).
+5. Named mutants for each rule, each caught.
+

@@ -1,6 +1,7 @@
 # Spec GRW-1: gold around US releases, measured on our own data (descriptive pre-registration draft)
 
-**Status: DRAFT rev 1, 2026-12-08.** Not frozen and not run. No price
+**Status: DRAFT rev 2, 2026-12-08** (rev 2 adds the forward check, §10,
+on the owner's instruction). Not frozen and not run. No price
 around any release has been computed for this spec. The counts step reads
 bar times only.
 - The owner approved the study on 8 Dec 2026 ("yes gold around US releases
@@ -426,6 +427,9 @@ above, which will be logged.
 3. sha256 pinned in the runner, then one run through
    `scripts/reality_run.py --no-env`.
 4. The verbatim output is kept in the result file and the validation_log.
+5. The forward check (§10) is frozen with this spec, under the same sha.
+   Its looks are entered in the validation_log's PENDING LIVE
+   CONFIRMATION section when the spec is frozen.
 
 ## 9. Review record
 
@@ -484,3 +488,102 @@ above, which will be logged.
     - Q2 offsets −12 … +12;
     - the 1 PM PT bar and the FOMC press-conference note.
   - Counts rerun (§4.1).
+- **Rev 1 → rev 2** (owner, 8 Dec 2026: "write the forward check into both
+  specs"): §10 added; §8 step 5 added. Nothing else changed.
+
+## 10. Forward check (added rev 2, owner 2026-12-08)
+
+**Why.** 2021–2026 has been looked at many times, so whatever this study
+finds there is a hypothesis. The forward span is the only recent data
+nobody has seen. Checking the USED findings on it, with nothing chosen
+after the USED run, is the cheapest honest confirmation available.
+- The sealed exam (2014-01-02 → 2021-04-22) stays sealed. This
+  descriptive study does not qualify to open it (`data_map_spec.md`
+  §11.6).
+- The forward check does not use the live shadow ledger. It reads its own
+  candles.
+
+### 10.1 Data
+- **Span:** FORWARD, from the first FORWARD session, 2026-09-11 (bars from
+  2026-09-10 22:00 UTC, 6:00 PM ET), to the last complete session before
+  the fetch.
+  - The 2026-09-10 boundary session belongs to no span
+    (`data_map_spec.md` §11.6 rule 5). It is refused.
+  - So is anything before it.
+- **Candles:** XAU_USD M5 mid and M5 bid/ask.
+  - A new fetch script, modelled on `studies/gold_subhourly_used_data.py`
+    with its start pinned to the FORWARD start. It needs OANDA
+    credentials, so it is not a `--no-env` run.
+  - Files go outside the repo
+    (`~/intel_study_archives/gold_subhourly_forward/`) with
+    `data_hashes.json`.
+  - They are verified the way the USED files were: sub-bars aggregated to
+    the hour and compared with a separately fetched forward H1 file, with
+    at least 99% of hours within $0.05.
+  - **No forward gold candle exists in the repo's archives today** (the
+    USED files end at 2026-09-09 21:00 UTC).
+- **Releases:** the 2021–2026 table extended by the same method (BLS and
+  Fed sources, every row sourced, scheduled only). Where it overlaps
+  `us_events_2026.csv` it must match, or the check stops.
+
+### 10.2 What is checked (fixed now; filled in mechanically from the USED result)
+The frozen code runs unchanged on the forward data, per event, with the
+same baselines, exclusions, noise ceiling (drawn from forward non-release
+days, N = the forward usable count) and window rule.
+
+- **Window holds** (the one pass/fail line per event). Let [a, b] be the
+  USED window. Both of these must be true:
+  - **Still elevated:** the forward median range ratio, pooled over
+    offsets a … b, is at least 1.5.
+  - **Not too short:** none of the 3 offsets just before a or just after b
+    is elevated on forward data (≥ 1.5 and above the forward noise
+    ceiling).
+  - If USED found no window for an event, the forward check for it is
+    "no window expected". It holds if forward also finds none.
+- **Printed beside it, with no pass/fail:**
+  - the forward spread ratio at bar −1 and bar 0, against the USED
+    interval;
+  - the forward Q3 sizes in session ATR, against USED;
+  - the forward Q4 segmented match rate with its shuffle control.
+    Q4 still cannot be cited for or against GNC-1.
+
+### 10.3 When (one look per cell)
+- **Counts-only progress reports** may run at any time. They read bar
+  times and release dates only, never a price.
+- **Each cell is looked at once,** the first time it reaches 20 usable
+  forward releases:
+  - **8:30 AM ET pooled** (NFP and CPI together, the same clock time).
+    This is the first look: about 2 releases a month, so about 10 months
+    from 11 Sep 2026, around July 2027 (INFERRED from the release
+    calendar).
+  - **NFP** and **CPI** separately: about 20 months, around May 2028
+    (INFERRED).
+  - **FOMC:** about 8 meetings a year, so about 2.5 years, around early
+    2029 (INFERRED).
+- **A cell's window that does not hold** is reported as such. The USED
+  window is then not carried into any rule without a new spec.
+- **No second look.** The result is final for that cell.
+
+### 10.4 What a forward result means
+- **Window holds:** the window may be used to write the later stand-aside
+  spec (a gold RELEASE window). That spec is reviewed separately. This is
+  description confirmed on unseen data, not a VALIDATED trading claim.
+- **Window does not hold:** recorded as a negative result in the
+  validation_log. Any stand-aside spec must then use a window drawn from
+  all the data, stated as unconfirmed.
+- **Forward bars are research only,** labelled FORWARD. The live path never
+  reads them.
+
+### 10.5 Tests (written with the full step)
+1. The forward loader refuses any bar before 2026-09-10 22:00 UTC,
+   including the boundary session.
+2. The "window holds" rule, on hand-built profiles:
+   - holds;
+   - fails as no longer elevated;
+   - fails as too short;
+   - USED had no window, and forward finds none (holds) or finds one
+     (fails).
+3. The one-look rule: a second forward run for the same cell refuses.
+4. The progress report reads no price (a planted price read is caught).
+5. Named mutants for each rule, each caught.
+
