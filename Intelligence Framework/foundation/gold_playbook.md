@@ -5,14 +5,16 @@ every gold study the framework has run. Each line carries its evidence label
 and source, so you can tell what has been earned from what is still belief.
 
 > **Read this first.**
-> - **No gold edge has been proven.** Four gold entry tests have been
+> - **No gold edge has been proven.** Five gold entry tests have been
 >   run properly. R49 (the morning window) was REFUTED. R52 (FRT-1, the
 >   owner's break-and-retest with Fibonacci −0.27 targets) was INCONCLUSIVE
 >   in both cells, and did worse than random entries in the same direction.
 >   R53 (GPF-1, the owner's pullback into 38.2% with a 15-minute entry) was
 >   INCONCLUSIVE for both signals, and the 15-minute signal added nothing.
 >   R54 (GPF-2) asked the same of the 5-minute, 30-minute and 1-hour
->   charts: no signal beat simply resting an order at 38.2%.
+>   charts: no signal beat simply resting an order at 38.2%. R55 (GPF-3)
+>   tried the owner's 5- or 30-minute structure entry with a stop under
+>   the structure: it did not beat the resting order either.
 > - **Gold is not tradeable on the OANDA account** (team ruling J5). Every
 >   cost below is a stand-in until a venue is chosen.
 > - **Most of the history behind these facts is 2021–2026, already looked at
@@ -120,6 +122,17 @@ Labels: **TESTED** (pre-registered rule, honest N, verdict), **DESCRIPTIVE**
   to call. The signal and the resting order ended the same way (both hit
   the target, or both stopped) in 95–98% of trades in those cells: waiting only changed
   the price paid by a few hundredths of R. TESTED, R54.
+- **Waiting for 5- or 30-minute structure, with the stop under it, did not
+  help either.** The structure trigger (a higher low, or a close above the
+  last swing high) kept you out of most setups that fell straight to the
+  stop: the resting order lost on 111 of 114 (5-minute) and 186 of 200
+  (30-minute) of those. But the tight stop (median 0.16–0.19 of a daily
+  range) shook you out of the setups that worked: 15–18% winners against
+  the resting order's 29–39% on the same setups. Across every setup the
+  two came out about even (−0.07R and +0.00R per setup in 2006–2013), and
+  neither made money. The pre-registered verdict, REFUTED, compared only
+  setups where the structure entry fired, which favoured the resting
+  order (methodology M43). TESTED, R55.
 - **Tight lower-timeframe stops kill winners.** 5-minute structure stops took
   out 63–88% of trades that went on to work, and those trades then ran a
   median 21R. 84–88% of 5-minute stops were under 0.3 of a daily range.
@@ -183,13 +196,16 @@ buying, futures positioning. None is fetched or measured.
 | Break and retest with Fibonacci −0.27 / −0.618 targets, 1:3+ (owner's method) | INCONCLUSIVE both cells; worse than random same-direction entries | R52 |
 | Pullback into 38.2% with a 15-minute entry (owner's method), stop beyond 50%, target −0.27 | INCONCLUSIVE both signals; 15-minute confirmation added nothing over a resting order | R53 |
 | The same, entry signal on the 5-minute, 30-minute or 1-hour chart | 5-minute A REFUTED as an improvement; the rest INCONCLUSIVE or too few; no chart beat the resting order | R54 |
+| The same, entry on 5- or 30-minute structure with the stop under it (owner's method) | Did not beat the resting order; REFUTED as pre-registered, about even across all setups (biased pairing, M43) | R55 |
 | Candle patterns as signals | Penny-driven or no better than drift | R50, R51 |
 
 ## 12. Open, in priority order
 
 1. **Done 2026-12-07:** the pullback-into-fib entry, both sides, as GPF-1
    (R53): INCONCLUSIVE. Every entry chart from 5 minutes to 1 hour, as GPF-2
-   (R54): none beat the resting order.
+   (R54): none beat the resting order. **Done 2026-12-08:** the 5- and
+   30-minute structure entry with a structure stop, as GPF-3 (R55): did
+   not beat the resting order.
 2. **A venue** (Phase E). Without one, no gold verdict can be acted on.
 3. **News reactions** (GNC-1) and **falls vs rallies**.
 4. **Drivers** (real yields, dollar) as context lines, not signals.
