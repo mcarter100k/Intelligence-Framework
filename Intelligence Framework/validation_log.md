@@ -10065,3 +10065,143 @@ Spec sha256 0c8c79b7552d9039d5b3bc10974e356b4143a9d8e359bfd65d440e122241cabb; ru
 | 5 | Over all setups S and the waiting order are about even | OBSERVED | −0.066R (SE 0.102), +0.004R (SE 0.109) | post-hoc, not pre-registered; no confidence bound pre-set |
 | 6 | R53/R54 are not affected | OBSERVED | all-setups differences −0.053R to +0.002R; skipped setups about zero | same side-check caveats as row 4 |
 | 7 | Structure as a filter with the waiting order's wider stop has an edge | NOT CHECKED | idea suggested by this data; testing it on 2006–2013 would be in-sample | n/a |
+
+---
+
+## 2026-12-09 — GRL-1 and GRW-1 RESULTS (R56, R57): no round-number barrier on gold; the US-release disturbance measured
+
+Owner approval 8 Dec 2026: "yes approve both specs, go with your 2006–2013 choice". Both specs were frozen at rev 2 in `f84bb36`, with the sha256 pinned in each runner. GRW-1 reads Q1 range ratios only on 2006–2013. Each was run once.
+
+### The runs
+- **GRL-1:** `scripts/reality_run.py --no-env --code <worktree> script <worktree>/studies/gold_round_levels_study.py full …`, Wed 9 Dec 2026 8:06 AM PT.
+- **GRW-1:** `scripts/reality_run.py --no-env --code <worktree> script <worktree>/studies/gold_release_window_study.py full …`, Wed 9 Dec 2026 8:06 AM PT.
+- Both: exit 0, stderr empty, live project UNCHANGED by hash. No re-run.
+- Each output is copied verbatim to its result file. The sha256 of each file equals that of the run's own output:
+  - `studies/gold_round_levels_result.md`: `851b7447…`;
+  - `studies/gold_release_window_result.md`: `d536412a…`.
+- Each output names its spec and runner sha256. These equal the committed files, unchanged since `f84bb36` (`git diff --quiet f84bb36`):
+  - GRL-1: spec `5ac5ead3…`, runner `20bcfbae…`;
+  - GRW-1: spec `561a071b…`, runner `43632a71…`.
+- **Spans read:**
+  - GRL-1: USED (2021-04-27 → 2026-09-09) only.
+  - GRW-1: STUDY 2006–2013 (Q1 range ratios only) and USED.
+  - Neither read the sealed 2014–2021 block. Both loaders refuse it, and a mutant that lets it through is caught by the tests.
+
+### R56 — GRL-1, round numbers on gold (USED, learning only; descriptive)
+- **Data:** 381,285 five-minute bars, 1,387 sessions.
+  - First approaches: round 5,842 events, controls 5,888 ($3.37 offset) and 5,929 ($6.63 offset).
+- **Q1 primary** (bounce within 15 min, Osler's rule, all round tiers vs the fixed pair of control offsets):
+  - round 55.50% vs control 54.95%;
+  - difference +0.54 points, 90% interval −0.62 to +1.69;
+  - week-block interval −0.59 to +1.63; SE 0.70; two-sided p 0.43;
+  - events 5,831 / 11,790.
+- **Q2** (clean break runs $1.25 on): round 64.02% vs control 64.62%, difference −0.61, interval −4.07 to +2.90 (events 742 / 1,744).
+- **Per tier ($100 / $50 / $10):** no Q1 or Q2 cell passes Holm at a family-wide 10%.
+- **Money metric** (signed mid move to the 15-minute close):
+  - round −$0.127 vs control −$0.298;
+  - difference +$0.171, interval −$0.038 to +$0.382;
+  - median spread at round events $0.590.
+- **GATE to a STUDY trading test: CLOSED.** All three conditions read "no".
+- **Descriptive cells (none opens the gate):**
+  - 4 of 20 exclude zero, against about 2 expected by chance.
+  - The path-strict rule at 15/30/60 min: +2.11 / +1.60 / +1.14.
+  - From below: +2.63, interval +0.99 to +4.28. From above: −1.54, interval −3.24 to +0.13.
+  - Random control sets: the round rate minus each set's rate has median +1.05, range −0.05 to +1.72 points.
+- **Forward inputs (§10.3):**
+  - d_used 0.0054, se_used 0.0070;
+  - n_fwd 14,118 sessions, above the 774 cap;
+  - so the forward check is **UNABLE TO CONFIRM** at the USED effect size. It takes one descriptive look at 774 forward sessions, labelled INSUFFICIENT.
+- **Reading:** under the pre-registered rule there is no round-number barrier on gold that this data can see. The difference is +0.5 points on a 55% base, and its interval spans zero.
+  - Gold bounces at about the same rate off a round level as off an arbitrary price $3.37 or $6.63 away.
+  - The from-below and path-strict cells are hypotheses from data looked at many times, not findings.
+
+### R57 — GRW-1, gold around US releases (descriptive; STUDY Q1 only, USED Q1–Q4)
+- **Window** (contiguous elevated 5-minute bars touching the release bar, above the 2,000-draw noise ceiling and ≥ 1.5× the baseline median):
+
+  | Span | Cell | N | Window | Noise ceiling |
+  |---|---|---|---|---|
+  | 2006–2013 | NFP | 90 (93 less 3 Good Fridays) | +0 to +35 min | 1.28 |
+  | 2006–2013 | CPI | 93 | none | 1.27 |
+  | 2006–2013 | FOMC | 19 | INSUFFICIENT, shown only | 1.77 |
+  | 2021–2026 | NFP | 62 | +0 to +35 min (isolated +50) | 1.26 |
+  | 2021–2026 | CPI | 63 | +0 to +30 min (isolated +40, +45) | 1.25 |
+  | 2021–2026 | FOMC | 43 | −5 to +175 min | 1.42 |
+  | 2021–2026 | 8:30 pooled (NFP + CPI) | 125 | +0 to +35 min (isolated +50) | 1.18 |
+
+  - FOMC's window ends one bar before the measured range ends (+35 = +175 min). The ratio at +35 is still 1.29, below the ceiling, so the window ends by the rule, but the market is not yet back to normal there.
+  - The null profiles averaged 0.95–1.17. The 2021–2026 null minima and maxima are printed per cell.
+- **Spread** (2021–2026, at the bar's close, a lower bound):
+  - on the last quote before the release (bar −1), NFP 3.22× ($1.31), CPI 2.65× ($1.19), FOMC 4.02× ($1.45);
+  - back to 1.08–1.26× of normal by the release bar; NFP and CPI 1.00–1.10 after it, FOMC still 1.12–1.28 through +60 min;
+  - flat at 0.98–1.01 on the bars from −60 to −5 min.
+- **Move size** (2021–2026, median absolute move from the bar −1 close, session ATR):
+
+  | Cell | +5 min | +15 min | +60 min | +120 min | the hour before |
+  |---|---|---|---|---|---|
+  | NFP | 0.27 ($9.20) | 0.25 | 0.28 | 0.44 | 0.07 ($2.09) |
+  | CPI | 0.25 ($7.55) | 0.24 | 0.22 | 0.28 | 0.07 ($2.34) |
+  | FOMC | 0.17 ($5.74) | 0.15 | 0.39 | 0.47 | 0.07 ($2.24) |
+
+- **Direction (Q4)**, 36 cells: 3 events × 2 first moves × 3 horizons × 2 spans (full, 2021–2025):
+  - The segmented match falls outside the L-shuffle 5th–95th band in 2 cells: NFP +15 min → +60 min at 35.5% (full) and 35.2% (2021–2025). This is a reversal tilt, and the two spans share most of their releases.
+  - The overlapping count falls outside its own null in 1 cell: NFP +5 → +120, 80.6% against 63.9–80.3%.
+  - Otherwise there is no sign that the first move's direction carries on.
+  - The playbook-style overlapping counts (60–84%) are mostly overlap arithmetic: the late move contains the early one.
+  - Q4 cannot be cited for or against GNC-1 (spec).
+- **Forward windows (§10.2):** NFP 0..6, CPI 0..5, FOMC −1..34, 8:30 pooled 0..6.
+- **Reading:** around an 8:30 AM ET release (5:30 AM PT), gold's 5-minute ranges are elevated from the release to about +35 min. FOMC's are elevated from 5 min before to at least +175 min.
+  - The spread widens 2.7–4× on the last quote before the release.
+  - In 2006–2013, CPI showed no window. The 2021–2026 CPI window is a recent regime, learning only.
+
+### Mutation record (full step, scratch copies, `PYTHONDONTWRITEBYTECODE=1`)
+- **GRL-1:** 27 named mutants. 25 were caught at first; 2 survived:
+  - the break search running to t + 4;
+  - the morning window including 8 AM.
+  - Both now have tests, and all 27 are caught. The unmutated copy passes 51 of 51.
+- **GRW-1:** 28 named mutants. 19 were caught at first; 9 survived:
+  - the 1.5 line made strict;
+  - the noise ceiling removed;
+  - the baseline mean used for its median;
+  - the shuffle permuting E with L;
+  - zero moves counted as matches;
+  - the pool ignoring the weekday;
+  - the pool admitting table days;
+  - "holds" lowered to 1.25;
+  - the forward start an hour earlier.
+  - All 9 now have tests, and all 28 are caught. The unmutated copy passes 44 of 44.
+- Recorded in each spec's §11.
+
+### Corrections
+- **Rev 0 of both specs claimed "six mutants caught" with no record of the run.** That was an overclaim. Both specs now say so, and the record above replaces it.
+- **My old → new explanation of GRL-1's event counts was wrong when first given to the owner.** It was corrected before commit: the drop equals the excluded first approaches (−182, −184, −183).
+
+### Gate 3 — PENDING LIVE CONFIRMATION
+The forward check (spec §10 in each) takes one look per cell, on data from 2026-09-11 onward. The dates below are INFERRED from release frequency and are not promises.
+- **GRW-1, 8:30 pooled:** at the first 20 usable forward releases. About July 2027 (two a month).
+- **GRW-1, NFP and CPI:** at 20 each. About May 2028.
+- **GRW-1, FOMC:** at 20. About early 2029 (eight a year).
+- **GRL-1:** **UNABLE TO CONFIRM.** One descriptive look at 774 forward sessions, about late 2029.
+- **Prerequisite, NOT BUILT:**
+  - a forward gold 5-minute fetch (bid/ask) into the research archive;
+  - a forward release table.
+  - Until both exist, the `progress` modes count only what is held.
+
+---
+
+## 2026-12-09 — MERGE: `feat/gold-pullback-fib` (R52–R55) and `feat/gold-market-research` (R56, R57) into `main` (owner: "merge both branches")
+
+- **Scope:**
+  - Studies, tests, specs and foundation docs only.
+  - Neither branch touches a protected module or `scripts/` (`git diff --name-only main...<branch>`), so no team review is required and no live run applies.
+  - `feat/gold-fib-retest` (FRT-1, R52) is an ancestor of `feat/gold-pullback-fib` and comes in with it.
+- **Order:**
+  1. `feat/gold-pullback-fib` was merged into `feat/gold-market-research` first (`c62249d`).
+  2. The conflicts were only in this file and `foundation/research_findings.md`. Both sides were kept in full: the pullback-fib entries first, then the 9 Dec results. R52–R55 replace the placeholder row ahead of R56, R57.
+  3. No line of either side is missing from the merged file (sorted-line comparison: 0 missing from each).
+- **Suites (Wed 9 Dec 2026):**
+  - `feat/gold-pullback-fib` alone: 1751 passed, 10 skipped, 3 deselected, 16 xfailed.
+  - The merged tree: 1848 passed, 10 skipped, 3 deselected, 16 xfailed (1751 + 1685 − 1588 shared with `main`).
+- **Docs updated with the merge:**
+  - `foundation/gold_playbook.md` gains round numbers (§3), the release window (§8) and a closed-idea row (§11).
+  - The trading-foundation SKILL.md count is now 57; it read 53 in the description and 55 in the table.
+  - The installed skill is rebuilt from `foundation/build_skill.sh` after the merge.
