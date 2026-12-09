@@ -1,7 +1,18 @@
 # Spec BRK-1: what is around gold's breakouts, and does it change whether they hold? (descriptive pre-registration draft)
 
-**Status: DRAFT rev 0.2, Wed 9 Dec 2026.** Not frozen. The counts step has
+**Status: DRAFT rev 1, Wed 9 Dec 2026.** Not frozen. The counts step has
 run (§9.1); no held share by tag has been computed.
+- **Rev 1 (independent review, §11):** the review asked for changes. Applied:
+  - the primary statistic is now a difference **within direction and size
+    band**, because upside breaks dominate T3 and hold differently (§5);
+  - a **shifted-tag placebo** is added to the reading rules, because a tag
+    that persists for weeks makes the bootstrap too generous (§5, §7);
+  - **T1 moves to descriptive** (it can see only differences of 20+ points),
+    so the primary family is T2 and T3, Holm m = 2;
+  - Q1 ratios get **baselines**: clock-matched for T1, a shuffled-return null
+    for T2, T4 and T6 (§4.2);
+  - a thin-cell rule, an EUR/USD-only sensitivity, the T5 wording matched to
+    the code, T4 relabelled, and more printed counts.
 - **Rev 0.2:** the STUDY bars now go through the approved weekend rule (§2).
   The first counts run read the raw files without it (§9.1).
 - **Owner decisions, Wed 9 Dec 2026:** "yes to all three, use 3 days". That
@@ -54,9 +65,14 @@ run (§9.1); no held share by tag has been computed.
 - **Q1. What is around a breakout?** For each driver tag (§4), compare its
   share at breakouts with its share across all bars (the base rate), as a
   ratio. "Is it news?" becomes: are breakouts on release days more common than
-  release days are?
+  release days are? **A raw ratio is not evidence by itself (rev 1):** with no
+  driver at all, breaks still fall on big bars and busy clock hours more than
+  on others. In the review's random-walk simulations, T1 from the clock alone
+  gave 1.71, T2 2.49, T4 1.54 and T6 3.49. Every ratio is printed beside its
+  baseline (§4.2).
 - **Q2. Does it change the outcome?** This is the primary question. Do breaks
-  with the tag hold more often, or less, than breaks without it?
+  with the tag hold more often, or less, than breaks of the same direction
+  and size without it?
 - **Q3. A plain-English split.** Each break is put in one bucket, in a fixed
   order (§4.3), and the report prints the share in each. Descriptive.
 
@@ -131,8 +147,10 @@ run (§9.1); no held share by tag has been computed.
   - **4-hour: primary.** R45's daily counts (151 / 96 close breaks) are too
     few to compare subgroups.
   - **Daily:** descriptive, and the direct link to R45.
-  - **The hour of the break:** the first 1-hour close beyond the level inside
-    the break bar. It is used only for T5.
+  - **The hour of the break:** the first 1-hour bar inside the break bar
+    whose close is beyond the level. Its **opening** hour, in PT, sets T5
+    (rev 1: the wording now matches the code; a bar opening at 1 PM PT and
+    closing at 2 PM PT counts as New York).
 
 ## 4. Driver tags
 
@@ -145,13 +163,13 @@ signal one).
 
 | Tag | Definition | When known |
 |---|---|---|
-| **T1 Scheduled release** | 4-hour: an NFP, CPI or FOMC time inside the break bar, or in the hour before its open. Daily: a release on the break's session. Also split by event type. | ahead |
-| **T2 The dollar moved with it** | The dollar basket's move on the same bar, `(r_USDJPY − r_EURUSD − r_GBPUSD − r_AUDUSD) / 4`, equal weights. Each r is that pair's close-to-close change on the bar, divided by its own ATR14. The tag is set when the basket moves **≥ 0.5** against the break's direction (the dollar down for an upside gold break). Sensitivities 0.25 and 1.0. | same time |
+| **T1 Scheduled release** (descriptive from rev 1) | 4-hour: an NFP, CPI or FOMC time inside the break bar, or in the hour before its open. Daily: a release on the break's session. Also split by event type, and by inside the bar vs the hour before it. | ahead |
+| **T2 The dollar moved with it** | The dollar basket's move on the same bar, `(r_USDJPY − r_EURUSD − r_GBPUSD − r_AUDUSD) / 4`, equal weights. Each r is that pair's close-to-close change on the bar, divided by its own ATR14. The tag is set when the basket moves **≥ 0.5** against the break's direction (the dollar down for an upside gold break). Sensitivities 0.25 and 1.0, and **EUR/USD alone** at 0.5 (rev 1: AUD/USD and USD/JPY also move with gold for reasons other than the dollar). Each leg's own share of tagged breaks is printed, and so is the number of breaks where T2 could not be computed. | same time |
 | **T3 With the big trend** | The break's direction matches the sign of gold's close minus its close 13 weeks earlier (65 daily bars; 390 4-hour bars). This is R45's untested hypothesis. | ahead |
-| **T4 Quiet before** | The range of the 20 bars before the break, divided by ATR14, is in the lowest third of that timeframe and span. | ahead |
-| **T5 Session of the break** | The PT hour of the first 1-hour close beyond the level: 3–11 PM PT Asia; midnight–4:59 AM London; 5 AM–1:59 PM New York. 2:00–2:59 PM PT is the daily break and gets no session. | ahead (the clock) |
+| **T4 Quiet before** | The range of the 20 bars before the break, divided by ATR14, is in the lowest third of that timeframe and span. | ahead, except the cut: the thirds come from the whole span, a mild look-ahead (rev 1). Descriptive only |
+| **T5 Session of the break** | The PT opening hour of the first 1-hour bar that closes beyond the level (§3): 3–11 PM PT Asia; midnight–4:59 AM London; 5 AM–1:59 PM New York. 2:00–2:59 PM PT is the daily break and gets no session. | ahead (the clock) |
 | **T6 Big move, no scheduled news** | The break bar's true range is at least 2 ATR14 and T1 is not set. A stand-in for "something happened" that no data on disk can name. | same time |
-| **T7 Real yields** (owner-approved, rev 0.1) | The daily change in the US 10-year TIPS yield (FRED series DFII10) on the break session is at least 5 basis points against the break's direction. Daily only. | same time |
+| **T7 Real yields** (owner-approved, rev 0.1) | The daily change in the US 10-year TIPS yield (FRED series DFII10) on the break session is at least 5 basis points against the break's direction. Daily only. The report counts gold sessions on bond holidays (no value) and the changes that span two sessions as a result. | same time |
 
 ### 4.2 The base rate (Q1)
 
@@ -160,6 +178,20 @@ signal one).
   thresholds applied to every bar.
 - **Q1 statistic:** the share at breaks divided by the base share, with a
   bootstrap interval.
+- **Baselines (rev 1).** Every ratio is printed beside one of these, and only
+  the comparison is read:
+  - **T1, clock-matched:** the break rate on release bars against the break
+    rate on bars with the same weekday and New York opening time in weeks with
+    no release on that weekday. This is R57's own method.
+  - **T2, T4 and T6, shuffled-return null:** gold's bar returns, together with
+    the four dollar legs' returns on the same bar, are shuffled jointly across
+    bars, so each bar keeps its cross-section of moves. Prices are rebuilt, and
+    the breaks and tags are recomputed. 200 shuffles, seed 20261209. The report
+    prints the median null ratio and its 5th–95th percentile range. The same
+    shuffles give the held share a 4-hour break would have with no structure
+    (18-bar window), printed beside the real held share as a descriptive.
+- **The §9.1 sentence "7.3% vs 3.2%" is not baselined** and is not read as
+  "breakouts cluster on news" until the clock-matched comparison is printed.
 
 ### 4.3 The plain-English split (Q3)
 
@@ -172,7 +204,8 @@ Each break goes to the first bucket it fits:
 
 The report prints the share of breaks in each bucket and each bucket's held
 share. The order is a choice and changes the shares, so the report also prints
-every tag's share without the ordering.
+every tag's share without the ordering, and the overlap tables T1 × T2 and
+T2 × T6.
 
 ## 5. Statistics
 
@@ -182,30 +215,82 @@ every tag's share without the ordering.
     consecutive weeks: daily 13, 4-hour 4. 10,000 resamples, seed 20261209.
     Two-sided p = 2·min(share ≤ 0, share ≥ 0), as in GFH-1.
   - Each break belongs to the week of its break bar.
-- **Q2 statistic:** the held share of breaks with the tag minus the held
-  share of breaks without it, in points.
-- **Primary cells (only these can pass §7): 3 cells, 4-hour, STUDY,
-  upside and downside pooled:**
-  - T1 (release), T2 (dollar, at 0.5), T3 (with the big trend);
-  - **Holm across exactly these 3 at a family-wide 10%,** m = 3 fixed.
-- **A size control for every primary cell:** the same difference within
-  break-size bands (< 0.25, 0.25–0.5, 0.5–1, ≥ 1 ATR, R45's bands), averaged
-  with weights equal to each band's share of all breaks. A tag that only
-  rides along with big breaks then shows up as "explained by size".
-  - Printed beside the raw difference.
-  - The verdict uses the size-adjusted difference (§7).
-- **Descriptive:** Q1, Q3, daily, USED, T4–T7, the T2 sensitivities, splits
-  by event type, direction and year. The report prints the number of
-  descriptive cells and the count expected to exclude zero by chance
-  (cells × 0.10, counting only cells that are not INSUFFICIENT).
+- **Primary cells (only these can pass §7): 2 cells, 4-hour, STUDY:**
+  - T2 (dollar, at 0.5) and T3 (with the big trend);
+  - **Holm across exactly these 2 at a family-wide 10%,** m = 2 fixed.
+  - T1 was primary in rev 0.2. At 54 tagged breaks it could detect only
+    about 17–20 points before the week and stratification costs, so it moves
+    to descriptive (§11, M2). It is still reported in full, against its
+    clock-matched baseline and its own placebo.
+- **Q2 statistic (rev 1): the stratified difference.**
+  - **Strata:** direction (up, down) × R45's break-size bands (< 0.25,
+    0.25–0.5, 0.5–1, ≥ 1 ATR): 8 strata.
+  - In each stratum: the held share of breaks with the tag minus the held
+    share of breaks without it.
+  - **The statistic:** the weighted mean of the stratum differences, with
+    weights equal to each stratum's share of the cell's breaks (tagged and
+    untagged; breaks where the tag cannot be computed are left out and
+    counted).
+  - **Why:** upside breaks make up 62% of T3's base and hold differently from
+    downside breaks (R45). In the review's simulation, a random walk with
+    drift and no trend effect gave a pooled T3 difference of +4.95 points and
+    a within-direction difference of −0.10. A tag that only rides with big
+    breaks is removed by the size bands in the same way.
+  - **Printed beside it:** the raw pooled difference, and the within-up and
+    within-down differences before the size bands.
+- **Thin cells (rev 1).** The band layout is fixed once, on the real sample,
+  by this rule, and then held fixed in every resample and placebo:
+  - Within each direction, a band with fewer than 5 breaks on either side
+    (tagged or untagged) is merged, in this order: < 0.25 into 0.25–0.5;
+    then ≥ 1 into 0.5–1; then the two remaining bands into one. Merging stops
+    as soon as every band in that direction has 5 or more on each side.
+  - If a direction is still thin as a single band, it is dropped, and the
+    weights are renormalised over the other direction. If both are dropped,
+    the cell is INSUFFICIENT.
+  - In a resample or a placebo, a stratum with no break on one side is left
+    out and the weights are renormalised. The report prints how often this
+    happened.
+- **The shifted-tag placebo (rev 1).**
+  - **Why:** T3 is a 13-week state, and the held share can drift with slow
+    regimes such as volatility or the 2008 crisis. A tag with no link to
+    holding can then match it by accident, and a block bootstrap does not
+    allow for this. In the review's simulation (persistent tag, ±8-point
+    regime, no real effect), 4-, 13- and 26-week blocks gave false positives
+    at the 10% level 18.0%, 17.0% and 16.7% of the time.
+  - **How:** each tag is first computed for every 4-hour bar of the span, once
+    for each direction (for T2, the dollar basket against an up break and
+    against a down break; for T3, the trend sign). For a shift of s bars, a
+    break at bar i in direction d takes the tag of bar (i + s) mod N for that
+    direction. A break whose shifted tag cannot be computed is left out of
+    that placebo. The stratified statistic is recomputed with the same band
+    layout.
+  - **Shifts:** 200, drawn uniformly from [780, N − 780] bars (780 4-hour
+    bars is about 26 weeks), seed 20261209. Both series keep their own
+    persistence; only their alignment is broken.
+  - **For T1 (descriptive):** the release times are shifted by whole weeks,
+    keeping weekday and clock time, by every k in ±4 … ±52 weeks: 98 shifts.
+  - **The placebo condition:** the real statistic's size exceeds the 95th
+    percentile of the placebo sizes (|value|; the 190th of 200 sorted from
+    smallest). The report prints the rank.
+- **Descriptive:** Q1, Q3, T1, daily, USED, T4–T7, the T2 sensitivities and
+  leg breakdown, splits by event type, direction and year, and the overlap
+  tables. The report prints the number of descriptive cells and the count
+  expected to exclude zero by chance (cells × 0.10, counting only cells that
+  are not INSUFFICIENT).
 - **INSUFFICIENT:** fewer than 20 weeks with a break on either side of a
   contrast.
-- **Power:** unknown until the counts step.
-  - A rough guide: 800 4-hour breaks split 20 / 80 by a tag give a standard
-    error near 4.4 points, so 80% power reaches only differences of about
-    11 points.
-  - The counts step replaces this with the real numbers. The review should
-    then decide whether 3 primary cells are sized for anything useful.
+- **Futility condition 2 (M41):** no estimate of any primary cell's effect
+  exists in this spec's unit (a held-share difference on gold's 4-hour swing
+  breaks) from data outside its verdict, so the condition does not apply.
+- **Power.** Binomial, held share near 33%, before the week design effect
+  and the stratification, which both widen it. Smallest difference
+  detectable at 80% power, as a single test at 10% / at Holm's first step
+  with m = 2 (5%):
+  - T2, dollar (276 with / 464 without): 9 / 10 points;
+  - T3, big trend (438 / 302): 9 / 10 points.
+  - **Before the freeze,** the built runner prints the standard deviation of
+    each primary cell's placebo distribution. That figure needs no real
+    statistic and replaces these numbers as the honest detection floor.
 
 ## 6. Tests (written before the run)
 
@@ -231,7 +316,25 @@ every tag's share without the ordering.
   - random tags give an interval spanning zero (null control);
   - the size-band adjustment removes a planted size-only effect.
 - **Statistics:** week blocks share one weight; Holm on known p values; m
-  fixed at 3.
+  fixed at 2.
+- **Stratification (rev 1):**
+  - a planted direction confound (up breaks hold more, and the tag is mostly
+    on up breaks, with no effect within direction) gives a pooled difference
+    away from zero and a stratified difference near zero;
+  - a planted size-only effect is removed in the same way;
+  - each step of the thin-cell merge, at exactly 4 and 5 breaks on a side;
+    a direction dropped; both dropped gives INSUFFICIENT;
+  - a resample stratum with one empty side is left out and counted.
+- **Placebo (rev 1):**
+  - a shift moves each break's tag to bar (i + s) mod N for its own
+    direction, and a missing shifted tag drops only that break;
+  - the shifts fall inside [780, N − 780] and repeat with the seed;
+  - the placebo condition at the 190th and 191st value;
+  - T1's week shifts keep the weekday and New York clock time across a
+    daylight-saving change.
+- **Baselines (rev 1):** the clock-matched T1 base uses only same-weekday,
+  same-clock bars in weeks with no release that weekday; the joint shuffle
+  keeps every bar's five returns together.
 - **Data:**
   - the sealed block is refused;
   - forward bars are skipped and counted;
@@ -242,12 +345,25 @@ every tag's share without the ordering.
 
 ## 7. Reading rules (fixed before the run)
 
-- **A tag is SUPPORTED on STUDY** if all three hold:
-  - its size-adjusted 4-hour difference passes Holm (m = 3);
+- **A tag is SUPPORTED on STUDY** if all four hold:
+  - its stratified 4-hour difference passes Holm (m = 2);
+  - it beats the shifted-tag placebo (§5: its size above the 95th percentile
+    of the placebo sizes);
   - on USED, the same cell is not INSUFFICIENT and has the same sign;
-  - the raw and size-adjusted differences have the same sign.
+  - the raw pooled and stratified differences have the same sign.
+- **What the USED condition can and cannot do (rev 1):**
+  - "Same sign" passes half the time by chance, so on its own it is weak
+    protection. The placebo is the main guard against an accidental match.
+  - STUDY 2006–2013 and USED 2021–2026 are both gold bull markets, so USED
+    cannot catch a bias that comes from the trend itself. The stratification
+    handles that.
+  - A STUDY/USED mismatch for T2 (and T7) may reflect a change in how gold
+    relates to the dollar and real yields after 2022, not noise. The review
+    cites a secondary source for that change (RBC Wealth Management,
+    26 Jun 2025); I have not checked it. The report says so beside any
+    mismatch.
 - **What SUPPORTED would mean depends on the tag:**
-  - **Known ahead (T1, T3):** a pre-break filter worth one trade test with
+  - **Known ahead (T3):** a pre-break filter worth one trade test with
     costs, under its own spec. For example, "skip breaks against the 13-week
     trend". It is not a rule until that test.
   - **At the same time (T2):** an explanation of which breaks hold, not a
@@ -255,9 +371,10 @@ every tag's share without the ordering.
     known-in-advance version (for example, the dollar's move in the hour
     before the break). That would need its own spec.
 - **If no tag is SUPPORTED:** DESCRIPTIVE. "On gold's 4-hour swing breaks,
-  scheduled releases, the dollar and the big trend do not change how often
-  the break holds." Q1 still says how often each one is present, and Q3 still
-  gives the split.
+  the dollar and the big trend do not change how often the break holds, once
+  direction and size are allowed for." Scheduled releases are described
+  against their clock-matched baseline, not tested. Q1 still says how often
+  each tag is present, and Q3 still gives the split.
 
 ## 8. Not in this spec
 
@@ -268,14 +385,18 @@ every tag's share without the ordering.
 
 ## 9. Process
 
-1. **Counts step:** breaks per timeframe, span and direction; held, failed
+1. **Counts step (done, §9.1):** breaks per timeframe, span and direction; held, failed
    and excluded; how many carry each tag; base shares; dollar bars matched and
    missing. No held share by tag. Run through `scripts/reality_run.py --no-env`.
-2. **Independent review**, including a search for outside evidence on what
-   drives gold breakouts (real yields, the dollar, positioning).
-3. Power entered; amendments applied; owner sign-off; freeze, with the sha256
-   pinned in the runner.
-4. **Full run once.** The output goes verbatim to
+2. **Independent review (done, §11)**, including a search for outside
+   evidence on what drives gold breakouts. Amendments applied in rev 1.
+3. **Owner sign-off on rev 1.**
+4. **Build the full step:** the stratified statistic, thin-cell rule,
+   bootstrap, placebo, baselines and Holm, with the §6 tests and mutation
+   testing. The runner prints each primary cell's placebo SD (no real
+   statistic) as the detection floor, entered in §5.
+5. **Freeze,** with the sha256 pinned in the runner.
+6. **Full run once.** The output goes verbatim to
    `studies/gold_breakout_drivers_result.md` and to the validation_log with a
    finding number, whatever it says.
 
@@ -318,7 +439,11 @@ every tag's share without the ordering.
   base shares together give Q1's point estimates. For example, 7.3% of 4-hour
   STUDY breaks carry T1 against 3.2% of bars. Q1 is descriptive, and Q2
   (primary) has not been computed. The spec planned this output in §9 step 1.
-- **Power for the 3 primary cells** (4-hour STUDY, held share near 33%,
+  - **Not baselined (rev 1):** the review's simulations give ratios of this
+    size with no driver at all (§1). The real T4 ratio, 381/740 = 51.5%
+    against 33.3% (1.54), equals the review's no-effect figure. None of these
+    ratios is read until printed beside its §4.2 baseline.
+- **Power for the rev 0.2 primary cells** (superseded by §5 in rev 1; 4-hour STUDY, held share near 33%,
   binomial, before the week design effect and the size adjustment, both of
   which widen it). The smallest difference detectable at 80% power, as a
   single test at 10% / at Holm's first step with m = 3:
@@ -349,3 +474,32 @@ every tag's share without the ordering.
 1. **Real yields (T7):** yes. Fetched; see §2.
 2. **EUR/USD:** yes. Fetched; see §2.
 3. **4-hour failure window:** 3 days (18 bars), matching R45; see §3.
+
+## 11. Independent review (Wed 9 Dec 2026) and what rev 1 changed
+
+An independent reviewer read rev 0.2 and the counts-step code. They read no
+real data and ran synthetic simulations only. Verdict: **request changes**,
+for three design flaws, each able to produce a false SUPPORTED or a
+misleading headline. Their simulation settings (volatility by clock slot,
+regime persistence) are illustrative, not fitted to gold.
+
+| Finding | What it said | Rev 1 |
+|---|---|---|
+| **H1** (high) | T3 is confounded with direction: upside breaks dominate T3 and hold differently. Pooled +4.95 points with no trend effect; within direction −0.10. Same-sign replication cannot catch it (both spans are bull markets) | Primary statistic is stratified by direction × size band (§5) |
+| **H2** (high) | A persistent tag plus a drifting held share makes the block bootstrap too generous: 16.7–18.0% false positives at 10% | Shifted-tag placebo added to §7 |
+| **H3** (high) | Q1 ratios with no driver: T1 1.71, T2 2.49, T4 1.54, T6 3.49; the real T4 ratio equals its null | Baselines in §4.2; §9.1 sentence marked not baselined |
+| **M1** | Size bands work on 4-hour data (33 / 24 / 25 / 17% of breaks) but there is no rule for thin cells | Thin-cell rule (§5) |
+| **M2** | T1 cannot do its job as a primary cell (about 17–20 points detectable before design costs) | T1 descriptive; m = 2 |
+| **M3** | The basket mixes in moves not about the dollar (AUD/USD, USD/JPY); T2's missing count not printed | EUR/USD-only sensitivity, leg breakdown, missing count (§4.1) |
+| **M4** | USED same-sign is weak; a regime change in real yields could explain a mismatch; no M41 statement | §7 text; M41 statement in §5 |
+| Low | T4's cut uses the whole span; T5 wording does not match the code; T1 mixes in-bar and hour-before releases; T7 holiday count; overlap tables | T4 relabelled; T5 wording fixed (checked against `session_name`: it uses the bar's opening hour); splits and counts added |
+| Code | `breaks()` implements definition C; T1, T3, T4, T6, T7 and the base-share loops match the spec; no bugs found. The full-step code is not yet written | Full step to be built and mutation-tested before the freeze (§9) |
+
+**Outside evidence the reviewer found** (abstracts or summaries they read; I
+have not re-checked them): US scheduled news moves gold futures quickly,
+with 8:30 AM releases mattering most (Elder, Miao & Ramchander 2012); US
+news predicts about a third of gold's rare intraday jumps (Sobti 2025);
+gold's link to 10-year real yields weakened sharply after 2022 (RBC Wealth
+Management 2025). These support keeping T6, treating T1 descriptively, and
+reading a T2/T7 era mismatch with care. Positioning data (COT, ETF flows)
+remains off disk (§8).
