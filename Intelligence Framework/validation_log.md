@@ -9178,6 +9178,894 @@ These start once the updated plist is reloaded, which is a live change made only
 - The first battery-SLEEP morning on the 12-slot schedule (§14.3a), and the forced catch-up night (ruling AA5).
 - The Sun 6 Dec heartbeat with the live-checkout line (Y3).
 
+## 2026-12-06 — FRT-1 RESULT (R52): gold break-and-retest with Fibonacci −0.27 / −0.618 targets — both cells INCONCLUSIVE; neither beat random same-direction entries
+
+**What:** the owner's method, mechanised and pre-registered (`docs/specs/gold_fib_retest_spec.md`): a close beyond the latest swing, the retest of that level, the fib drawn on the impulse that broke structure, all out at −0.27 (−0.618 the stretch), every trade 1:3 or better. Two cells: S (4-hour structure, limit at the level, stop 0.30 daily ATR) and D (1-hour structure, entry on the close back above after the retest, stop beyond the retest low, held up to 24 h). Verdict data 2006–2013 (STUDY); 2021–2026 (USED) a learning replication.
+
+**Process (in order, all on `feat/gold-fib-retest`):**
+- Owner's rules taken 2026-12-06 before any data (fib anchor, entry, timeframes, exits); draft spec e08a6be; runner and tests 59a76ec; outcome-free counts 009f628.
+- Independent review by three reviewers (statistics and look-ahead; execution and costs; Fibonacci and chart method), no outcome computed by any. Blocking findings fixed: R on planned risk (a gap fill could score +174R), the order placed from the break close (the draft missed the first retest in 27–38% of setups), the failed-break void removed by owner ruling, untested control and verdict code. Owner rulings on closes inside (tolerated), key level (any same-chart swing), day stop (beyond the retest low), day hold (24 h). Amended spec cea034e; runner cce03d7: 53 tests, 36 of 36 named mutants caught (`studies/gold_fib_retest_mutants.py`).
+- Amended counts (no outcome): S 74–231 entries, D 78–116; smallest detectable edges +0.28R to +0.72R; +0.15R out of reach (power 21%).
+- **Owner sign-off Sun 6 Dec 2026 ~7:55 PM PT; frozen b744e12**, spec sha256 7e9f46d9fa7b0da888f875c636cbd45848f18d58e0fb1bed84bac86e48d5d152 pinned in the runner.
+- **One run**, 7:59 PM PT, `scripts/reality_run.py --no-env --code <worktree> script <worktree>/studies/gold_fib_retest_study.py full …`: exit 0, stderr empty (0 bytes), live project UNCHANGED by hash. No re-run.
+
+**Verdicts (placeholder costs; no venue, J5):**
+- **S-TP1: INCONCLUSIVE.** N 178; mean −0.054R; median −1.086R; win 20.2%; without best −0.099R; 97.47% lower −0.361R; 90% upper +0.160R; max drawdown 28.0R. Random same-direction entries with the same stop and target: +0.192R; trade minus control −0.246R (90% lower −0.540R).
+- **D-TP1: INCONCLUSIVE, at the REFUTED line.** N 111; mean −0.217R; median −1.165R; win 19.8%; 90% upper **+0.057R** (REFUTED needs < +0.05R); max drawdown 36.9R. Control −0.028R; trade minus control −0.189R (90% lower −0.564R).
+- USED replication (seen data, learning only): S +0.041R (control +0.266R); D −0.400R (90% upper −0.177R).
+
+**Plain reading:**
+1. Taken every time, the method lost a little on the swing chart and more on the day chart. The −0.27 target was hit on 17% (S) and 11% (D) of trades; a 4:1 trade needs about 20% to break even before costs.
+2. **In both cells and both eras, the break-and-retest entry did worse than entering at a random hour of the same month in the same direction** with the same stop and target (−0.19R to −0.29R a trade). The timing added nothing measurable.
+3. The −0.618 stretch exit was no better within noise (S +0.042R, D −0.236R).
+4. Side results are not findings (selected after the fact, four time blocks × two cells). S entries 3–9 AM PT were +0.247R on STUDY but −0.233R on USED; D shorts +0.251R on STUDY but −0.463R on USED. Nothing replicated.
+5. Status: no edge shown; the test could have shown one of +0.3R or more and did not. A modest edge is not excluded, and could not have been at these counts.
+
+**Claims and evidence:**
+
+| # | Claim | Status | Evidence | Could it fail? |
+|---|---|---|---|---|
+| 1 | The spec run is the frozen one | VERIFIED | `shasum -a 256` = 7e9f46d9…d152 = runner `SPEC_SHA`; result header prints the same | `test_full_refuses_if_spec_bytes_differ` |
+| 2 | The run changed nothing in the live project | VERIFIED | reality_run: "project files UNCHANGED (verified by hash)" | reality_run fails exit 2 on any change |
+| 3 | The runner implements the spec | VERIFIED (to the extent of 36 named mutants) | 55 tests pass; 36 of 36 mutants caught; independent re-implementation of every trade's and control's R | each mutant shown to fail a test |
+| 4 | No outcome was seen before the freeze | OBSERVED | counts mode computes no R (reviewed by the statistics reviewer; spec diffs before/after counts changed no rule) | not mechanically enforceable |
+| 5 | Costs match a real venue | NOT CHECKED | no venue exists (J5) | — |
+
+**Deferred for the team:** FRT-1 cannot be re-run or amended (FRT-2 would be a new id on spent data, with STUDY now seen for this rule). Queued by the owner: the 9–19 Nov pullback-into-fib entry as its own spec. The branch `feat/gold-fib-retest` is not merged.
+
+**Run output (verbatim, `studies/gold_fib_retest_result.md`):**
+
+```
+# FRT-1 result (run Sun 06 Dec 2026 07:59 PM PT)
+
+Spec sha256 7e9f46d9fa7b0da888f875c636cbd45848f18d58e0fb1bed84bac86e48d5d152. Costs: spread $0.50 round trip; financing longs Fed target + 2.5%, shorts 2.5%. placeholder costs; no venue (J5).
+
+## STUDY (verdict data)
+
+### Cell S
+
+Counts: breaks 737; cancel_tp 97; cancel_window 75; entered 178; entered_long 86; entered_short 92; gap_fills 1; killed_stop_line 178; no_atr 4; orders 528; skip_slot 205
+
+- TP1 (-0.27), all trades: N 178; mean -0.054R; median -1.086R; SD 2.196R; win 20.2%; mean without best -0.099R; max drawdown 28.0R; 97.47% lower -0.361R; 90% upper +0.160R
+- TP1 hit: 30 of 178
+- Control (random entry, same month, side and distances): N 178; mean +0.192R; trade minus control mean -0.246R; 90% lower bound -0.540R
+- **VERDICT S-TP1: INCONCLUSIVE (placeholder costs; no venue (J5))**
+
+Side results (never change a verdict):
+- long: N 86; mean -0.045R; median -1.090R; SD 2.165R; win 20.9%; mean without best -0.115R; max drawdown 22.6R; 97.47% lower -0.479R; 90% upper +0.254R; control mean +0.357R
+- short: N 92; mean -0.062R; median -1.084R; SD 2.236R; win 19.6%; mean without best -0.150R; max drawdown 19.5R; 97.47% lower -0.491R; 90% upper +0.242R; control mean +0.038R
+- TP2 (-0.618) stretch exit, same entries: N 178; mean +0.042R; median -1.088R; SD 2.614R; win 18.5%; mean without best -0.005R; max drawdown 27.1R; 97.47% lower -0.323R; 90% upper +0.295R
+- spread $1.00: N 178; mean -0.149R; median -1.169R; SD 2.201R; win 20.2%; mean without best -0.194R; max drawdown 42.1R; 97.47% lower -0.458R; 90% upper +0.065R
+- spread 0.012% of price: N 178; mean +0.017R; median -1.025R; SD 2.191R; win 20.2%; mean without best -0.028R; max drawdown 22.9R; 97.47% lower -0.290R; 90% upper +0.231R
+- literal bid/ask triggers (own entries): N 175; mean -0.002R; median -1.000R; SD 2.155R; win 19.4%; mean without best -0.048R; max drawdown 25.2R; 97.47% lower -0.309R; 90% upper +0.212R
+- Ran beyond B before the stop or time exit: -0.27 16.9%; -0.618 9.0%; -1.0 5.6%
+- news in hold: N 21; mean +0.072R; median -1.095R; SD 2.163R; win 28.6%; mean without best -0.206R; max drawdown 10.7R; 97.47% lower -0.768R; 90% upper +0.673R
+- no news in hold: N 157; mean -0.071R; median -1.086R; SD 2.206R; win 19.1%; mean without best -0.122R; max drawdown 26.8R; 97.47% lower -0.403R; 90% upper +0.157R
+- with 13-week direction: N 88; mean -0.082R; median -1.085R; SD 2.135R; win 20.5%; mean without best -0.151R; max drawdown 23.9R; 97.47% lower -0.507R; 90% upper +0.212R
+- against 13-week direction: N 88; mean -0.002R; median -1.088R; SD 2.285R; win 20.5%; mean without best -0.092R; max drawdown 23.3R; 97.47% lower -0.450R; 90% upper +0.314R
+- entries 3-9 PM PT: N 21; mean -0.389R; median -1.074R; SD 1.738R; win 14.3%; mean without best -0.617R; max drawdown 11.5R; 97.47% lower -1.076R; 90% upper +0.088R
+- entries 9 PM-3 AM PT: N 27; mean +0.113R; median -1.087R; SD 2.365R; win 22.2%; mean without best -0.110R; max drawdown 9.9R; 97.47% lower -0.694R; 90% upper +0.703R
+- entries 3-9 AM PT: N 93; mean +0.247R; median -1.084R; SD 2.464R; win 25.8%; mean without best +0.164R; max drawdown 17.8R; 97.47% lower -0.230R; 90% upper +0.583R
+- entries 9 AM-3 PM PT: N 37; mean -0.741R; median -1.103R; SD 1.293R; win 8.1%; mean without best -0.871R; max drawdown 29.2R; 97.47% lower -1.117R; 90% upper -0.477R
+- hours from order to entry: median 42; reward:risk at entry median 4.13; exits stop 141, stop_gap 1, target 30, time 6
+
+### Cell D
+
+Counts: below_1to3 1121; breaks 2266; cancel_tp 380; cancel_window 203; end_of_data 1; entered 111; entered_long 53; entered_short 58; killed_origin 277; no_atr 15; orders 2093; skip_slot 158
+
+- TP1 (-0.27), all trades: N 111; mean -0.217R; median -1.165R; SD 2.221R; win 19.8%; mean without best -0.298R; max drawdown 36.9R; 97.47% lower -0.608R; 90% upper +0.057R
+- TP1 hit: 12 of 111
+- Control (random entry, same month, side and distances): N 111; mean -0.028R; trade minus control mean -0.189R; 90% lower bound -0.564R
+- **VERDICT D-TP1: INCONCLUSIVE (placeholder costs; no venue (J5))**
+
+Side results (never change a verdict):
+- long: N 53; mean -0.729R; median -1.176R; SD 1.321R; win 13.2%; mean without best -0.835R; max drawdown 38.6R; 97.47% lower -1.044R; 90% upper -0.493R; control mean +0.176R
+- short: N 58; mean +0.251R; median -1.139R; SD 2.731R; win 25.9%; mean without best +0.103R; max drawdown 12.9R; 97.47% lower -0.405R; 90% upper +0.722R; control mean -0.214R
+- TP2 (-0.618) stretch exit, same entries: N 111; mean -0.236R; median -1.166R; SD 2.416R; win 18.0%; mean without best -0.338R; max drawdown 39.3R; 97.47% lower -0.649R; 90% upper +0.063R
+- spread $1.00: N 111; mean -0.405R; median -1.329R; SD 2.240R; win 19.8%; mean without best -0.486R; max drawdown 48.0R; 97.47% lower -0.800R; 90% upper -0.129R
+- spread 0.012% of price: N 111; mean -0.081R; median -1.041R; SD 2.206R; win 19.8%; mean without best -0.162R; max drawdown 30.8R; 97.47% lower -0.470R; 90% upper +0.192R
+- literal bid/ask triggers (own entries): N 71; mean +0.021R; median -1.000R; SD 2.277R; win 21.1%; mean without best -0.089R; max drawdown 26.3R; 97.47% lower -0.471R; 90% upper +0.371R
+- Ran beyond B before the stop or time exit: -0.27 10.8%; -0.618 5.4%; -1.0 2.7%
+- news in hold: N 6; mean -1.227R; median -1.220R; SD 0.104R; win 0.0%; mean without best -1.257R; max drawdown 7.4R
+- no news in hold: N 105; mean -0.159R; median -1.163R; SD 2.270R; win 21.0%; mean without best -0.244R; max drawdown 34.5R; 97.47% lower -0.567R; 90% upper +0.131R
+- with 13-week direction: N 48; mean -0.559R; median -1.170R; SD 1.717R; win 14.6%; mean without best -0.731R; max drawdown 26.9R; 97.47% lower -0.981R; 90% upper -0.233R
+- against 13-week direction: N 60; mean +0.105R; median -1.164R; SD 2.569R; win 25.0%; mean without best -0.041R; max drawdown 17.9R; 97.47% lower -0.499R; 90% upper +0.547R
+- entries 3-9 PM PT: N 16; mean -0.904R; median -1.186R; SD 1.214R; win 6.2%; mean without best -1.207R; max drawdown 14.5R
+- entries 9 PM-3 AM PT: N 19; mean -0.307R; median -1.176R; SD 2.685R; win 10.5%; mean without best -0.807R; max drawdown 13.4R
+- entries 3-9 AM PT: N 49; mean -0.019R; median -1.169R; SD 2.480R; win 22.4%; mean without best -0.177R; max drawdown 12.9R; 97.47% lower -0.648R; 90% upper +0.440R
+- entries 9 AM-3 PM PT: N 27; mean -0.105R; median -1.104R; SD 1.812R; win 29.6%; mean without best -0.284R; max drawdown 9.1R; 97.47% lower -0.721R; 90% upper +0.348R
+- hours from order to entry: median 5; reward:risk at entry median 3.87; exits stop 86, target 12, time 13
+
+## USED (learning only, no verdict)
+
+### Cell S
+
+Counts: breaks 520; cancel_tp 54; cancel_window 50; entered 133; entered_long 73; entered_short 60; gap_through_stop 2; killed_stop_line 144; no_atr 4; orders 383; skip_slot 133
+
+- TP1 (-0.27), all trades: N 133; mean +0.041R; median -1.068R; SD 2.213R; win 24.1%; mean without best -0.013R; max drawdown 25.9R; 97.47% lower -0.329R; 90% upper +0.286R
+- TP1 hit: 25 of 133
+- Control (random entry, same month, side and distances): N 133; mean +0.266R; trade minus control mean -0.226R; 90% lower bound -0.597R
+
+Side results (never change a verdict):
+- long: N 73; mean +0.143R; median -1.067R; SD 2.275R; win 24.7%; mean without best +0.063R; max drawdown 19.7R; 97.47% lower -0.352R; 90% upper +0.484R; control mean +0.310R
+- short: N 60; mean -0.084R; median -1.070R; SD 2.148R; win 23.3%; mean without best -0.207R; max drawdown 21.2R; 97.47% lower -0.593R; 90% upper +0.274R; control mean +0.214R
+- TP2 (-0.618) stretch exit, same entries: N 133; mean +0.120R; median -1.071R; SD 2.759R; win 20.3%; mean without best +0.040R; max drawdown 25.9R; 97.47% lower -0.337R; 90% upper +0.428R
+- spread $1.00: N 133; mean -0.020R; median -1.133R; SD 2.215R; win 24.1%; mean without best -0.074R; max drawdown 27.4R; 97.47% lower -0.390R; 90% upper +0.225R
+- spread 0.012% of price: N 133; mean +0.071R; median -1.036R; SD 2.212R; win 24.1%; mean without best +0.017R; max drawdown 25.0R; 97.47% lower -0.299R; 90% upper +0.316R
+- literal bid/ask triggers (own entries): N 130; mean -0.102R; median -1.000R; SD 2.075R; win 19.2%; mean without best -0.159R; max drawdown 25.2R; 97.47% lower -0.442R; 90% upper +0.131R
+- Ran beyond B before the stop or time exit: -0.27 18.8%; -0.618 13.5%; -1.0 6.0%
+- news in hold: N 0
+- no news in hold: N 133; mean +0.041R; median -1.068R; SD 2.213R; win 24.1%; mean without best -0.013R; max drawdown 25.9R; 97.47% lower -0.329R; 90% upper +0.286R
+- with 13-week direction: N 67; mean +0.198R; median -1.067R; SD 2.385R; win 23.9%; mean without best +0.093R; max drawdown 12.0R; 97.47% lower -0.336R; 90% upper +0.573R
+- against 13-week direction: N 60; mean -0.142R; median -1.069R; SD 2.058R; win 23.3%; mean without best -0.245R; max drawdown 17.1R; 97.47% lower -0.630R; 90% upper +0.199R
+- entries 3-9 PM PT: N 19; mean +1.254R; median -1.049R; SD 2.843R; win 42.1%; mean without best +1.042R; max drawdown 4.3R
+- entries 9 PM-3 AM PT: N 20; mean -0.013R; median -1.066R; SD 2.040R; win 25.0%; mean without best -0.228R; max drawdown 6.5R; 97.47% lower -0.827R; 90% upper +0.568R
+- entries 3-9 AM PT: N 67; mean -0.233R; median -1.070R; SD 2.122R; win 17.9%; mean without best -0.345R; max drawdown 21.4R; 97.47% lower -0.708R; 90% upper +0.097R
+- entries 9 AM-3 PM PT: N 27; mean -0.094R; median -1.075R; SD 1.872R; win 25.9%; mean without best -0.299R; max drawdown 9.4R; 97.47% lower -0.722R; 90% upper +0.365R
+- hours from order to entry: median 29; reward:risk at entry median 3.97; exits stop 100, stop_gap 1, target 25, time 7
+
+### Cell D
+
+Counts: below_1to3 707; breaks 1461; cancel_tp 218; cancel_window 160; entered 104; entered_long 35; entered_short 69; killed_origin 164; no_atr 14; orders 1355; skip_slot 92; stop_too_wide 2
+
+- TP1 (-0.27), all trades: N 104; mean -0.400R; median -1.101R; SD 1.760R; win 17.3%; mean without best -0.463R; max drawdown 43.7R; 97.47% lower -0.716R; 90% upper -0.177R
+- TP1 hit: 9 of 104
+- Control (random entry, same month, side and distances): N 104; mean -0.111R; trade minus control mean -0.289R; 90% lower bound -0.639R
+
+Side results (never change a verdict):
+- long: N 35; mean -0.274R; median -1.122R; SD 1.994R; win 17.1%; mean without best -0.463R; max drawdown 21.1R; 97.47% lower -0.881R; 90% upper +0.166R; control mean +0.266R
+- short: N 69; mean -0.463R; median -1.100R; SD 1.640R; win 17.4%; mean without best -0.560R; max drawdown 32.0R; 97.47% lower -0.818R; 90% upper -0.203R; control mean -0.302R
+- TP2 (-0.618) stretch exit, same entries: N 104; mean -0.551R; median -1.114R; SD 1.659R; win 14.4%; mean without best -0.639R; max drawdown 59.5R; 97.47% lower -0.842R; 90% upper -0.342R
+- spread $1.00: N 104; mean -0.514R; median -1.203R; SD 1.765R; win 17.3%; mean without best -0.577R; max drawdown 55.5R; 97.47% lower -0.832R; 90% upper -0.290R
+- spread 0.012% of price: N 104; mean -0.350R; median -1.064R; SD 1.758R; win 17.3%; mean without best -0.414R; max drawdown 38.5R; 97.47% lower -0.665R; 90% upper -0.128R
+- literal bid/ask triggers (own entries): N 75; mean -0.424R; median -1.000R; SD 1.523R; win 16.0%; mean without best -0.508R; max drawdown 33.9R; 97.47% lower -0.739R; 90% upper -0.194R
+- Ran beyond B before the stop or time exit: -0.27 8.7%; -0.618 2.9%; -1.0 1.9%
+- news in hold: N 0
+- no news in hold: N 104; mean -0.400R; median -1.101R; SD 1.760R; win 17.3%; mean without best -0.463R; max drawdown 43.7R; 97.47% lower -0.716R; 90% upper -0.177R
+- with 13-week direction: N 33; mean -0.289R; median -1.122R; SD 1.955R; win 18.2%; mean without best -0.491R; max drawdown 16.8R; 97.47% lower -0.888R; 90% upper +0.152R
+- against 13-week direction: N 66; mean -0.395R; median -1.092R; SD 1.724R; win 18.2%; mean without best -0.495R; max drawdown 28.2R; 97.47% lower -0.778R; 90% upper -0.118R
+- entries 3-9 PM PT: N 11; mean -1.153R; median -1.170R; SD 0.068R; win 0.0%; mean without best -1.164R; max drawdown 12.7R
+- entries 9 PM-3 AM PT: N 32; mean -0.271R; median -1.094R; SD 1.731R; win 25.0%; mean without best -0.443R; max drawdown 12.7R; 97.47% lower -0.802R; 90% upper +0.134R
+- entries 3-9 AM PT: N 31; mean +0.092R; median -1.091R; SD 2.358R; win 22.6%; mean without best -0.110R; max drawdown 12.4R; 97.47% lower -0.681R; 90% upper +0.640R
+- entries 9 AM-3 PM PT: N 30; mean -0.769R; median -1.116R; SD 1.186R; win 10.0%; mean without best -0.951R; max drawdown 23.1R; 97.47% lower -1.107R; 90% upper -0.478R
+- hours from order to entry: median 4; reward:risk at entry median 3.98; exits stop 84, target 9, time 11
+
+```
+
+
+## 2026-12-06 — GPF-1 DRAFT: gold pullback into the Fibonacci with a 15-minute entry; 2006–2013 15-minute data fetched; counts (no outcome)
+
+Spec `docs/specs/gold_pullback_fib_spec.md` (DRAFT, not frozen), from the owner's 25 Nov–3 Dec 2026 chart and rulings G1–G5 (signals A and C; Fibonacci from the bottom of the move; stop 0.05 ATR under 50%; target 0.02 ATR before −0.27; wait and hold 30 four-hour bars / 120 hours). The queued pullback-into-fib entry after R52. Free zone; nothing graded.
+
+- **Fetch (prerequisite P1):** `studies/gold_m15_study_data.py`, 407 guarded requests through `history_study_gate_s3.guard`: XAU_USD M15 mid, 189,943 bars, 2006-03-20 00:15Z → 2013-12-30 21:45Z, sha256 `0af8f2e7e0b68695168ce7e617c15dfecdeddf80e6cc29e8c8076c605f13bb59`, in `~/intel_study_archives/gold_m15_study/`. Run via `reality_run.py`; project UNCHANGED by hash.
+- **Verify against the archive STUDY H1: PASS.** Fully covered hours 46,220 of 47,989 (96.31%; every hour has at least one bar); within $0.05: 99.849%; 70 larger, almost all Sunday-open hours (largest $10.15, 2008-12-28 23:00Z). Positive control: a $1 plant on one hour's high in a copy raised the count to 71.
+- **Positive control on the owner's example** (live OANDA candles Oct–Dec 2026, forward data, grades nothing): the runner finds A 3,426.805, B 3,704.49, Z 3,598.41, stop 3,560.11, target 3,777.25. L entered Mon 30 Nov at 3,598.41 (target, +4.59R); A passed its first signal on 1:3 (2.82) and entered Tue 1 Dec 8:00 PM PT at 3,587.78 (target, +6.76R); C passed all 9 signals on 1:3.
+- **Counts** (no R): STUDY 737 setups, 590 reached 38.2%; entries lower/upper: L 198/561, **A 63/203, C 38/118**. USED: A 49/161, C 23/76. C passed 887 signals on 1:3 in STUDY. Smallest detectable edge (α 0.0253, 80%, SD 1.5–2.2R): A +0.29–0.78R, C +0.39–1.00R; +0.15R undetectable in either.
+- **Tests:** `tests/test_gold_pullback_fib.py` 41 passed. **Mutants:** `studies/gold_pullback_fib_mutants.py` 36 of 36 caught; G10, G23, G32, G33, G35 first survived and each got a test (crafted paths for the touch-bar spike and the 30-bar signal window).
+
+**Suite (2026-12-06, branch feat/gold-pullback-fib):** 1684 passed, 10 skipped, 3 deselected, 16 xfailed.
+
+PENDING: independent code review; owner sign-off to freeze; the one run.
+
+
+## 2026-12-06 — GPF-1 independent review: two rule amendments before any outcome; counts re-run
+
+An independent reviewer (code and both specs only; no real outcome read, no R computed) found no look-ahead and no clear spec violation, and four count-changing ambiguities. Applied to the DRAFT spec and runner, each with a test and a named mutant:
+
+- **Too-wide signals are passed, not setup-ending** (a later signal can still be taken; G37). Before: the first signal with risk over 1.5 ATR ended the setup.
+- **C: a swing high closed above between its confirmation and the touch is spent** (G38). Before: in a fast pullback C could fire on the touch bar off an old swing the rally had already exceeded.
+- Kept as coded, wording fixed in the spec: 1:3 uses the floored stop; the time exit counts from the hour holding the entry bar (FRT-1 S's convention; at most 1 hour on 120). Edge cases recorded in spec §8.
+- **Counts re-run** (reality_run, project UNCHANGED, stderr empty): A unchanged (STUDY 63 / 203, USED 49 / 161); C STUDY 37 / 116 (was 38 / 118), USED 21 / 69 (was 23 / 76). C smallest detectable edge +0.69–1.01R / +0.39–0.57R.
+- The owner's December example re-run on the amended rules: unchanged (L +4.59R, A +6.76R, C 9 signals passed on 1:3; forward data, grades nothing).
+- Tests 44 passed; mutants 38 of 38 caught.
+
+**Suite (2026-12-06, branch feat/gold-pullback-fib):** 1687 passed, 10 skipped, 3 deselected, 16 xfailed.
+
+PENDING: owner sign-off to freeze; the one run.
+
+
+## 2026-12-07 — GPF-1 RESULT (R53): gold pullback into the Fibonacci with a 15-minute entry — A and C INCONCLUSIVE; the 15-minute signal added nothing over a resting order
+
+One run, Mon 7 Dec 2026 12:13 AM PT, on the frozen spec (`docs/specs/gold_pullback_fib_spec.md`, sha256 `9f71ed77d2588885b3e99534f614bcedd99b896045dfabecf31f854717d74a44`, freeze commit 4eb5c38, owner sign-off "freeze and run" 12:10 AM PT). Via `scripts/reality_run.py --no-env --code <worktree>`: exit 0, stderr empty, live project UNCHANGED by hash. The runner refuses a second run (report exists).
+
+- **A (verdict): INCONCLUSIVE.** N 127; mean −0.113R; median −1.080R; win 21.3%; without best −0.194R; 97.47% lower −0.457R; 90% upper +0.127R. Control +0.298R; trade − control −0.411R (90% lower −0.760R): worse than random same-direction entries.
+- **C (verdict): INCONCLUSIVE.** N 64; mean −0.104R; median −1.063R; 90% upper +0.204R. Control −0.244R; trade − control +0.140R (90% lower −0.241R).
+- **L (reference, no verdict):** N 350; mean +0.013R; upper +0.157R; control −0.128R; trade − control +0.140R (lower −0.056R).
+- **The owner's question, same setups:** A − L −0.004R (90% interval −0.115 to +0.137, 126 setups); C − L −0.003R (−0.102 to +0.098, 64). USED: +0.001R and −0.072R. Waiting for the 15-minute signal changed nothing measurable.
+- **Not a finding:** "news in hold" (+1.3 to +1.6R) conditions on the trade surviving to the release, so it is biased toward winners; recorded as such in the playbook, UNTESTED as a rule.
+- Recorded: R53 in `foundation/research_findings.md`; `foundation/gold_playbook.md`, the trading-foundation skill source (count 53), `foundation/README.md` (stale 51 → 53) and `docs/capability_inventory.md` updated.
+
+Verbatim output (`studies/gold_pullback_fib_result.md`):
+
+```
+# GPF-1 result (run Mon 07 Dec 2026 12:13 AM PT)
+
+Spec sha256 9f71ed77d2588885b3e99534f614bcedd99b896045dfabecf31f854717d74a44. Costs: spread $0.50 round trip; financing longs Fed target + 2.5%, shorts 2.5%. placeholder costs; no venue (J5).
+
+## STUDY (verdict data)
+
+### Cell L (reference, no verdict)
+
+Counts: below_1to3 15; entered 351; entered_long 174; entered_short 177; no_atr_or_A_or_data 4; open_at_end 1; pre_cancel_tp 22; pre_cancel_window 68; setups 737; skip_slot 277; touch 366; watched 456
+
+- Target (-0.27), all trades: N 350; mean +0.013R; median -1.081R; SD 2.145R; win 22.3%; mean without best -0.002R; max drawdown 37.8R; 97.47% lower -0.208R; 90% upper +0.157R
+- Target hit: 62 of 350
+- Control (random entry, same month, side and distances): N 350; mean -0.128R; trade minus control mean +0.140R; 90% lower bound -0.056R
+
+Side results (never change a verdict):
+- long: N 174; mean +0.193R; median -1.076R; SD 2.252R; win 25.9%; mean without best +0.166R; max drawdown 13.0R; 97.47% lower -0.134R; 90% upper +0.410R; control mean -0.283R
+- short: N 176; mean -0.166R; median -1.089R; SD 2.024R; win 18.8%; mean without best -0.195R; max drawdown 40.4R; 97.47% lower -0.453R; 90% upper +0.031R; control mean +0.027R
+- stretch (-0.618) exit, same entries: N 350; mean +0.039R; median -1.082R; SD 2.437R; win 20.6%; mean without best +0.018R; max drawdown 35.4R; 97.47% lower -0.210R; 90% upper +0.205R
+- spread $1.00: N 350; mean -0.081R; median -1.154R; SD 2.152R; win 22.3%; mean without best -0.096R; max drawdown 57.2R; 97.47% lower -0.302R; 90% upper +0.064R
+- spread 0.012% of price: N 350; mean +0.082R; median -1.025R; SD 2.139R; win 22.3%; mean without best +0.068R; max drawdown 32.5R; 97.47% lower -0.138R; 90% upper +0.227R
+- news in hold: N 55; mean +1.332R; median +0.654R; SD 2.583R; win 50.9%; mean without best +1.265R; max drawdown 5.6R; 97.47% lower +0.653R; 90% upper +1.773R
+- no news in hold: N 295; mean -0.233R; median -1.089R; SD 1.962R; win 16.9%; mean without best -0.251R; max drawdown 77.1R; 97.47% lower -0.451R; 90% upper -0.088R
+- with 13-week direction: N 183; mean +0.085R; median -1.077R; SD 2.167R; win 24.0%; mean without best +0.058R; max drawdown 23.5R; 97.47% lower -0.219R; 90% upper +0.291R
+- against 13-week direction: N 159; mean -0.028R; median -1.089R; SD 2.163R; win 20.8%; mean without best -0.058R; max drawdown 26.6R; 97.47% lower -0.351R; 90% upper +0.194R
+- entries 3-9 PM PT: N 32; mean +0.136R; median -1.070R; SD 2.337R; win 21.9%; mean without best -0.018R; max drawdown 18.2R; 97.47% lower -0.579R; 90% upper +0.664R
+- entries 9 PM-3 AM PT: N 54; mean -0.182R; median -1.080R; SD 1.952R; win 18.5%; mean without best -0.276R; max drawdown 18.9R; 97.47% lower -0.669R; 90% upper +0.169R
+- entries 3-9 AM PT: N 194; mean +0.086R; median -1.082R; SD 2.192R; win 24.2%; mean without best +0.061R; max drawdown 24.7R; 97.47% lower -0.217R; 90% upper +0.290R
+- entries 9 AM-3 PM PT: N 70; mean -0.098R; median -1.094R; SD 2.092R; win 20.0%; mean without best -0.168R; max drawdown 22.4R; 97.47% lower -0.557R; 90% upper +0.220R
+- hours from touch to entry: median 0.0; reward:risk at entry median 4.07; exits stop 267, stop_gap 2, target 62, time 19
+
+### Cell A
+
+Counts: cancel_tp 50; cancel_window 5; entered 128; entered_long 45; entered_short 83; killed_stop_line 183; no_atr_or_A_or_data 4; open_at_end 1; pre_cancel_tp 22; pre_cancel_window 68; setups 737; signal_passed_1to3 160; signal_passed_too_wide 1; skip_slot 277; touch 366; watched 456
+
+- Target (-0.27), all trades: N 127; mean -0.113R; median -1.080R; SD 2.102R; win 21.3%; mean without best -0.194R; max drawdown 36.2R; 97.47% lower -0.457R; 90% upper +0.127R
+- Target hit: 19 of 127
+- Control (random entry, same month, side and distances): N 127; mean +0.298R; trade minus control mean -0.411R; 90% lower bound -0.760R
+- **VERDICT A: INCONCLUSIVE (placeholder costs; no venue (J5))**
+
+Side results (never change a verdict):
+- long: N 45; mean +0.207R; median -1.065R; SD 2.133R; win 28.9%; mean without best +0.098R; max drawdown 9.0R; 97.47% lower -0.386R; 90% upper +0.612R; control mean +0.395R
+- short: N 82; mean -0.288R; median -1.094R; SD 2.077R; win 17.1%; mean without best -0.416R; max drawdown 45.1R; 97.47% lower -0.698R; 90% upper +0.012R; control mean +0.244R
+- stretch (-0.618) exit, same entries: N 127; mean -0.166R; median -1.080R; SD 2.165R; win 21.3%; mean without best -0.259R; max drawdown 48.6R; 97.47% lower -0.518R; 90% upper +0.082R
+- spread $1.00: N 127; mean -0.205R; median -1.146R; SD 2.116R; win 21.3%; mean without best -0.286R; max drawdown 44.4R; 97.47% lower -0.553R; 90% upper +0.036R
+- spread 0.012% of price: N 127; mean -0.046R; median -1.026R; SD 2.092R; win 21.3%; mean without best -0.127R; max drawdown 31.8R; 97.47% lower -0.388R; 90% upper +0.193R
+- news in hold: N 23; mean +1.640R; median +0.589R; SD 3.024R; win 56.5%; mean without best +1.256R; max drawdown 4.8R; 97.47% lower +0.487R; 90% upper +2.426R
+- no news in hold: N 104; mean -0.500R; median -1.089R; SD 1.617R; win 13.5%; mean without best -0.555R; max drawdown 57.1R; 97.47% lower -0.792R; 90% upper -0.294R
+- with 13-week direction: N 58; mean +0.368R; median -1.067R; SD 2.487R; win 31.0%; mean without best +0.198R; max drawdown 15.9R; 97.47% lower -0.224R; 90% upper +0.788R
+- against 13-week direction: N 67; mean -0.532R; median -1.089R; SD 1.637R; win 11.9%; mean without best -0.618R; max drawdown 35.6R; 97.47% lower -0.885R; 90% upper -0.274R
+- entries 3-9 PM PT: N 25; mean +0.183R; median -1.095R; SD 2.874R; win 20.0%; mean without best -0.230R; max drawdown 10.3R; 97.47% lower -0.771R; 90% upper +0.913R
+- entries 9 PM-3 AM PT: N 44; mean -0.167R; median -1.072R; SD 1.928R; win 20.5%; mean without best -0.291R; max drawdown 19.3R; 97.47% lower -0.690R; 90% upper +0.211R
+- entries 3-9 AM PT: N 39; mean +0.014R; median -1.065R; SD 1.982R; win 28.2%; mean without best -0.118R; max drawdown 13.1R; 97.47% lower -0.560R; 90% upper +0.424R
+- entries 9 AM-3 PM PT: N 19; mean -0.636R; median -1.113R; SD 1.515R; win 10.5%; mean without best -0.934R; max drawdown 12.1R
+- hours from touch to entry: median 4.2; reward:risk at entry median 4.14; exits stop 98, target 19, time 10
+
+### Cell C
+
+Counts: cancel_tp 58; cancel_window 10; entered 65; entered_long 20; entered_short 45; killed_stop_line 234; no_atr_or_A_or_data 4; open_at_end 1; pre_cancel_tp 22; pre_cancel_window 68; setups 737; signal_passed_1to3 623; signal_passed_too_wide 94; skip_slot 276; touch 367; watched 457
+
+- Target (-0.27), all trades: N 64; mean -0.104R; median -1.063R; SD 1.934R; win 23.4%; mean without best -0.207R; max drawdown 22.0R; 97.47% lower -0.547R; 90% upper +0.204R
+- Target hit: 10 of 64
+- Control (random entry, same month, side and distances): N 64; mean -0.244R; trade minus control mean +0.140R; 90% lower bound -0.241R
+- **VERDICT C: INCONCLUSIVE (placeholder costs; no venue (J5))**
+
+Side results (never change a verdict):
+- long: N 20; mean -0.334R; median -1.058R; SD 1.597R; win 20.0%; mean without best -0.557R; max drawdown 9.9R; 97.47% lower -0.942R; 90% upper +0.141R; control mean +0.171R
+- short: N 44; mean -0.000R; median -1.069R; SD 2.078R; win 25.0%; mean without best -0.149R; max drawdown 18.6R; 97.47% lower -0.578R; 90% upper +0.404R; control mean -0.433R
+- stretch (-0.618) exit, same entries: N 64; mean -0.236R; median -1.063R; SD 1.794R; win 23.4%; mean without best -0.352R; max drawdown 28.8R; 97.47% lower -0.636R; 90% upper +0.055R
+- spread $1.00: N 64; mean -0.169R; median -1.117R; SD 1.942R; win 23.4%; mean without best -0.272R; max drawdown 25.2R; 97.47% lower -0.613R; 90% upper +0.141R
+- spread 0.012% of price: N 64; mean -0.058R; median -1.021R; SD 1.929R; win 23.4%; mean without best -0.161R; max drawdown 19.9R; 97.47% lower -0.499R; 90% upper +0.250R
+- news in hold: N 13; mean +1.544R; median +1.414R; SD 2.311R; win 61.5%; mean without best +1.285R; max drawdown 2.9R
+- no news in hold: N 51; mean -0.525R; median -1.067R; SD 1.596R; win 13.7%; mean without best -0.663R; max drawdown 36.4R; 97.47% lower -0.908R; 90% upper -0.234R
+- with 13-week direction: N 31; mean +0.067R; median -1.060R; SD 1.993R; win 25.8%; mean without best -0.082R; max drawdown 14.4R; 97.47% lower -0.578R; 90% upper +0.525R
+- against 13-week direction: N 32; mean -0.299R; median -1.069R; SD 1.915R; win 18.8%; mean without best -0.515R; max drawdown 21.0R; 97.47% lower -0.878R; 90% upper +0.143R
+- entries 3-9 PM PT: N 15; mean -0.556R; median -1.075R; SD 1.295R; win 13.3%; mean without best -0.837R; max drawdown 10.5R
+- entries 9 PM-3 AM PT: N 21; mean -0.006R; median -1.064R; SD 2.330R; win 19.0%; mean without best -0.326R; max drawdown 14.2R; 97.47% lower -0.866R; 90% upper +0.653R
+- entries 3-9 AM PT: N 17; mean -0.622R; median -1.062R; SD 1.203R; win 17.6%; mean without best -0.887R; max drawdown 10.6R
+- entries 9 AM-3 PM PT: N 11; mean +1.123R; median +0.799R; SD 2.369R; win 54.5%; mean without best +0.770R; max drawdown 2.3R
+- hours from touch to entry: median 11.6; reward:risk at entry median 3.65; exits stop 48, target 10, time 6
+
+### Does waiting for the 15-minute signal pay? (same setups)
+- A minus L: 126 shared setups; mean -0.004R; 90% interval -0.115 to +0.137R
+- C minus L: 64 shared setups; mean -0.003R; 90% interval -0.102 to +0.098R
+
+### The precise stop (pullback low - 0.05 ATR), own slots
+- A precise: N 167; mean -0.095R; median -1.107R; SD 2.508R; win 17.4%; mean without best -0.171R; max drawdown 61.7R; 97.47% lower -0.456R; 90% upper +0.153R
+- C precise: N 99; mean +0.081R; median -1.075R; SD 2.219R; win 24.2%; mean without best +0.004R; max drawdown 25.5R; 97.47% lower -0.338R; 90% upper +0.368R
+
+## USED (learning only, no verdict)
+
+### Cell L (reference, no verdict)
+
+Counts: below_1to3 3; entered 275; entered_long 142; entered_short 133; no_atr_or_A_or_data 4; pre_cancel_tp 15; pre_cancel_window 41; setups 520; skip_slot 182; touch 278; watched 334
+
+- Target (-0.27), all trades: N 275; mean -0.039R; median -1.068R; SD 2.096R; win 20.4%; mean without best -0.057R; max drawdown 59.8R; 97.47% lower -0.274R; 90% upper +0.124R
+- Target hit: 49 of 275
+- Control (random entry, same month, side and distances): N 275; mean +0.056R; trade minus control mean -0.095R; 90% lower bound -0.318R
+
+Side results (never change a verdict):
+- long: N 142; mean +0.166R; median -1.066R; SD 2.249R; win 24.6%; mean without best +0.133R; max drawdown 31.0R; 97.47% lower -0.196R; 90% upper +0.410R; control mean +0.073R
+- short: N 133; mean -0.257R; median -1.071R; SD 1.904R; win 15.8%; mean without best -0.296R; max drawdown 45.6R; 97.47% lower -0.568R; 90% upper -0.049R; control mean +0.038R
+- stretch (-0.618) exit, same entries: N 275; mean +0.070R; median -1.071R; SD 2.576R; win 18.2%; mean without best +0.044R; max drawdown 51.5R; 97.47% lower -0.222R; 90% upper +0.271R
+- spread $1.00: N 275; mean -0.103R; median -1.125R; SD 2.096R; win 20.4%; mean without best -0.121R; max drawdown 68.4R; 97.47% lower -0.338R; 90% upper +0.060R
+- spread 0.012% of price: N 275; mean -0.007R; median -1.035R; SD 2.096R; win 20.4%; mean without best -0.025R; max drawdown 55.0R; 97.47% lower -0.243R; 90% upper +0.155R
+- news in hold: N 0
+- no news in hold: N 275; mean -0.039R; median -1.068R; SD 2.096R; win 20.4%; mean without best -0.057R; max drawdown 59.8R; 97.47% lower -0.274R; 90% upper +0.124R
+- with 13-week direction: N 141; mean +0.035R; median -1.068R; SD 2.184R; win 21.3%; mean without best +0.001R; max drawdown 49.6R; 97.47% lower -0.313R; 90% upper +0.273R
+- against 13-week direction: N 124; mean -0.144R; median -1.069R; SD 1.992R; win 18.5%; mean without best -0.185R; max drawdown 27.5R; 97.47% lower -0.480R; 90% upper +0.087R
+- entries 3-9 PM PT: N 33; mean +0.153R; median -1.045R; SD 2.163R; win 24.2%; mean without best +0.019R; max drawdown 5.2R; 97.47% lower -0.524R; 90% upper +0.637R
+- entries 9 PM-3 AM PT: N 58; mean +0.212R; median -1.056R; SD 2.284R; win 24.1%; mean without best +0.130R; max drawdown 12.0R; 97.47% lower -0.341R; 90% upper +0.595R
+- entries 3-9 AM PT: N 151; mean -0.260R; median -1.072R; SD 1.933R; win 15.9%; mean without best -0.293R; max drawdown 49.3R; 97.47% lower -0.551R; 90% upper -0.057R
+- entries 9 AM-3 PM PT: N 33; mean +0.340R; median -1.084R; SD 2.367R; win 30.3%; mean without best +0.202R; max drawdown 10.5R; 97.47% lower -0.408R; 90% upper +0.866R
+- hours from touch to entry: median 0.0; reward:risk at entry median 4.14; exits stop 215, stop_gap 4, target 48, target_gap 1, time 7
+
+### Cell A
+
+Counts: cancel_tp 34; cancel_window 3; entered 105; entered_long 47; entered_short 58; killed_stop_line 136; no_atr_or_A_or_data 4; pre_cancel_tp 15; pre_cancel_window 41; setups 520; signal_passed_1to3 116; signal_passed_too_wide 1; skip_slot 182; touch 278; watched 334
+
+- Target (-0.27), all trades: N 105; mean -0.170R; median -1.057R; SD 2.068R; win 18.1%; mean without best -0.239R; max drawdown 38.9R; 97.47% lower -0.545R; 90% upper +0.085R
+- Target hit: 16 of 105
+- Control (random entry, same month, side and distances): N 105; mean -0.318R; trade minus control mean +0.148R; 90% lower bound -0.171R
+
+Side results (never change a verdict):
+- long: N 47; mean +0.140R; median -1.048R; SD 2.299R; win 25.5%; mean without best -0.008R; max drawdown 13.8R; 97.47% lower -0.475R; 90% upper +0.571R; control mean -0.298R
+- short: N 58; mean -0.422R; median -1.067R; SD 1.842R; win 12.1%; mean without best -0.540R; max drawdown 31.3R; 97.47% lower -0.847R; 90% upper -0.108R; control mean -0.335R
+- stretch (-0.618) exit, same entries: N 105; mean -0.012R; median -1.057R; SD 2.673R; win 17.1%; mean without best -0.115R; max drawdown 40.8R; 97.47% lower -0.493R; 90% upper +0.323R
+- spread $1.00: N 105; mean -0.230R; median -1.100R; SD 2.075R; win 18.1%; mean without best -0.298R; max drawdown 42.7R; 97.47% lower -0.606R; 90% upper +0.027R
+- spread 0.012% of price: N 105; mean -0.142R; median -1.036R; SD 2.064R; win 18.1%; mean without best -0.211R; max drawdown 36.8R; 97.47% lower -0.517R; 90% upper +0.113R
+- news in hold: N 0
+- no news in hold: N 105; mean -0.170R; median -1.057R; SD 2.068R; win 18.1%; mean without best -0.239R; max drawdown 38.9R; 97.47% lower -0.545R; 90% upper +0.085R
+- with 13-week direction: N 40; mean +0.162R; median -1.060R; SD 2.516R; win 22.5%; mean without best -0.012R; max drawdown 18.0R; 97.47% lower -0.561R; 90% upper +0.680R
+- against 13-week direction: N 65; mean -0.375R; median -1.047R; SD 1.726R; win 15.4%; mean without best -0.468R; max drawdown 27.9R; 97.47% lower -0.765R; 90% upper -0.097R
+- entries 3-9 PM PT: N 22; mean -0.845R; median -1.074R; SD 0.841R; win 9.1%; mean without best -0.984R; max drawdown 18.6R; 97.47% lower -1.114R; 90% upper -0.597R
+- entries 9 PM-3 AM PT: N 25; mean +0.182R; median -1.021R; SD 2.247R; win 24.0%; mean without best -0.017R; max drawdown 6.5R; 97.47% lower -0.644R; 90% upper +0.767R
+- entries 3-9 AM PT: N 26; mean -0.377R; median -1.078R; SD 1.703R; win 15.4%; mean without best -0.549R; max drawdown 15.3R; 97.47% lower -0.924R; 90% upper +0.030R
+- entries 9 AM-3 PM PT: N 32; mean +0.186R; median -1.080R; SD 2.652R; win 21.9%; mean without best -0.033R; max drawdown 13.6R; 97.47% lower -0.645R; 90% upper +0.790R
+- hours from touch to entry: median 3.0; reward:risk at entry median 4.01; exits stop 84, stop_gap 2, target 16, time 3
+
+### Cell C
+
+Counts: cancel_tp 41; cancel_window 3; entered 47; entered_long 19; entered_short 28; killed_stop_line 187; no_atr_or_A_or_data 4; pre_cancel_tp 15; pre_cancel_window 41; setups 520; signal_passed_1to3 407; signal_passed_too_wide 50; skip_slot 182; touch 278; watched 334
+
+- Target (-0.27), all trades: N 47; mean +0.064R; median -1.057R; SD 2.156R; win 25.5%; mean without best -0.057R; max drawdown 14.0R; 97.47% lower -0.510R; 90% upper +0.472R
+- Target hit: 8 of 47
+- Control (random entry, same month, side and distances): N 47; mean +0.506R; trade minus control mean -0.441R; 90% lower bound -0.995R
+
+Side results (never change a verdict):
+- long: N 19; mean +0.763R; median -1.023R; SD 2.513R; win 42.1%; mean without best +0.492R; max drawdown 5.5R; control mean +0.905R
+- short: N 28; mean -0.410R; median -1.061R; SD 1.770R; win 14.3%; mean without best -0.629R; max drawdown 19.4R; 97.47% lower -0.993R; 90% upper +0.023R; control mean +0.234R
+- stretch (-0.618) exit, same entries: N 47; mean +0.382R; median -1.057R; SD 2.891R; win 25.5%; mean without best +0.201R; max drawdown 11.9R; 97.47% lower -0.378R; 90% upper +0.932R
+- spread $1.00: N 47; mean +0.009R; median -1.107R; SD 2.162R; win 25.5%; mean without best -0.113R; max drawdown 15.9R; 97.47% lower -0.566R; 90% upper +0.418R
+- spread 0.012% of price: N 47; mean +0.092R; median -1.033R; SD 2.153R; win 25.5%; mean without best -0.029R; max drawdown 13.0R; 97.47% lower -0.482R; 90% upper +0.499R
+- news in hold: N 0
+- no news in hold: N 47; mean +0.064R; median -1.057R; SD 2.156R; win 25.5%; mean without best -0.057R; max drawdown 14.0R; 97.47% lower -0.510R; 90% upper +0.472R
+- with 13-week direction: N 21; mean +0.666R; median -1.057R; SD 2.713R; win 33.3%; mean without best +0.417R; max drawdown 7.6R; 97.47% lower -0.426R; 90% upper +1.418R
+- against 13-week direction: N 26; mean -0.422R; median -1.057R; SD 1.455R; win 19.2%; mean without best -0.589R; max drawdown 17.0R; 97.47% lower -0.899R; 90% upper -0.051R
+- entries 3-9 PM PT: N 27; mean +0.197R; median -1.053R; SD 2.271R; win 29.6%; mean without best -0.012R; max drawdown 7.1R; 97.47% lower -0.580R; 90% upper +0.765R
+- entries 9 PM-3 AM PT: N 10; mean -1.077R; median -1.071R; SD 0.027R; win 0.0%; mean without best -1.081R; max drawdown 10.8R
+- entries 3-9 AM PT: N 6; mean -0.280R; median -1.041R; SD 1.896R; win 16.7%; mean without best -1.054R; max drawdown 5.3R
+- entries 9 AM-3 PM PT: N 4; mean +2.535R; median +2.842R; SD 2.780R; win 75.0%; mean without best +1.546R; max drawdown 1.0R
+- hours from touch to entry: median 11.0; reward:risk at entry median 3.72; exits stop 33, stop_gap 2, target 8, time 4
+
+### Does waiting for the 15-minute signal pay? (same setups)
+- A minus L: 105 shared setups; mean +0.001R; 90% interval -0.079 to +0.087R
+- C minus L: 47 shared setups; mean -0.072R; 90% interval -0.193 to +0.047R
+
+### The precise stop (pullback low - 0.05 ATR), own slots
+- A precise: N 142; mean -0.284R; median -1.091R; SD 2.278R; win 13.4%; mean without best -0.362R; max drawdown 55.7R; 97.47% lower -0.639R; 90% upper -0.036R
+- C precise: N 71; mean +0.112R; median -1.060R; SD 2.353R; win 22.5%; mean without best +0.011R; max drawdown 19.3R; 97.47% lower -0.407R; 90% upper +0.476R
+
+```
+
+
+## 2026-12-07 — GPF-2 DRAFT: which entry timeframe beats the waiting order (5-, 30-minute, 1-hour); 2006–2013 5- and 30-minute data fetched; counts (no outcome)
+
+Spec `docs/specs/gold_pullback_tf_spec.md` (DRAFT), from the owner's "check each timeframe from 5 min to H1" after R53, rulings H1 (verdict: the signal must beat the waiting order on the same setups) and H2 (A and C on each: six cells, Šidák α 0.00851). GPF-1's runner imported unchanged; only its bar length switches. Free zone; nothing graded.
+
+- **Fetch** (`studies/gold_subhourly_study_data.py`, guarded; files in `~/intel_study_archives/gold_subhourly_study/`): M30 96,493 bars, sha256 `359d1c6a1622482540f4c65338275a7a2a2e7f192e0b4eb22d50f8eb9c00dfc1`, 407 requests; M5 560,243 bars, sha256 `6270f137e750085205a01922229f5a5d63e26da45e8a57155059f0a108daa17b`, 948 requests. Both via reality_run, project UNCHANGED.
+- **Verify against the archive STUDY H1: PASS.** M5 93.10% of hours fully covered, 99.877% within $0.05 (55 larger); M30 98.15%, 99.775% (106 larger); larger differences are Sunday opens. Positive control: a $1 plant per file raised each count by one.
+- **Counts** (STUDY, signal entries lower / upper): 5-minute A 108/311, C 70/237; 15-minute (reference) A 63/203, C 37/116, identical to GPF-1; 30-minute A 37/131, C 20/68; 1-hour A 20/69, C 9/19 (cannot reach 20: INSUFFICIENT by count).
+- **Tests** `tests/test_gold_pullback_tf.py` 15 passed; **mutants** 14 of 14 caught (T7, T8, T14 first survived).
+
+**Suite (2026-12-07, branch feat/gold-pullback-fib):** 1702 passed, 10 skipped, 3 deselected, 16 xfailed.
+
+PENDING: independent review; owner sign-off to freeze; the one run.
+
+## 2026-12-07 — CORRECTION to the GPF-2 DRAFT entry above: 13 tests, not 15; the 15-minute reproduction test did not exist
+
+The GPF-2 DRAFT entry, spec §8 and commit a77290a said `tests/test_gold_pullback_tf.py` had "15 passed". It had **13**. Spec §8 also listed "every timeframe switch reproduces GPF-1's 15-minute cells exactly" among the tests as done. **No such test existed.** The only evidence for that claim was the counts run, whose 15-minute row matched GPF-1. The independent review found the miscount. The counts, pins and verdict rules are not affected. The DRAFT entry stays as written; this entry corrects it.
+
+## 2026-12-07 — GPF-2 independent review: fixes before any outcome; counts re-run unchanged
+
+The reviewer read the runner against the spec. Nothing they found changes a pair count, a paired difference or a verdict rule. Fixes, all before any R was computed:
+
+- **Bar-spacing check** in `load_all`. Each file's commonest gap between bars must equal its timeframe, or the run refuses. Before this, two files swapped by mistake would have run silently.
+- **Bar length restored** (`try`/`finally`) after `counts` and `full`, including a failed run.
+- **§7 exit split** now reported: both target / both stopped / both timed out / differ. The runner had dropped it.
+- **Spec wording:**
+  - `open_at_end` listed as an unpaired reason;
+  - how missing bars behave;
+  - D is not comparable across timeframes; each verdict is "this timeframe's signal against waiting on this timeframe".
+- **Tests added:**
+  - the 15-minute reproduction (switch to 5, 30 and 60 minutes and back: every 15-minute trade identical, with a control showing each switch changes the reading);
+  - the bar length restored after a planted failure in counts and in full;
+  - 1-hour and 5-minute cells end to end;
+  - L on the signal's touch bar;
+  - the file map key by key;
+  - each timeframe refused alone when given another timeframe's file;
+  - the split names;
+  - verdict labels only on the six STUDY cells.
+- **Now:** 20 functions, 22 cases, 22 passed.
+- **Mutants:** `studies/gold_pullback_tf_mutants.py` **24 of 24 caught**. T15–T24 are new.
+  - T16 (the 5-minute file skips the spacing check) first survived: the test swapped two files, so the other file's check caught it. The test now breaks one timeframe at a time.
+- **Counts re-run** through `scripts/reality_run.py --no-env --code <worktree>`:
+  - project files UNCHANGED by hash, stderr 0 bytes;
+  - every STUDY and USED number identical to spec §5;
+  - all eight real files pass the spacing check.
+
+**Suite (2026-12-07, branch feat/gold-pullback-fib):** 1711 passed, 10 skipped, 3 deselected, 16 xfailed.
+
+PENDING: owner sign-off to freeze; the one run.
+
+## 2026-12-07 — GPF-2 RESULT (R54): which entry timeframe beats the waiting order — 5-minute A REFUTED; 5-minute C, 30-minute A and C, 1-hour A INCONCLUSIVE; 1-hour C INSUFFICIENT
+
+One run, Mon 7 Dec 2026 1:09 AM PT, on the frozen spec (`docs/specs/gold_pullback_tf_spec.md`, sha256 `08f5ccf0541d93cbb16676720856a5fb594e7dd199e68c35e4ab7269ea5d33d6`, freeze commit 9787a09, owner sign-off "freeze and run" about 1:05 AM PT). Via `scripts/reality_run.py --no-env --code <worktree>`: exit 0, stderr 0 bytes, live project UNCHANGED by hash. The runner refuses a second run (report exists).
+
+Verdicts on D = R(signal) − R(waiting order) on the same setup (Šidák six cells; 99.149% lower / 90% upper bound of mean D):
+
+| Cell | Pairs | Mean D | Lower | Upper | Without largest | Verdict |
+|---|---|---|---|---|---|---|
+| 5-minute A | 187 | −0.039R | −0.157 | **+0.041** | −0.089 | **REFUTED** |
+| 5-minute C | 141 | +0.008R | −0.113 | +0.079 | −0.025 | INCONCLUSIVE |
+| 30-minute A | 76 | +0.038R | −0.120 | +0.139 | −0.013 | INCONCLUSIVE |
+| 30-minute C | 40 | +0.066R | −0.235 | +0.252 | −0.034 | INCONCLUSIVE |
+| 1-hour A | 39 | +0.032R | −0.204 | +0.165 | −0.016 | INCONCLUSIVE |
+| 1-hour C | 12 | −0.118R | — | — | −0.285 | INSUFFICIENT |
+
+- **No timeframe's signal beat the waiting order.** No lower bound is above zero. Without the largest D, all six means are negative.
+- **The two trades are nearly the same trade.** In the five cells with 20 or more pairs, the signal and the waiting order exited the same way (both target, both stopped or both timed out) in 95.0–97.9% of pairs; in 1-hour C, 11 of 12. Waiting changed the price paid, not the outcome.
+- **The 15-minute reference row reproduced R53 exactly:** A −0.004R (126 pairs), C −0.003R (64). This is the timeframe switch checked on real data.
+- **The test was sharper than planned.** The SD of D was 0.64–0.92R, below the 1.0–1.5R used for planning in spec §6.
+- **USED, 2021–2026 (learning only):**
+  - 5-minute A −0.027R, C −0.037R;
+  - 30-minute A −0.108R (90% upper −0.026R);
+  - 1-hour A −0.220R (90% upper −0.072R).
+  - The slower charts leaned toward the signal doing worse.
+- **Recorded:**
+  - R54 in `foundation/research_findings.md`;
+  - `foundation/gold_playbook.md`;
+  - the trading-foundation skill source (count 54; skill not rebuilt);
+  - `foundation/README.md` (53 → 54);
+  - `docs/capability_inventory.md`.
+
+Verbatim output (`studies/gold_pullback_tf_result.md`):
+
+```
+# GPF-2 result (run Mon 07 Dec 2026 01:09 AM PT)
+
+Spec sha256 08f5ccf0541d93cbb16676720856a5fb594e7dd199e68c35e4ab7269ea5d33d6. D = R(signal) - R(waiting order) on the same setup. Šidák family of six, lower bound 99.149%. placeholder costs; no venue (J5).
+
+## STUDY (verdict data)
+
+### M5
+- **A**: N 187 pairs; mean D -0.039R; median -0.008R; SD 0.837R; mean without largest -0.089R; 99.149% lower -0.157R; 90% upper +0.041R
+  - **VERDICT M5-A: REFUTED (placeholder costs; no venue (J5))**
+  - signal on the pairs: N 187; mean +0.001R; median -1.083R; SD 2.197R; win 23.0%; mean without best -0.057R; max drawdown 45.4R; 97.47% lower -0.301R; 90% upper +0.205R
+  - waiting order on the pairs: N 187; mean +0.041R; median -1.081R; SD 2.153R; win 23.0%; mean without best +0.010R; max drawdown 41.3R; 97.47% lower -0.258R; 90% upper +0.243R
+  - signal, all its trades: N 190; mean +0.006R; median -1.083R; SD 2.199R; win 23.2%; mean without best -0.052R; max drawdown 45.4R; 97.47% lower -0.294R; 90% upper +0.212R; random control mean +0.041R
+  - exits on the pairs: both target 30, both stopped 141, both timed out 12, differ 4
+  - unpaired (waiting order did not enter or the data ended): {'below_1to3': 3}; D > 0: 83, D < 0: 104, D = 0: 0
+- **C**: N 141 pairs; mean D +0.008R; median +0.007R; SD 0.660R; mean without largest -0.025R; 99.149% lower -0.113R; 90% upper +0.079R
+  - **VERDICT M5-C: INCONCLUSIVE (placeholder costs; no venue (J5))**
+  - signal on the pairs: N 141; mean -0.009R; median -1.074R; SD 2.134R; win 22.7%; mean without best -0.061R; max drawdown 32.8R; 97.47% lower -0.347R; 90% upper +0.225R
+  - waiting order on the pairs: N 141; mean -0.018R; median -1.081R; SD 2.085R; win 22.7%; mean without best -0.053R; max drawdown 30.0R; 97.47% lower -0.349R; 90% upper +0.213R
+  - signal, all its trades: N 143; mean +0.005R; median -1.074R; SD 2.144R; win 23.1%; mean without best -0.046R; max drawdown 34.4R; 97.47% lower -0.329R; 90% upper +0.235R; random control mean -0.282R
+  - exits on the pairs: both target 20, both stopped 106, both timed out 8, differ 7
+  - unpaired (waiting order did not enter or the data ended): {'below_1to3': 2}; D > 0: 85, D < 0: 56, D = 0: 0
+
+### M15 (reference: R53's data, no verdict)
+- **A**: N 126 pairs; mean D -0.004R; median +0.002R; SD 0.873R; mean without largest -0.072R; 99.149% lower -0.150R; 90% upper +0.101R
+  - signal on the pairs: N 126; mean -0.101R; median -1.079R; SD 2.106R; win 21.4%; mean without best -0.183R; max drawdown 36.2R; 97.47% lower -0.447R; 90% upper +0.141R
+  - waiting order on the pairs: N 126; mean -0.097R; median -1.084R; SD 2.005R; win 21.4%; mean without best -0.137R; max drawdown 33.2R; 97.47% lower -0.433R; 90% upper +0.132R
+  - signal, all its trades: N 127; mean -0.113R; median -1.080R; SD 2.102R; win 21.3%; mean without best -0.194R; max drawdown 36.2R; 97.47% lower -0.457R; 90% upper +0.127R; random control mean +0.298R
+  - exits on the pairs: both target 16, both stopped 97, both timed out 10, differ 3
+  - unpaired (waiting order did not enter or the data ended): {'below_1to3': 1}; D > 0: 64, D < 0: 62, D = 0: 0
+- **C**: N 64 pairs; mean D -0.003R; median +0.014R; SD 0.495R; mean without largest -0.031R; 99.149% lower -0.144R; 90% upper +0.075R
+  - signal on the pairs: N 64; mean -0.104R; median -1.063R; SD 1.934R; win 23.4%; mean without best -0.207R; max drawdown 22.0R; 97.47% lower -0.547R; 90% upper +0.204R
+  - waiting order on the pairs: N 64; mean -0.101R; median -1.076R; SD 1.996R; win 21.9%; mean without best -0.180R; max drawdown 20.9R; 97.47% lower -0.557R; 90% upper +0.218R
+  - signal, all its trades: N 64; mean -0.104R; median -1.063R; SD 1.934R; win 23.4%; mean without best -0.207R; max drawdown 22.0R; 97.47% lower -0.547R; 90% upper +0.204R; random control mean -0.244R
+  - exits on the pairs: both target 8, both stopped 48, both timed out 6, differ 2
+  - unpaired (waiting order did not enter or the data ended): {}; D > 0: 43, D < 0: 21, D = 0: 0
+
+### M30
+- **A**: N 76 pairs; mean D +0.038R; median +0.006R; SD 0.658R; mean without largest -0.013R; 99.149% lower -0.120R; 90% upper +0.139R
+  - **VERDICT M30-A: INCONCLUSIVE (placeholder costs; no venue (J5))**
+  - signal on the pairs: N 76; mean -0.088R; median -1.069R; SD 1.964R; win 23.7%; mean without best -0.164R; max drawdown 22.1R; 97.47% lower -0.508R; 90% upper +0.207R
+  - waiting order on the pairs: N 76; mean -0.127R; median -1.080R; SD 1.937R; win 22.4%; mean without best -0.194R; max drawdown 23.9R; 97.47% lower -0.536R; 90% upper +0.161R
+  - signal, all its trades: N 76; mean -0.088R; median -1.069R; SD 1.964R; win 23.7%; mean without best -0.164R; max drawdown 22.1R; 97.47% lower -0.508R; 90% upper +0.207R; random control mean -0.243R
+  - exits on the pairs: both target 8, both stopped 58, both timed out 7, differ 3
+  - unpaired (waiting order did not enter or the data ended): {}; D > 0: 46, D < 0: 30, D = 0: 0
+- **C**: N 40 pairs; mean D +0.066R; median +0.027R; SD 0.918R; mean without largest -0.034R; 99.149% lower -0.235R; 90% upper +0.252R
+  - **VERDICT M30-C: INCONCLUSIVE (placeholder costs; no venue (J5))**
+  - signal on the pairs: N 40; mean +0.127R; median -1.046R; SD 2.061R; win 27.5%; mean without best -0.033R; max drawdown 13.4R; 97.47% lower -0.459R; 90% upper +0.544R
+  - waiting order on the pairs: N 40; mean +0.061R; median -1.076R; SD 2.121R; win 25.0%; mean without best -0.062R; max drawdown 16.7R; 97.47% lower -0.535R; 90% upper +0.496R
+  - signal, all its trades: N 40; mean +0.127R; median -1.046R; SD 2.061R; win 27.5%; mean without best -0.033R; max drawdown 13.4R; 97.47% lower -0.459R; 90% upper +0.544R; random control mean -0.616R
+  - exits on the pairs: both target 6, both stopped 28, both timed out 4, differ 2
+  - unpaired (waiting order did not enter or the data ended): {}; D > 0: 28, D < 0: 12, D = 0: 0
+
+### H1
+- **A**: N 39 pairs; mean D +0.032R; median +0.016R; SD 0.644R; mean without largest -0.016R; 99.149% lower -0.204R; 90% upper +0.165R
+  - **VERDICT H1-A: INCONCLUSIVE (placeholder costs; no venue (J5))**
+  - signal on the pairs: N 39; mean +0.008R; median -1.043R; SD 2.038R; win 28.2%; mean without best -0.165R; max drawdown 11.7R; 97.47% lower -0.579R; 90% upper +0.435R
+  - waiting order on the pairs: N 39; mean -0.024R; median -1.074R; SD 2.019R; win 25.6%; mean without best -0.153R; max drawdown 12.5R; 97.47% lower -0.603R; 90% upper +0.397R
+  - signal, all its trades: N 39; mean +0.008R; median -1.043R; SD 2.038R; win 28.2%; mean without best -0.165R; max drawdown 11.7R; 97.47% lower -0.579R; 90% upper +0.435R; random control mean +0.139R
+  - exits on the pairs: both target 5, both stopped 28, both timed out 5, differ 1
+  - unpaired (waiting order did not enter or the data ended): {}; D > 0: 27, D < 0: 12, D = 0: 0
+- **C**: N 12 pairs; mean D -0.118R; median +0.014R; SD 0.783R; mean without largest -0.285R
+  - **VERDICT H1-C: INSUFFICIENT (placeholder costs; no venue (J5))**
+  - signal on the pairs: N 12; mean +0.186R; median -0.641R; SD 1.721R; win 33.3%; mean without best -0.123R; max drawdown 6.6R
+  - waiting order on the pairs: N 12; mean +0.304R; median -0.832R; SD 1.906R; win 41.7%; mean without best -0.101R; max drawdown 7.1R
+  - signal, all its trades: N 12; mean +0.186R; median -0.641R; SD 1.721R; win 33.3%; mean without best -0.123R; max drawdown 6.6R; random control mean +0.816R
+  - exits on the pairs: both target 1, both stopped 6, both timed out 4, differ 1
+  - unpaired (waiting order did not enter or the data ended): {}; D > 0: 7, D < 0: 5, D = 0: 0
+
+## USED (learning only, no verdict)
+
+### M5
+- **A**: N 177 pairs; mean D -0.027R; median -0.001R; SD 0.598R; mean without largest -0.055R; 99.149% lower -0.125R; 90% upper +0.030R
+  - signal on the pairs: N 177; mean -0.077R; median -1.060R; SD 2.151R; win 19.8%; mean without best -0.127R; max drawdown 48.8R; 97.47% lower -0.376R; 90% upper +0.135R
+  - waiting order on the pairs: N 177; mean -0.049R; median -1.066R; SD 2.122R; win 19.8%; mean without best -0.077R; max drawdown 47.2R; 97.47% lower -0.346R; 90% upper +0.158R
+  - signal, all its trades: N 177; mean -0.077R; median -1.060R; SD 2.151R; win 19.8%; mean without best -0.127R; max drawdown 48.8R; 97.47% lower -0.376R; 90% upper +0.135R; random control mean -0.367R
+  - exits on the pairs: both target 29, both stopped 142, both timed out 5, differ 1
+  - unpaired (waiting order did not enter or the data ended): {}; D > 0: 85, D < 0: 92, D = 0: 0
+- **C**: N 111 pairs; mean D -0.037R; median +0.005R; SD 0.594R; mean without largest -0.067R; 99.149% lower -0.162R; 90% upper +0.036R
+  - signal on the pairs: N 111; mean +0.089R; median -1.053R; SD 2.225R; win 23.4%; mean without best +0.023R; max drawdown 27.4R; 97.47% lower -0.309R; 90% upper +0.363R
+  - waiting order on the pairs: N 111; mean +0.127R; median -1.068R; SD 2.252R; win 23.4%; mean without best +0.083R; max drawdown 23.6R; 97.47% lower -0.273R; 90% upper +0.403R
+  - signal, all its trades: N 111; mean +0.089R; median -1.053R; SD 2.225R; win 23.4%; mean without best +0.023R; max drawdown 27.4R; 97.47% lower -0.309R; 90% upper +0.363R; random control mean +0.095R
+  - exits on the pairs: both target 21, both stopped 85, both timed out 4, differ 1
+  - unpaired (waiting order did not enter or the data ended): {}; D > 0: 63, D < 0: 48, D = 0: 0
+
+### M15 (reference: R53's data, no verdict)
+- **A**: N 105 pairs; mean D +0.001R; median +0.002R; SD 0.522R; mean without largest -0.028R; 99.149% lower -0.112R; 90% upper +0.067R
+  - signal on the pairs: N 105; mean -0.170R; median -1.057R; SD 2.068R; win 18.1%; mean without best -0.239R; max drawdown 38.9R; 97.47% lower -0.545R; 90% upper +0.085R
+  - waiting order on the pairs: N 105; mean -0.172R; median -1.071R; SD 2.022R; win 18.1%; mean without best -0.220R; max drawdown 37.2R; 97.47% lower -0.539R; 90% upper +0.079R
+  - signal, all its trades: N 105; mean -0.170R; median -1.057R; SD 2.068R; win 18.1%; mean without best -0.239R; max drawdown 38.9R; 97.47% lower -0.545R; 90% upper +0.085R; random control mean -0.318R
+  - exits on the pairs: both target 15, both stopped 86, both timed out 3, differ 1
+  - unpaired (waiting order did not enter or the data ended): {}; D > 0: 59, D < 0: 46, D = 0: 0
+- **C**: N 47 pairs; mean D -0.072R; median +0.019R; SD 0.507R; mean without largest -0.111R; 99.149% lower -0.252R; 90% upper +0.021R
+  - signal on the pairs: N 47; mean +0.064R; median -1.057R; SD 2.156R; win 25.5%; mean without best -0.057R; max drawdown 14.0R; 97.47% lower -0.510R; 90% upper +0.472R
+  - waiting order on the pairs: N 47; mean +0.136R; median -1.086R; SD 2.245R; win 25.5%; mean without best +0.036R; max drawdown 13.0R; 97.47% lower -0.469R; 90% upper +0.560R
+  - signal, all its trades: N 47; mean +0.064R; median -1.057R; SD 2.156R; win 25.5%; mean without best -0.057R; max drawdown 14.0R; 97.47% lower -0.510R; 90% upper +0.472R; random control mean +0.506R
+  - exits on the pairs: both target 7, both stopped 35, both timed out 4, differ 1
+  - unpaired (waiting order did not enter or the data ended): {}; D > 0: 32, D < 0: 15, D = 0: 0
+
+### M30
+- **A**: N 60 pairs; mean D -0.108R; median +0.002R; SD 0.504R; mean without largest -0.135R; 99.149% lower -0.262R; 90% upper -0.026R
+  - signal on the pairs: N 60; mean -0.151R; median -1.055R; SD 1.962R; win 20.0%; mean without best -0.252R; max drawdown 19.5R; 97.47% lower -0.615R; 90% upper +0.174R
+  - waiting order on the pairs: N 60; mean -0.044R; median -1.069R; SD 2.171R; win 20.0%; mean without best -0.125R; max drawdown 18.0R; 97.47% lower -0.554R; 90% upper +0.317R
+  - signal, all its trades: N 60; mean -0.151R; median -1.055R; SD 1.962R; win 20.0%; mean without best -0.252R; max drawdown 19.5R; 97.47% lower -0.615R; 90% upper +0.174R; random control mean +0.375R
+  - exits on the pairs: both target 10, both stopped 48, both timed out 1, differ 1
+  - unpaired (waiting order did not enter or the data ended): {}; D > 0: 33, D < 0: 27, D = 0: 0
+- **C**: N 15 pairs; mean D -0.011R; median +0.033R; SD 0.474R; mean without largest -0.061R
+  - signal on the pairs: N 15; mean +0.130R; median -1.060R; SD 2.411R; win 26.7%; mean without best -0.239R; max drawdown 6.3R
+  - waiting order on the pairs: N 15; mean +0.141R; median -1.096R; SD 2.351R; win 26.7%; mean without best -0.177R; max drawdown 6.2R
+  - signal, all its trades: N 15; mean +0.130R; median -1.060R; SD 2.411R; win 26.7%; mean without best -0.239R; max drawdown 6.3R; random control mean -0.184R
+  - exits on the pairs: both target 3, both stopped 11, both timed out 1, differ 0
+  - unpaired (waiting order did not enter or the data ended): {}; D > 0: 13, D < 0: 2, D = 0: 0
+
+### H1
+- **A**: N 23 pairs; mean D -0.220R; median +0.011R; SD 0.576R; mean without largest -0.258R; 99.149% lower -0.520R; 90% upper -0.072R
+  - signal on the pairs: N 23; mean +0.113R; median -1.056R; SD 2.170R; win 26.1%; mean without best -0.107R; max drawdown 10.8R; 97.47% lower -0.707R; 90% upper +0.696R
+  - waiting order on the pairs: N 23; mean +0.333R; median -1.073R; SD 2.562R; win 26.1%; mean without best +0.133R; max drawdown 11.2R; 97.47% lower -0.649R; 90% upper +1.059R
+  - signal, all its trades: N 23; mean +0.113R; median -1.056R; SD 2.170R; win 26.1%; mean without best -0.107R; max drawdown 10.8R; 97.47% lower -0.707R; 90% upper +0.696R; random control mean +0.488R
+  - exits on the pairs: both target 6, both stopped 17, both timed out 0, differ 0
+  - unpaired (waiting order did not enter or the data ended): {}; D > 0: 16, D < 0: 7, D = 0: 0
+- **C**: N 4 pairs; mean D -0.390R; median -0.298R; SD 0.533R; mean without largest -0.540R
+  - signal on the pairs: N 4; mean +1.898R; median +2.617R; SD 2.538R; win 75.0%; mean without best +1.212R; max drawdown 1.6R
+  - waiting order on the pairs: N 4; mean +2.288R; median +3.097R; SD 2.975R; win 75.0%; mean without best +1.518R; max drawdown 1.6R
+  - signal, all its trades: N 4; mean +1.898R; median +2.617R; SD 2.538R; win 75.0%; mean without best +1.212R; max drawdown 1.6R; random control mean +1.354R
+  - exits on the pairs: both target 2, both stopped 1, both timed out 1, differ 0
+  - unpaired (waiting order did not enter or the data ended): {}; D > 0: 2, D < 0: 2, D = 0: 0
+
+```
+
+## 2026-12-08 — GPF-3 DRAFT: the owner's structure entry with a structure stop, against the waiting order (5- and 30-minute); counts (no outcome)
+
+The spec is `docs/specs/gold_structure_entry_spec.md` (DRAFT).
+- **Where it came from:** after R54 the owner said that "market structure on 5 min – 30 min" gives a precise entry. Their 9–10 Nov 2026 chart was read against OANDA candles.
+- **Owner rulings:**
+  - (a): the framework's 4-hour setup, not the chart's earlier 15-minute top;
+  - K1: enter on the first of a higher low confirmed or a close beyond the last swing high;
+  - K2: stop under the latest swing low since the touch;
+  - K3: 0.05 daily ATR beyond it;
+  - K4: verdict "beat the waiting order", two cells, Šidák α 0.0253.
+- GPF-1's and GPF-2's runners are imported unchanged. Free zone; nothing graded.
+
+- **Counts** (STUDY, entries lower / upper): 5-minute 132 / 421; 30-minute 79 / 254.
+  - The higher low fires first in 74% / 80% of entries.
+  - Planned risk median 0.15 / 0.18 daily ATR; planned reward:risk median 6.0 / 5.8.
+  - Run via reality_run: project UNCHANGED, stderr empty.
+- **Power:** the planning SD of D is 2.0–3.5R, from the planned reward:risk; the draft's 1.5–3.0R was replaced before any outcome.
+  - Smallest detectable mean D: 5-minute +0.27 to +0.85R; 30-minute +0.35 to +1.10R.
+  - REFUTED needs a mean D below about −0.23R.
+- **Third look at these setups:** GPF-1 and GPF-2 graded the same 2006–2013 setups. The 15-minute chart is left out because its tight-stop result is known (R53).
+- **Tests:** `tests/test_gold_structure_entry.py`, 28 functions, 30 cases, 30 passed. These include:
+  - the cell runner reproducing GPF-1's C trades exactly;
+  - a truncation check with a planted look-ahead caught (positive control);
+  - mirror.
+- **Mutants** 29 of 29 caught. S2, S5, S12 and S20 first survived and got hand-built tests. S13 is equivalent and was removed, with the reason recorded.
+
+**Suite (2026-12-08, branch feat/gold-pullback-fib):** 1743 passed, 10 skipped, 3 deselected, 16 xfailed.
+
+PENDING: independent review; owner sign-off to freeze; the one run.
+
+## 2026-12-08 — CORRECTION to the GPF-3 DRAFT entry above: mutant S13 is not equivalent; the draft's score was 29 of 30, not 29 of 29
+
+The GPF-3 DRAFT entry, spec §8 and commit c4060dd said S13 ("a swing high usable on its confirming bar") was **equivalent**, and removed it from the mutant count. The reasoning was that the confirming bar of a strict swing high can never close above that high. **That was wrong.**
+- **Why:** the confirming bar can close above the *older*, still-armed line. S13 replaces that older line one bar early and hides the break.
+- **The case** (independent review; reproduced this session on hand-built bars):
+  - swing high 106 at bar 4; touch at bar 9;
+  - a newer high, 107, at bar 12, confirmed at bar 16;
+  - bar 16 closes at 106.5.
+  - The runner breaks at bar 16. The S13 version takes no trade.
+- **The runner was right.** The claim about the test coverage was wrong. S13 is restored and caught by a new test. The DRAFT entry stays as written; this entry corrects it.
+
+## 2026-12-08 — GPF-3 independent review: no trade-changing bug; untested rules now tested; costs in R added; counts unchanged
+
+**Review summary.** The reviewer used synthetic bars only and computed no outcome.
+- **wait_structure:** an independent reference written from the spec text matched the runner on 2,400 synthetic waits, with 0 mismatches and positive controls caught.
+- **Cell runner:** `run_cell_s` reproduced GPF-1's C on 24 synthetic cells.
+- **Pairing and verdict:** correct.
+- **Findings, all fixed before any outcome:**
+  1. **S13 was not equivalent** (correction above).
+  2. **Rules no test checked:**
+     - the entry bar's own low in the structure;
+     - a passed higher low left armed;
+     - a passed higher low using up the break line;
+     - a break on an equal close;
+     - the time exit counted from the touch;
+     - deaths at exact equality;
+     - a real read of the next bar.
+
+     The truncation control used to shift the bar index; it now plants a real read of the next bar's low. The reproduction test covered only 5 C trades, all stop exits.
+  3. **Side-result lines** were untested.
+  4. **The fixed $0.50 spread costs a tight stop several times more R than the waiting order,** so part of D is cost. The spec's "compare fairly" sentence was incomplete.
+  5. **Ruling K2's wording vs §3.3** on a swing low formed just before the touch (rare). The owner is asked to confirm at sign-off.
+  6. **Wording and nits:**
+     - the §5 table headers;
+     - the plain-English stop sentence;
+     - a comment citing a ruling that doesn't exist;
+     - an unused news field reading an unpinned file (removed);
+     - the report now records the runner's sha256.
+- **Fixes:**
+  - Tests: 35 functions, 37 cases, 37 passed. They now include:
+    - the reproduction of GPF-1's A and C (plain and precise stop) on 15- and 30-minute bars, through stop (61), target (10) and time (3) exits;
+    - truncation on both sides, 40 entries, with the planted read caught on 5;
+    - the side lines against an independent computation;
+    - costs in R adding back to the move over the risk.
+  - Mutants: **41 of 41 caught** (S13 and S31–S41 added).
+  - **Two mutants are equivalent for trades,** and this is measured, not asserted. On 545 synthetic waits:
+    - E1, a passed higher low using up the break line: 0 decision differences (only the passed count differs; S33 catches that);
+    - E2, only higher lows moving the anchor: 0 differences.
+    - Positive controls on the same paths: 231 and 135 differences.
+  - Spec: §3.3 now states the K2 reading and what can follow a pass. §7 adds costs in R and D before costs. The "compare fairly" sentence is corrected.
+- **Counts re-run** via `scripts/reality_run.py --no-env --code <worktree>`: identical to §5 in both eras. Project UNCHANGED by hash; stderr 0 bytes.
+
+**Suite (2026-12-08, branch feat/gold-pullback-fib):** 1750 passed, 10 skipped, 3 deselected, 16 xfailed.
+
+PENDING: owner confirms the K2 reading and signs off to freeze; the one run.
+
+
+## 2026-12-08 — GPF-3 RESULT (R55): structure entry with a structure stop vs the waiting order — REFUTED in both cells as pre-registered, but the paired statistic is biased against S; across all setups the two are about even
+
+**Lead: a design flaw in my spec, found after the run.** GPF-3 kept GPF-1/GPF-2's pairing: D is taken only on setups where S fired. S's trigger (a higher low, or a close above the last swing high) needs price to turn up after the touch of 38.2%. A setup that falls straight through to the stop gives the waiting order a loss and S no trade, so it drops out of the pairs. The pairs are therefore the setups where the waiting order was already winning. The spec did not foresee this, and the independent review did not catch it. The pre-registered verdicts below are computed correctly, but they overstate how much worse S is. The frozen spec is not changed; the verdict of record is recorded as run, together with the qualification.
+
+One run, Tue 8 Dec 2026 6:38 PM PT, on the frozen spec (`docs/specs/gold_structure_entry_spec.md`, sha256 `0c8c79b7552d9039d5b3bc10974e356b4143a9d8e359bfd65d440e122241cabb`, freeze commit 3aa9315, owner sign-off "freeze and run", keeping the K2 reading, about 6:30 PM PT). Via `scripts/reality_run.py --no-env --code <worktree>`: exit 0, stderr 0 bytes, live project UNCHANGED by hash. The runner refuses a second run (report exists). Freeze: pin test added (fails on a one-byte change to the spec, observed; passes on the frozen bytes); suite 1751 passed, 10 skipped, 3 deselected, 16 xfailed.
+
+Pre-registered verdicts on D = R(S) − R(waiting order), pairs only (Šidák two cells; 97.47% lower / 90% upper):
+
+| Cell | Pairs | Mean D | Lower | Upper | Without largest | Verdict |
+|---|---|---|---|---|---|---|
+| 5-minute S | 272 | −0.488R | −0.752 | −0.320 | −0.522 | **REFUTED** |
+| 30-minute S | 165 | −0.871R | −1.244 | −0.626 | −0.929 | **REFUTED** |
+
+**Side check, post-hoc, learning only, NOT pre-registered** (`studies/gold_entry_all_setups.py`, run the same way: exit 0, stderr 0 bytes, project UNCHANGED by hash). Every setup the cell watched (slot free): S's R (0 if no trade) minus the waiting order's R (0 if no fill). Its "both traded" rows reproduce the report's pairs exactly (272 / −0.161 / +0.327; 165 / −0.029 / +0.843), and R53's and R54's pair counts and means for A and C.
+
+| 2006–2013 | Pairs (both traded) | Waiting order only: setups, its mean, stopped | All setups: N, mean (S or 0) − (order or 0), SE | Totals S / order |
+|---|---|---|---|---|
+| 5-minute S | 272 | 114, −0.957R, 111 stopped | 392, **−0.066R**, 0.102 | −45.8R / −20.1R |
+| 30-minute S | 165 | 200, −0.738R, 186 stopped | 367, **+0.004R**, 0.109 | −7.2R / −8.6R |
+
+2021–2026 (learning): 5-minute −0.164R (SE 0.117), 30-minute +0.153R (SE 0.124).
+
+What it shows: S does two things that roughly cancel. Its trigger keeps you out of most setups that fail fast (the waiting order lost on 111 of 114 and 186 of 200 of them). Its tight stop gets shaken out of setups that work (on the pairs S won 15–18% against the waiting order's 29–39%). Over all setups neither beats the other, and neither makes money. On the fair comparison a +0.05R edge for S is not excluded at 30 minutes (mean +0.004R, SE 0.109), so the REFUTED label holds only for the pre-registered paired statistic. **Read R55 as "the structure entry did not beat the waiting order", not "it is worse".**
+
+**R53 and R54 checked the same way: not affected.** For their A and C signals, setups the signal skipped average about zero for the waiting order (2006–2013: +0.003R to +0.074R), and the all-setups difference is −0.053R to +0.002R in all eight cells (SE 0.086–0.117). Their signals did not filter outcomes; GPF-3's trigger does.
+
+**Method lesson (methodology M43):** a paired comparison taken only where the signal fired is biased whenever the signal's trigger depends on the price path after the reference entry. Compare over every setup, with "no trade" scored 0, and pre-register that.
+
+Verbatim side-check output:
+
+```
+== STUDY
+STUDY M5-A
+  both traded 187: signal +0.001R, waiting order +0.041R
+  waiting order only (signal never fired) 166: waiting order +0.003R, stopped 130
+  signal only 3: signal +0.307R; neither 91
+  ALL setups where either traded, N 356: mean (signal or 0) - (waiting order or 0) -0.019R, SE 0.086; totals signal +1.2R, waiting order +8.0R
+STUDY M5-C
+  both traded 141: signal -0.009R, waiting order -0.018R
+  waiting order only (signal never fired) 211: waiting order +0.055R, stopped 164
+  signal only 2: signal +0.998R; neither 92
+  ALL setups where either traded, N 354: mean (signal or 0) - (waiting order or 0) -0.024R, SE 0.094; totals signal +0.7R, waiting order +9.1R
+STUDY M5-S
+  both traded 272: signal -0.161R, waiting order +0.327R
+  waiting order only (signal never fired) 114: waiting order -0.957R, stopped 111
+  signal only 6: signal -0.357R; neither 97
+  ALL setups where either traded, N 392: mean (signal or 0) - (waiting order or 0) -0.066R, SE 0.102; totals signal -45.8R, waiting order -20.1R
+STUDY M15-A
+  both traded 126: signal -0.101R, waiting order -0.097R
+  waiting order only (signal never fired) 224: waiting order +0.074R, stopped 173
+  signal only 1: signal -1.592R; neither 105
+  ALL setups where either traded, N 351: mean (signal or 0) - (waiting order or 0) -0.053R, SE 0.099; totals signal -14.3R, waiting order +4.3R
+STUDY M15-C
+  both traded 64: signal -0.104R, waiting order -0.101R
+  waiting order only (signal never fired) 287: waiting order +0.034R, stopped 223
+  signal only 0: signal n/a; neither 106
+  ALL setups where either traded, N 351: mean (signal or 0) - (waiting order or 0) -0.028R, SE 0.106; totals signal -6.7R, waiting order +3.3R
+STUDY M30-A
+  both traded 76: signal -0.088R, waiting order -0.127R
+  waiting order only (signal never fired) 266: waiting order +0.048R, stopped 207
+  signal only 0: signal n/a; neither 119
+  ALL setups where either traded, N 342: mean (signal or 0) - (waiting order or 0) -0.029R, SE 0.106; totals signal -6.7R, waiting order +3.2R
+STUDY M30-C
+  both traded 40: signal +0.127R, waiting order +0.061R
+  waiting order only (signal never fired) 301: waiting order +0.006R, stopped 235
+  signal only 0: signal n/a; neither 118
+  ALL setups where either traded, N 341: mean (signal or 0) - (waiting order or 0) +0.002R, SE 0.111; totals signal +5.1R, waiting order +4.3R
+STUDY M30-S
+  both traded 165: signal -0.029R, waiting order +0.843R
+  waiting order only (signal never fired) 200: waiting order -0.738R, stopped 186
+  signal only 2: signal -1.212R; neither 128
+  ALL setups where either traded, N 367: mean (signal or 0) - (waiting order or 0) +0.004R, SE 0.109; totals signal -7.2R, waiting order -8.6R
+STUDY H1-A
+  both traded 39: signal +0.008R, waiting order -0.024R
+  waiting order only (signal never fired) 297: waiting order +0.026R, stopped 232
+  signal only 0: signal n/a; neither 134
+  ALL setups where either traded, N 336: mean (signal or 0) - (waiting order or 0) -0.020R, SE 0.112; totals signal +0.3R, waiting order +6.9R
+STUDY H1-C
+  both traded 12: signal +0.186R, waiting order +0.304R
+  waiting order only (signal never fired) 323: waiting order +0.013R, stopped 253
+  signal only 0: signal n/a; neither 134
+  ALL setups where either traded, N 335: mean (signal or 0) - (waiting order or 0) -0.017R, SE 0.117; totals signal +2.2R, waiting order +7.9R
+== USED
+USED M5-A
+  both traded 177: signal -0.077R, waiting order -0.049R
+  waiting order only (signal never fired) 103: waiting order -0.072R, stopped 82
+  signal only 0: signal n/a; neither 54
+  ALL setups where either traded, N 280: mean (signal or 0) - (waiting order or 0) +0.009R, SE 0.078; totals signal -13.6R, waiting order -16.1R
+USED M5-C
+  both traded 111: signal +0.089R, waiting order +0.127R
+  waiting order only (signal never fired) 169: waiting order -0.179R, stopped 139
+  signal only 0: signal n/a; neither 54
+  ALL setups where either traded, N 280: mean (signal or 0) - (waiting order or 0) +0.093R, SE 0.094; totals signal +9.9R, waiting order -16.1R
+USED M5-S
+  both traded 202: signal -0.299R, waiting order +0.401R
+  waiting order only (signal never fired) 110: waiting order -0.840R, stopped 105
+  signal only 2: signal -1.207R; neither 57
+  ALL setups where either traded, N 314: mean (signal or 0) - (waiting order or 0) -0.164R, SE 0.117; totals signal -62.9R, waiting order -11.5R
+USED M15-A
+  both traded 105: signal -0.170R, waiting order -0.172R
+  waiting order only (signal never fired) 170: waiting order +0.043R, stopped 133
+  signal only 0: signal n/a; neither 59
+  ALL setups where either traded, N 275: mean (signal or 0) - (waiting order or 0) -0.026R, SE 0.103; totals signal -17.9R, waiting order -10.7R
+USED M15-C
+  both traded 47: signal +0.064R, waiting order +0.136R
+  waiting order only (signal never fired) 228: waiting order -0.075R, stopped 184
+  signal only 0: signal n/a; neither 59
+  ALL setups where either traded, N 275: mean (signal or 0) - (waiting order or 0) +0.050R, SE 0.114; totals signal +3.0R, waiting order -10.7R
+USED M30-A
+  both traded 60: signal -0.151R, waiting order -0.044R
+  waiting order only (signal never fired) 219: waiting order -0.041R, stopped 175
+  signal only 0: signal n/a; neither 65
+  ALL setups where either traded, N 279: mean (signal or 0) - (waiting order or 0) +0.009R, SE 0.112; totals signal -9.1R, waiting order -11.7R
+USED M30-C
+  both traded 15: signal +0.130R, waiting order +0.141R
+  waiting order only (signal never fired) 263: waiting order -0.048R, stopped 211
+  signal only 0: signal n/a; neither 65
+  ALL setups where either traded, N 278: mean (signal or 0) - (waiting order or 0) +0.045R, SE 0.122; totals signal +1.9R, waiting order -10.5R
+USED M30-S
+  both traded 102: signal +0.137R, waiting order +0.998R
+  waiting order only (signal never fired) 195: waiting order -0.684R, stopped 180
+  signal only 0: signal n/a; neither 74
+  ALL setups where either traded, N 297: mean (signal or 0) - (waiting order or 0) +0.153R, SE 0.124; totals signal +14.0R, waiting order -31.5R
+USED H1-A
+  both traded 23: signal +0.113R, waiting order +0.333R
+  waiting order only (signal never fired) 247: waiting order -0.034R, stopped 197
+  signal only 0: signal n/a; neither 76
+  ALL setups where either traded, N 270: mean (signal or 0) - (waiting order or 0) +0.013R, SE 0.123; totals signal +2.6R, waiting order -0.8R
+USED H1-C
+  both traded 4: signal +1.898R, waiting order +2.288R
+  waiting order only (signal never fired) 266: waiting order -0.037R, stopped 213
+  signal only 0: signal n/a; neither 75
+  ALL setups where either traded, N 270: mean (signal or 0) - (waiting order or 0) +0.031R, SE 0.128; totals signal +7.6R, waiting order -0.8R
+```
+
+Verbatim report (`studies/gold_structure_entry_result.md`):
+
+# GPF-3 result (run Tue 08 Dec 2026 06:38 PM PT)
+
+Spec sha256 0c8c79b7552d9039d5b3bc10974e356b4143a9d8e359bfd65d440e122241cabb; runner sha256 f92869661296cda61306d92513d11736ebe8e1fd7ebed83813ac186d5506b204. D = R(S) - R(waiting order) on the same setup. Šidák family of two, lower bound 97.47%. placeholder costs; no venue (J5).
+
+## STUDY (verdict data)
+
+### M5
+- **S**: N 272 pairs; mean D -0.488R; median -0.086R; SD 2.198R; mean without largest -0.522R; 97.47% lower -0.752R; 90% upper -0.320R
+  - **VERDICT M5-S: REFUTED (placeholder costs; no venue (J5))**
+  - S on the pairs: N 272; mean -0.161R; median -1.156R; SD 2.742R; win 15.1%; mean without best -0.211R; max drawdown 55.8R; 97.47% lower -0.472R; 90% upper +0.053R
+  - waiting order on the pairs: N 272; mean +0.327R; median -1.078R; SD 2.334R; win 28.7%; mean without best +0.308R; max drawdown 20.1R; 97.47% lower +0.054R; 90% upper +0.508R
+  - S, all its trades: N 278; mean -0.165R; median -1.157R; SD 2.732R; win 15.1%; mean without best -0.214R; max drawdown 52.6R; 97.47% lower -0.470R; 90% upper +0.050R; random control mean -0.222R
+  - exits on the pairs: both target 33, both stopped 191, both timed out 7, differ 41
+  - unpaired (waiting order did not enter or the data ended): {'below_1to3': 5, 'open_at_end': 1}; D > 0: 53, D < 0: 219, D = 0: 0
+  - costs in R on the pairs (spread + financing over planned risk): S mean 0.210R, waiting order mean 0.123R; mean D before costs -0.401R
+  - trigger higher_low: 197 pairs, mean D -0.658R
+  - trigger break: 67 pairs, mean D -0.174R
+  - trigger both: 8 pairs, mean D +1.081R
+  - S planned risk, daily ATR: median 0.157, floor-bound 53 of 278
+  - side, buffer 0.00 ATR: N 274 pairs; mean D -0.536R; median -0.108R; SD 2.508R; mean without largest -0.583R; 97.47% lower -0.827R; 90% upper -0.339R
+  - side, buffer 0.10 ATR: N 259 pairs; mean D -0.512R; median -0.037R; SD 1.980R; mean without largest -0.540R; 97.47% lower -0.758R; 90% upper -0.358R
+
+### M30
+- **S**: N 165 pairs; mean D -0.871R; median -0.086R; SD 2.459R; mean without largest -0.929R; 97.47% lower -1.244R; 90% upper -0.626R
+  - **VERDICT M30-S: REFUTED (placeholder costs; no venue (J5))**
+  - S on the pairs: N 165; mean -0.029R; median -1.144R; SD 2.775R; win 17.6%; mean without best -0.112R; max drawdown 37.7R; 97.47% lower -0.426R; 90% upper +0.254R
+  - waiting order on the pairs: N 165; mean +0.843R; median -1.074R; SD 2.530R; win 39.4%; mean without best +0.818R; max drawdown 10.1R; 97.47% lower +0.464R; 90% upper +1.092R
+  - S, all its trades: N 167; mean -0.043R; median -1.144R; SD 2.762R; win 17.4%; mean without best -0.125R; max drawdown 37.7R; 97.47% lower -0.440R; 90% upper +0.238R; random control mean -0.229R
+  - exits on the pairs: both target 26, both stopped 97, both timed out 2, differ 40
+  - unpaired (waiting order did not enter or the data ended): {'below_1to3': 1, 'open_at_end': 1}; D > 0: 43, D < 0: 122, D = 0: 0
+  - costs in R on the pairs (spread + financing over planned risk): S mean 0.177R, waiting order mean 0.136R; mean D before costs -0.830R
+  - trigger higher_low: 138 pairs, mean D -0.979R
+  - trigger break: 24 pairs, mean D +0.073R
+  - trigger both: 3 pairs, mean D -3.463R
+  - S planned risk, daily ATR: median 0.186, floor-bound 19 of 167
+  - side, buffer 0.00 ATR: N 176 pairs; mean D -0.953R; median -0.115R; SD 2.789R; mean without largest -1.045R; 97.47% lower -1.359R; 90% upper -0.688R
+  - side, buffer 0.10 ATR: N 152 pairs; mean D -0.825R; median -0.039R; SD 2.200R; mean without largest -0.865R; 97.47% lower -1.178R; 90% upper -0.598R
+
+## USED (learning only, no verdict)
+
+### M5
+- **S**: N 202 pairs; mean D -0.700R; median -0.060R; SD 2.275R; mean without largest -0.762R; 97.47% lower -1.013R; 90% upper -0.496R
+  - S on the pairs: N 202; mean -0.299R; median -1.116R; SD 2.509R; win 12.4%; mean without best -0.381R; max drawdown 67.6R; 97.47% lower -0.623R; 90% upper -0.068R
+  - waiting order on the pairs: N 202; mean +0.401R; median -1.061R; SD 2.376R; win 29.2%; mean without best +0.378R; max drawdown 19.3R; 97.47% lower +0.081R; 90% upper +0.620R
+  - S, all its trades: N 204; mean -0.308R; median -1.117R; SD 2.499R; win 12.3%; mean without best -0.389R; max drawdown 70.0R; 97.47% lower -0.634R; 90% upper -0.080R; random control mean -0.190R
+  - exits on the pairs: both target 25, both stopped 143, both timed out 0, differ 34
+  - unpaired (waiting order did not enter or the data ended): {'below_1to3': 2}; D > 0: 45, D < 0: 157, D = 0: 0
+  - costs in R on the pairs (spread + financing over planned risk): S mean 0.170R, waiting order mean 0.118R; mean D before costs -0.648R
+  - trigger higher_low: 136 pairs, mean D -0.835R
+  - trigger break: 59 pairs, mean D -0.340R
+  - trigger both: 7 pairs, mean D -1.115R
+  - S planned risk, daily ATR: median 0.138, floor-bound 45 of 204
+  - side, buffer 0.00 ATR: N 204 pairs; mean D -0.547R; median -0.066R; SD 2.558R; mean without largest -0.621R; 97.47% lower -0.888R; 90% upper -0.318R
+  - side, buffer 0.10 ATR: N 196 pairs; mean D -0.679R; median -0.033R; SD 1.961R; mean without largest -0.718R; 97.47% lower -0.956R; 90% upper -0.502R
+
+### M30
+- **S**: N 102 pairs; mean D -0.861R; median -0.006R; SD 2.875R; mean without largest -0.976R; 97.47% lower -1.410R; 90% upper -0.500R
+  - S on the pairs: N 102; mean +0.137R; median -1.084R; SD 3.142R; win 16.7%; mean without best -0.013R; max drawdown 33.3R; 97.47% lower -0.429R; 90% upper +0.542R
+  - waiting order on the pairs: N 102; mean +0.998R; median -1.064R; SD 2.635R; win 40.2%; mean without best +0.960R; max drawdown 9.3R; 97.47% lower +0.502R; 90% upper +1.333R
+  - S, all its trades: N 102; mean +0.137R; median -1.084R; SD 3.142R; win 16.7%; mean without best -0.013R; max drawdown 33.3R; 97.47% lower -0.429R; 90% upper +0.542R; random control mean +0.271R
+  - exits on the pairs: both target 16, both stopped 61, both timed out 1, differ 24
+  - unpaired (waiting order did not enter or the data ended): {}; D > 0: 47, D < 0: 55, D = 0: 0
+  - costs in R on the pairs (spread + financing over planned risk): S mean 0.152R, waiting order mean 0.148R; mean D before costs -0.857R
+  - trigger higher_low: 90 pairs, mean D -0.983R
+  - trigger break: 9 pairs, mean D +0.123R
+  - trigger both: 3 pairs, mean D -0.142R
+  - S planned risk, daily ATR: median 0.164, floor-bound 12 of 102
+  - side, buffer 0.00 ATR: N 111 pairs; mean D -0.721R; median -0.018R; SD 3.615R; mean without largest -0.894R; 97.47% lower -1.364R; 90% upper -0.275R
+  - side, buffer 0.10 ATR: N 90 pairs; mean D -0.940R; median +0.001R; SD 2.479R; mean without largest -1.029R; 97.47% lower -1.456R; 90% upper -0.608R
+
+| # | Claim | Status | Evidence | Could it fail? |
+|---|---|---|---|---|
+| 1 | The run used the frozen spec bytes | VERIFIED | report header sha256 0c8c79b7…cabb = pinned SPEC_SHA; runner refuses otherwise | pin test failed on a one-byte change (observed) |
+| 2 | The run left the live project unchanged | VERIFIED | reality_run: "project files: UNCHANGED (verified by hash)" | reality_run fails (exit 2) on any change (its own tests) |
+| 3 | Both cells REFUTED on the pre-registered paired statistic | VERIFIED | report above: 90% upper −0.320 and −0.626 < +0.05 | verdict rules tested (test_verdict_rules_and_two_cell_alpha) |
+| 4 | The paired statistic is biased against S | OBSERVED | the waiting order loses 0.96R / 0.74R on the setups S skipped vs +0.33R / +0.84R on the pairs | side check reproduces the report's pairs exactly; no mutation test of the side check itself |
+| 5 | Over all setups S and the waiting order are about even | OBSERVED | −0.066R (SE 0.102), +0.004R (SE 0.109) | post-hoc, not pre-registered; no confidence bound pre-set |
+| 6 | R53/R54 are not affected | OBSERVED | all-setups differences −0.053R to +0.002R; skipped setups about zero | same side-check caveats as row 4 |
+| 7 | Structure as a filter with the waiting order's wider stop has an edge | NOT CHECKED | idea suggested by this data; testing it on 2006–2013 would be in-sample | n/a |
+
 ---
 
 ## 2026-12-09 — GRL-1 and GRW-1 RESULTS (R56, R57): no round-number barrier on gold; the US-release disturbance measured
