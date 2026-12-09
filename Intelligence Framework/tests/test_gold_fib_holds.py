@@ -33,6 +33,8 @@ def test_constants_pinned():
     assert G.K == {"W": 2, "D": 3, "H4": 4, "H1": 5, "M15": 5, "M5": 5}
     assert G.SEALED == (date(2014, 1, 1), date(2021, 4, 26))
     assert G.USED == (date(2021, 4, 27), date(2026, 9, 9))
+    assert G.STUDY == (date(2006, 3, 19), date(2013, 12, 31))
+    assert G.OFFSET == 6.0
 
 
 # ── session and data ─────────────────────────────────────────────────────────
@@ -176,36 +178,81 @@ def test_window_resumed_failed_ambiguous_timeout():
 
 
 def test_window_edge_equal_high_is_not_resumed():
-    b, leg = _leg_with_path([103_000, 103_000, 103_000, 103_000], [105_000] * 4)
-    assert G.window_end(b, leg)[0] == "timeout"
+    b, leg = _leg_with_path([103_000] * 70, [105_000] * 70)
+    assert G.window_end(b, leg) == ("timeout", B + 60)
 
 
 def test_touch_only_after_confirmation():
-    # 38.2 band upper edge: ratio 36.2 -> 105,000 - 3,620 = 101,380
-    b, leg = _leg_with_path([104_000, 104_000, 104_000, 101_380] + [104_000] * 5, [104_500] * 8 + [105_001])
+    # the 38.2 line: 105,000 - 3,820 = 101,180 (spec §4.2: the touch reaches p(x))
+    b, leg = _leg_with_path([104_000, 104_000, 104_000, 101_180] + [104_000] * 5, [104_500] * 8 + [105_001])
     end = G.window_end(b, leg)[1]
     assert G.touch(b, leg, 3, 38.2, end) == 33
     # reached at bar 31, before confirmation at B + k = 32: not eligible
-    b, leg = _leg_with_path([104_000, 101_380] + [104_000] * 5, [104_500] * 6 + [105_001])
+    b, leg = _leg_with_path([104_000, 101_180] + [104_000] * 5, [104_500] * 6 + [105_001])
     end = G.window_end(b, leg)[1]
     assert G.touch(b, leg, 3, 38.2, end) is None
 
 
 def test_touch_edge_exact_and_one_short():
-    b, leg = _leg_with_path([104_000, 104_000, 104_000, 101_381] + [104_000] * 3, [104_500] * 6 + [105_001])
+    b, leg = _leg_with_path([104_000, 104_000, 104_000, 101_181] + [104_000] * 3, [104_500] * 6 + [105_001])
     end = G.window_end(b, leg)[1]
     assert G.touch(b, leg, 3, 38.2, end) is None
 
 
-def test_count_cell_counts_touches_per_level():
-    b, leg = _leg_with_path([104_000, 104_000, 104_000, 101_380, 104_000], [104_500] * 4 + [105_001])
+def test_count_cell_matched_legs_and_touches():
+    # pullback to ratio 46 (low 100,400) after confirmation, then a new high
+    b, leg = _leg_with_path([104_000, 104_000, 104_000, 100_400, 104_000], [104_500] * 4 + [105_001])
     c = G.count_cell(b, 3)
-    assert c["touches"][38.2] >= 1 and c["touches"][23.6] >= 1 and c["touches"][50.0] == 0
+    # 38.2 is matched (32.2, 38.2, 44.2 all eligible at B + k); its touches: level yes, 32.2 yes, 44.2 yes
+    assert c["matched"][38.2] == 1
+    assert (c["touches"][(38.2, "level")], c["touches"][(38.2, "low")], c["touches"][(38.2, "high")]) == (1, 1, 1)
+    # 50 is matched (44, 50, 56 eligible); only 44 is touched
+    assert c["matched"][50.0] == 1
+    assert (c["touches"][(50.0, "level")], c["touches"][(50.0, "low")], c["touches"][(50.0, "high")]) == (0, 1, 0)
+
+
+def test_count_cell_unmatched_when_shallow_control_reached_before_confirmation():
+    # ratio 20 (103,000) reached at bar 30, before confirmation: 17.6 is not eligible, so 23.6 is unmatched;
+    # 38.2's controls (32.2, 44.2) are still eligible, so it is matched
+    b, leg = _leg_with_path([103_000, 104_000, 104_000, 101_000, 104_000], [104_500] * 4 + [105_001])
+    c = G.count_cell(b, 3)
+    assert c["matched"][23.6] == 0 and c["touches"][(23.6, "level")] == 0
+    assert c["matched"][38.2] == 1 and c["touches"][(38.2, "level")] == 1
+
+
+def test_count_cell_excludes_ambiguous_and_truncated_legs():
+    b, leg = _leg_with_path([104_000, 104_000, 104_000, 94_999], [104_500, 104_500, 104_500, 105_001])
+    c = G.count_cell(b, 3)
+    assert c["kinds"]["ambiguous"] == 1 and sum(c["matched"].values()) == 0
+    b, leg = _leg_with_path([104_000, 104_000, 104_000, 100_000, 104_000])     # data ends inside the window
+    assert G.window_end(b, leg) == ("truncated", len(b) - 1)
+    c = G.count_cell(b, 3)
+    assert c["kinds"]["truncated"] == 1 and sum(c["matched"].values()) == 0
+
+
+def test_fall_leg_written_by_hand():
+    # a swing low at 22 (99,000), a bounce high 105,000 at 25, a lower low 95,000 at 29;
+    # then a bounce to ratio 40 of the 10,000 fall (99,000) after confirmation and a new low
+    rows = flat(30)
+    rows[22] = (100_000, 100_500, 99_000, 100_000)
+    rows[25] = (101_000, 105_000, 100_500, 101_000)
+    rows[29] = (100_000, 100_500, 95_000, 96_000)
+    path_h = [96_000, 96_000, 96_000, 99_000, 96_000, 95_500]
+    path_l = [95_500, 95_500, 95_500, 95_500, 95_500, 94_999]
+    for hi, lo in zip(path_h, path_l):
+        rows.append((95_800, hi, lo, 95_800))
+    fall = G.mirror(mk(rows))
+    lg, _, _ = G.legs(fall, 3)
+    assert [(x["a"], x["b"], x["hb"], x["la"], x["size"]) for x in lg] == [(25, 29, -95_000, -105_000, 10_000)]
+    kind, end = G.window_end(fall, lg[0])
+    assert (kind, end) == ("resumed", 35)
+    assert G.touch(fall, lg[0], 3, 38.2, end) == 33       # 95,000 + 3,820 = 98,820, reached by the 99,000 high
+    assert G.touch(fall, lg[0], 3, 50.0, end) is None      # 100,000 never reached
 
 
 def test_touch_before_and_after_confirmation_is_not_eligible():
     # touched at bar 31 (before confirmation at 32) and again at 34: the level is not eligible
-    b, leg = _leg_with_path([104_000, 101_380, 104_000, 104_000, 101_000, 104_000], [104_500] * 5 + [105_001])
+    b, leg = _leg_with_path([104_000, 101_180, 104_000, 104_000, 101_000, 104_000], [104_500] * 5 + [105_001])
     end = G.window_end(b, leg)[1]
     assert G.touch(b, leg, 3, 38.2, end) is None
 

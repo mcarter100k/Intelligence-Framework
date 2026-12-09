@@ -5,8 +5,10 @@ usage:
   python3 -I gold_fib_holds_study.py counts <archive_dir>
 
 counts   legs per timeframe, span and direction, legs skipped for ATR history,
-         and touches of each Fibonacci level eligible after confirmation
-         (spec §8). No turn ratio, no hold, no control-ratio touches.
+         and, on matched legs (a level and both controls eligible after
+         confirmation), touches of each level and of its controls (spec §4.2,
+         §8). Ambiguous and truncated legs are excluded. No turn ratio, no
+         hold.
 
 <archive_dir> is ~/intel_study_archives. STUDY is 2006-2013, USED 2021-04-27 ->
 2026-09-09; the sealed 2014-01-01 -> 2021-04-26 block is refused, forward bars
@@ -23,10 +25,11 @@ from zoneinfo import ZoneInfo
 
 NY = ZoneInfo("America/New_York")
 MILLS = 1000
-STUDY = (date(2006, 1, 1), date(2013, 12, 31))
+STUDY = (date(2006, 3, 19), date(2013, 12, 31))   # the archive's first bar, H1 (spec §2)
 SEALED = (date(2014, 1, 1), date(2021, 4, 26))
 USED = (date(2021, 4, 27), date(2026, 9, 9))
 LEVELS = (23.6, 38.2, 50.0, 61.8, 78.6)            # spec §4
+OFFSET = 6.0                                       # controls at x - 6 and x + 6 (spec §4)
 W = 2.0                                            # band half-width, ratio points
 WINDOW = 60                                        # pullback window, bars (spec §3.4)
 ATR_N = 14
@@ -142,7 +145,8 @@ def price_at(leg, x):
 
 
 def window_end(bars, leg):
-    """(kind, index): 'resumed' at E, 'failed', 'ambiguous', or 'timeout' (spec §3.4)."""
+    """(kind, index): 'resumed' at E, 'failed', 'ambiguous', 'timeout', or
+    'truncated' when the data ends first (spec §3.4)."""
     b = leg["b"]
     for j in range(b + 1, min(b + WINDOW, len(bars) - 1) + 1):
         up, down = bars[j][2] > leg["hb"], bars[j][3] < leg["la"]
@@ -152,41 +156,63 @@ def window_end(bars, leg):
             return "resumed", j
         if down:
             return "failed", j
-    return "timeout", min(b + WINDOW, len(bars) - 1)
+    if b + WINDOW > len(bars) - 1:
+        return "truncated", len(bars) - 1
+    return "timeout", b + WINDOW
+
+
+def eligible(bars, leg, k, x, end):
+    """True if no low in bars B + 1 .. B + k (within the window) reached p(x) (spec §4.2)."""
+    b, px = leg["b"], price_at(leg, x)
+    return not any(bars[j][3] <= px for j in range(b + 1, min(b + k, end) + 1))
 
 
 def touch(bars, leg, k, x, end):
-    """First bar after confirmation (B + k) whose low reaches p(x - W), up to and
-    including `end`; None if the level was already reached by B + k or never
-    reached (spec §4.2)."""
-    b, edge = leg["b"], price_at(leg, x - W)
-    if any(bars[j][3] <= edge for j in range(b + 1, min(b + k, end) + 1)):
+    """First bar after confirmation (B + k) whose low reaches p(x), up to and
+    including `end`; None if p(x) was already reached by B + k or never reached
+    (spec §4.2)."""
+    if not eligible(bars, leg, k, x, end):
         return None
-    for j in range(b + k + 1, end + 1):
-        if bars[j][3] <= edge:
+    for j in range(leg["b"] + k + 1, end + 1):
+        if bars[j][3] <= price_at(leg, x):
             return j
     return None
 
 
 def count_cell(bars, k):
-    """Counts for one timeframe and direction (rallies; call with mirror() for falls)."""
+    """Counts for one timeframe and direction (rallies; call with mirror() for
+    falls). Matched legs only: a level counts on a leg only if the level and both
+    controls are eligible after confirmation (spec §4.2). Ambiguous and truncated
+    legs are excluded (spec §3.4)."""
     lg, no_atr, small = legs(bars, k)
-    touches, weeks = Counter(), {x: set() for x in LEVELS}
+    kinds = Counter()
+    matched, touches = Counter(), Counter()
+    weeks = {(x, r): set() for x in LEVELS for r in ("level", "low", "high")}
     for leg in lg:
-        _, end = window_end(bars, leg)
+        kind, end = window_end(bars, leg)
+        kinds[kind] += 1
+        if kind in ("ambiguous", "truncated"):
+            continue
         for x in LEVELS:
-            j = touch(bars, leg, k, x, end)
-            if j is not None:
-                touches[x] += 1
-                weeks[x].add(session_of(bars[j][0]).isocalendar()[:2])
+            xs = {"low": x - OFFSET, "level": x, "high": x + OFFSET}
+            if not all(eligible(bars, leg, k, v, end) for v in xs.values()):
+                continue
+            matched[x] += 1
+            wk = session_of(bars[min(leg["b"] + k, len(bars) - 1)][0]).isocalendar()[:2]
+            for r, v in xs.items():
+                if touch(bars, leg, k, v, end) is not None:
+                    touches[(x, r)] += 1
+                    weeks[(x, r)].add(wk)
     sizes = [leg["size"] / MILLS for leg in lg]
-    return {"legs": len(lg), "no_atr": no_atr, "small": small, "touches": touches,
-            "weeks": {x: len(v) for x, v in weeks.items()}, "sizes": sizes}
+    return {"legs": len(lg), "no_atr": no_atr, "small": small, "kinds": kinds,
+            "matched": matched, "touches": touches,
+            "weeks": {key: len(v) for key, v in weeks.items()}, "sizes": sizes}
 
 
 def counts(archive):
-    print("# GFH-1 counts (no turn ratio, no hold, no control-ratio touch computed)\n")
-    print("Touches: Fibonacci levels only, eligible after confirmation (spec §4.2), within the pullback window.\n")
+    print("# GFH-1 counts rev 1 (no turn ratio, no hold computed)\n")
+    print("Matched legs: the level and both controls (x - 6, x + 6) eligible after confirmation (spec §4.2). "
+          "Touches: the low reaches p(x) within the pullback window. Ambiguous and truncated legs excluded.\n")
     for span_name, span in (("STUDY", STUDY), ("USED", USED)):
         print(f"## {span_name} {span[0]} -> {span[1]}\n")
         data = {}
@@ -197,17 +223,19 @@ def counts(archive):
                   f"skipped after the span: {skipped}")
         data["W"] = weekly(data["D"])
         print(f"- W: {len(data['W'])} bars built from D\n")
-        print("| TF | k | direction | legs | skipped: ATR history / under 1 ATR | median leg $ | median band (4 points) $ "
-              "| touches 23.6 / 38.2 / 50 / 61.8 / 78.6 | weeks with a touch |")
+        print("| TF | k | direction | legs | ambiguous / truncated | median leg $ "
+              "| matched legs 23.6 / 38.2 / 50 / 61.8 / 78.6 "
+              "| touches level (low ctrl, high ctrl) | weeks with a level touch |")
         print("|---|---|---|---|---|---|---|---|---|")
         for tf in ORDER:
             for name, bars in (("rally", data[tf]), ("fall", mirror(data[tf]))):
                 c = count_cell(bars, K[tf])
                 med = statistics.median(c["sizes"]) if c["sizes"] else 0.0
-                print(f"| {tf} | {K[tf]} | {name} | {c['legs']} | {c['no_atr']} / {c['small']} | {med:.2f} "
-                      f"| {med * 2 * W / 100:.3f} | "
-                      + " / ".join(str(c["touches"][x]) for x in LEVELS) + " | "
-                      + " / ".join(str(c["weeks"][x]) for x in LEVELS) + " |")
+                tch = " / ".join(f"{c['touches'][(x, 'level')]} ({c['touches'][(x, 'low')]}, {c['touches'][(x, 'high')]})"
+                                 for x in LEVELS)
+                print(f"| {tf} | {K[tf]} | {name} | {c['legs']} | {c['kinds']['ambiguous']} / {c['kinds']['truncated']} "
+                      f"| {med:.2f} | " + " / ".join(str(c["matched"][x]) for x in LEVELS)
+                      + f" | {tch} | " + " / ".join(str(c["weeks"][(x, 'level')]) for x in LEVELS) + " |")
         print()
 
 

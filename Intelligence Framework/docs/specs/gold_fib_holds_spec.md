@@ -1,7 +1,8 @@
 # Spec GFH-1: do gold pullbacks hold at Fibonacci levels more than at other prices? (descriptive pre-registration draft)
 
-**Status: DRAFT rev 0, Wed 9 Dec 2026.** Not frozen. No outcome has been
-computed. The counts step (§8) counts legs and touches only.
+**Status: DRAFT rev 1, Wed 9 Dec 2026** (independent review applied, §9).
+Not frozen. No outcome has been computed. The counts step (§8) counts legs
+and touches only.
 - **Owner request, Wed 9 Dec 2026:** "We need to test every fib level …
   Is the price holding at the 23? Do it hold at the 38? Do it hold at the
   50? … is the hold on the 4 hour? Is it the daily? … We need to look at
@@ -25,9 +26,31 @@ computed. The counts step (§8) counts legs and touches only.
   only support or resistance in a useful sense if it holds more often than
   the prices around it.
 
-**Outside evidence: NOT CHECKED in rev 0.** The independent review is asked
-to search for published tests of Fibonacci retracements with a non-Fibonacci
-control and report what it finds, with its verification status.
+**Outside evidence (found by the independent review, 9 Dec 2026; each
+labelled as the reviewer reported it):**
+- **Kerobyan (2016), forexop.com, practitioner:**
+  - Data: 9 USD pairs, 1-minute bars, 2003–2016, 40,243 corrections.
+  - Result: no peaks at the Fibonacci ratios compared with nearby ratios.
+  - VERIFIED on the page by the reviewer.
+- **Tsinaslanidis, Guijarro and Voukelatos (2022), *Expert Systems with
+  Applications* 187:**
+  - Data: automatic Fibonacci retracements in three equity markets.
+  - Result: behaviour at Fibonacci and non-Fibonacci zones did not differ
+    statistically.
+  - Title, authors and venue VERIFIED. The result was READ in a summary only;
+    the paper is paywalled.
+- **Zhang (2026), arXiv:2612.02302, preprint:**
+  - Data: 12 US equities and ETFs, daily bars. Not swing-based, and the
+    outcome is a return.
+  - Result: the range decile holding 0.618 did worse than both neighbours.
+  - VERIFIED in the HTML by the reviewer. A weak analogue.
+- **Grimes (2013)**, summarised by Thrasher: no clustering at the Fibonacci
+  ratios across stocks, futures and currencies. READ in a secondary summary
+  only.
+- **No peer-reviewed study was found showing Fibonacci levels beating a
+  non-Fibonacci control.** That is a search result, not proof that none
+  exists. **None of the above is on gold, and none of it was re-checked by
+  me.**
 
 ---
 
@@ -48,7 +71,9 @@ control and report what it finds, with its verification status.
 
 ## 2. Data and spans
 
-- **STUDY, 2006-03-21 → 2013-12-31: the primary span.** XAU_USD mid bars:
+- **STUDY, 2006-03-19 (the session of the archive's first bar, an H1 bar
+  at 20:00 UTC that Sunday) → 2013-12-31: the primary span.** XAU_USD mid
+  bars:
   - daily, 4-hour, 1-hour: `~/intel_study_archives/leg_data/study/XAU_USD_{D,H4,H1}.csv`;
   - 15-minute: `~/intel_study_archives/gold_m15_study/XAU_USD_M15_STUDY.csv`;
   - 5-minute: `~/intel_study_archives/gold_subhourly_study/XAU_USD_M5_STUDY.csv`;
@@ -117,6 +142,11 @@ control and report what it finds, with its verification status.
   extreme, 100 the origin.
 - **Confirmation:** the close of bar B + k. This is the first moment a
   trader using the rule could draw the Fibonacci.
+  - The method itself says to wait until "the timeframe below is making
+    lower highs". k-bar confirmation stands in for that, so that one fixed
+    rule applies on every timeframe. The substitution is deliberate.
+- **Out of scope:** confluence with higher-timeframe levels (the owner's
+  zones). Only the Fibonacci of each leg on its own timeframe is tested.
 
 ### 3.4 The pullback window
 
@@ -126,6 +156,8 @@ control and report what it finds, with its verification status.
   - **Failed:** a bar's low falls below `l[A]`. The impulse failed, as in
     the method's "price breaks the origin".
   - **Timed out:** 60 bars of the timeframe without either.
+  - **Truncated:** the data ends first. Excluded from Q1 and Q2, and
+    counted.
 - A bar that does both, a new high and a low under the origin, is
   **ambiguous**: excluded from Q1 and Q2, and counted.
 - Rally windows on one timeframe never overlap each other, because each
@@ -136,111 +168,168 @@ control and report what it finds, with its verification status.
 
 **Levels:** F = {23.6, 38.2, 50, 61.8, 78.6}.
 **Controls:** for each f, the ratios f − 6 and f + 6 (17.6/29.6, 32.2/44.2,
-44/56, 55.8/67.8, 72.6/84.6). **Band half-width w = 2 points.**
+44/56, 55.8/67.8, 72.6/84.6).
+**Placebo centres** (calibration, §5): P = {12, 17, 29, 44, 56, 72, 88}.
+Each is at least 4 points from every Fibonacci ratio and from the thirds
+(33.3, 66.7). Each placebo is scored exactly like a level, with its own
+±6 controls.
+**"Reaches"** means at or beyond the price, for every line in this spec.
 
-### 4.1 Q1: where pullbacks end
+### 4.1 Q1: where pullbacks end (descriptive)
 
 - **Turn ratio d:** the deepest ratio reached by a wick in bars B + 1 … E − 1
   of a resumed pullback. E's own low is not used, because its order inside
   the bar is unknown. Since B is a swing high, E > B + k, so the window
   always has at least k bars.
-- A failed pullback has d ≥ 100. A timed-out one is censored; it is
-  reported but not used in Q1.
+- A failed pullback has d ≥ 100. Timed-out, truncated and ambiguous ones are
+  reported but not used.
 - **Denominator:** resumed plus failed pullbacks.
-- **The statistic for each f:**
+- **The statistic for each f,** with band half-width w = 2 points:
   - `share(f)`: the share of pullbacks with d in [f − w, f + w);
   - `ctrl(f)`: the mean of the shares in the two control bands;
   - `bump(f) = share(f) − ctrl(f)`, in percentage points.
-  - The two-sided control mean cancels a straight-line slope in the depth
-    distribution. A positive bump means turns cluster at the level.
-- The same with the turn measured on **closes** (the deepest close),
-  descriptive.
+  - The same for each placebo centre. The report prints each level's rank
+    among the 7 placebos.
+- **Why Q1 is descriptive (rev 1):**
+  - It is conditioned on hindsight: the end of the pullback is known only
+    afterwards.
+  - On random walks it shows a small positive bump at 23.6 and 38.2 (about
+    +0.1 points), because the depth distribution is a hump (review M3).
+- The same with the turn measured on **closes**, descriptive.
 
-### 4.2 Q2: does a touched level hold (the trader's question)
+### 4.2 Q2: does a touched level hold (the trader's question; primary)
 
-- **Eligible:** a level f, or a control ratio, that was not yet touched by
-  the close of bar B + k. Its price is `p(x) = h[B] − x/100 × (h[B] − l[A])`.
-- **Touch:** the first bar after B + k whose low is at or below `p(f − w)`,
-  that is, inside the band or beyond it.
+- **Eligible:** a ratio x (a level, control or placebo) whose price
+  `p(x) = h[B] − x/100 × (h[B] − l[A])` was not reached by any low in bars
+  B + 1 … B + k.
+- **Matched legs (rev 1):** a level and its two controls are compared only
+  on legs where **all three** are eligible at B + k. The same applies to
+  each placebo and its controls.
+- **Touch:** the first bar after B + k, within the pullback window (§3.4),
+  whose low reaches `p(x)`. Ambiguous and truncated legs give no touches.
+- **Outcome: a 1:1 test from the level, D = 8 ratio points (rev 1):**
+  - after the touch, does price reach `p(x − D)` (back toward the extreme)
+    before it reaches `p(x + D)` (through the level)? That is a hold, or
+    else a break.
+  - **On the touch bar** only a low reaching `p(x + D)` counts, as a break,
+    because its high may have come before the touch. A touch bar that
+    reaches both is ambiguous.
+  - **On later bars,** a bar reaching both is ambiguous.
+  - Each outcome is looked for over up to 60 bars from the touch. It may run
+    past the pullback window: a new extreme counts as a hold, because
+    `p(x − D)` lies below it.
 - **Excluded and counted:**
-  - **gap:** the touch bar opens beyond `p(f + w)`, so price jumped the band;
-  - **same-bar:** the touch bar also makes the new high (order unknown);
-  - **timed out:** the window ends with neither outcome.
-- **Wick hold (primary):** after the touch, the move resumes (a high above
-  `h[B]`) before any bar's low goes beyond `p(f + w)`. The touch bar's own
-  low counts: a touch bar whose wick goes through the band fails.
-- **Statistic:** the hold rate of the touches at f, minus the pooled hold
-  rate of the touches at its two controls on the same legs, in points.
-- **Bounce (descriptive):** price returns to `p(f − 20)` before going
-  beyond `p(f + w)`. This is a partial bounce that need not reach a new
-  extreme.
+  - **gap:** the touch bar opens at or beyond `p(x)`;
+  - **ambiguous:** as above;
+  - **timed out:** neither outcome within 60 bars;
+  - **truncated:** the data ends first.
+- **Statistic:**
+  - each level's hold rate minus the **equal-weight mean** of its two
+    controls' hold rates (rev 1; it was the pooled rate), on matched legs,
+    in points.
+- **Why this outcome (review H2):**
+  - Rev 0's "wick hold" (a new extreme before going 2 points through) had
+    a 4–14% rate on random walks, and mostly re-measured Q1.
+  - A symmetric barrier is depth-neutral when price has no memory.
+  - It reads directly as a trade with a 1:1 reward-to-risk ratio.
+- **Null calibration (observed this session):** random walks from the
+  reviewer's generator were run through the counts code (`legs`,
+  `window_end`) with my own barrier implementation. Each run used 6 seeds ×
+  200,000 bars; the two configurations were k = 4 with fat tails and k = 5
+  Gaussian.
+  - Hold rates were 42–50%.
+  - The level-minus-controls differences were −0.65 to +2.02 points, of
+    mixed sign across levels and configurations: noise, not a lean.
+  - Rev 0's pooled wick-hold difference on the same kind of walks was
+    +0.38 to +0.73 points at 23.6–61.8, every one of them positive.
+- **Placebo ranks:** the report prints each level's statistic and its rank
+  among the 7 placebo centres on the same timeframe.
 
-### 4.3 Q3: wick or close, this timeframe or the next one down
+### 4.3 Q3: what "hold" means (descriptive)
 
-- **Close hold, same timeframe:** the move resumes before any bar *closes*
-  beyond `p(f + w)`. Wicks through the band are allowed.
-- **Close hold, next timeframe down** (daily → 4-hour, 4-hour → 1-hour,
+- **Close version, same timeframe:**
+  - a hold if a high reaches `p(x − D)`;
+  - a break only when a bar *closes* at or beyond `p(x + D)`. Wicks through
+    are allowed.
+- **Close version, next timeframe down** (daily → 4-hour, 4-hour → 1-hour,
   1-hour → 15-minute, 15-minute → 5-minute; weekly → daily):
-  - Start at the first lower-timeframe bar, at or after the touch bar's
-    open, whose low reaches `p(f − w)`.
-  - The level holds if a lower-timeframe high exceeds `h[B]` before a
-    lower-timeframe close goes beyond `p(f + w)`.
-  - A wick hold does not depend on the timeframe used to judge it, because
-    a low is a low. Only the close-based hold changes with the timeframe.
-- All descriptive. Each is printed beside the wick hold, with its control
-  comparison.
+  - It starts at the first lower-timeframe bar, at or after the touch bar's
+    open, whose low reaches `p(x)`.
+  - It runs to the time 60 higher-timeframe bars after the touch.
+  - A touch with no lower-timeframe bars in that span is excluded and
+    counted.
+- **New-extreme hold** (rev 0's wick hold): the move makes a new extreme
+  before any low reaches `p(x + 2)`.
+- **Bounce:** price reaches `p(x − 20)` before `p(x + 2)`.
+- Each is printed beside the 1:1 outcome, with the same matched-control
+  difference.
 
-### 4.4 Splits (descriptive)
+### 4.4 Sensitivities and splits (descriptive)
 
+- **Controls at ±8** in place of ±6, because the thirds (33.3, 66.7) sit
+  inside the ±6 control bands of 38.2 and 61.8 (review M6).
+- **The thirds** 33.3 and 66.7 scored as their own levels.
+- **Legs of 2 ATR or more** in place of 1 ATR (review L10). The earlier
+  first-pullback spec used 2 daily ATR.
 - rallies vs falls (support vs resistance);
 - the touch inside 4–8 AM PT vs the rest (intraday timeframes);
 - the touch bar within 15 minutes of a scheduled US release vs not
   (intraday timeframes). Release tables:
   `~/intel_study_archives/us_events_2005_2013` (STUDY) and
   `studies/us_events_2021_2026.csv` (USED);
-- the leg's size in ATR, in thirds (does a big move hold its levels
-  differently?);
+- the leg's size in ATR, in thirds;
 - by year.
 
 ## 5. Statistics and honesty
 
-- **Unit:** a leg (Q1) or a touch (Q2). Legs and touches in one calendar
-  week share a market, and lower-timeframe legs nest inside higher ones.
-  Every interval is therefore a **week-block bootstrap**: 10,000 resamples
-  of whole Monday–Friday weeks, seed 20261209, percentile 90% intervals,
-  and two-sided p = 2·min(share ≤ 0, share ≥ 0).
-- **Primary cells (only these can pass §6):** on STUDY, for each of daily,
-  4-hour, 1-hour and 15-minute and each of the five levels, rallies and
-  falls pooled:
-  - Q1: `bump(f)`;
-  - Q2: the wick-hold difference.
-  - That is 20 cells per question. **Holm across the 20 within each
-    question, at a family-wide 10%.**
+- **Unit:** a touch (Q2) or a leg (Q1). The fib-minus-control difference is
+  a comparison within each leg.
+  - Every touch is assigned to the week of its leg's confirmation bar
+    B + k, so a leg's touches stay together (review M5).
+  - Intervals come from a **block bootstrap of weeks**: 10,000 resamples,
+    seed 20261209, percentile 90% intervals, two-sided
+    p = 2·min(share ≤ 0, share ≥ 0).
+  - **Block length** by the timeframe's window: weekly 52 weeks, daily 13,
+    4-hour 4, and 1-hour, 15-minute and 5-minute 1.
+  - Timeframes are never pooled.
+- **Primary cells (only these can pass §6):** Q2's 1:1 difference on
+  STUDY, rallies and falls pooled, in these **12 cells** (rev 1):
+  - 4-hour, 1-hour and 15-minute;
+  - each at 38.2, 50, 61.8 and 78.6.
+  - **Holm across exactly these 12, at a family-wide 10%.** m = 12 is fixed.
+  - An INSUFFICIENT cell still counts in m and cannot pass.
+- **Descriptive by count, not by outcome:**
+  - Daily (review M4).
+  - 23.6 on every timeframe. After the review, the matched-leg counts gave
+    only 5 / 34 / 60 touches on 4-hour / 1-hour / 15-minute, so the
+    detectable difference is 19 points or more (§8.1).
+  - A swing confirmed k bars after its extreme has usually already passed
+    23.6%. A trader using that rule can rarely trade it.
 - **Everything else is descriptive:**
+  - Q1;
   - USED;
-  - weekly and 5-minute;
-  - close-based turns and holds (Q3);
-  - the bounce;
-  - the splits.
+  - weekly, daily and 5-minute;
+  - Q3;
+  - the sensitivities and splits.
   - The report prints the number of descriptive cells and the expected
     count of chance exclusions (cells × 0.10).
-- **Any cell under 20 weeks with an event is INSUFFICIENT.**
-- **Power:** entered after the counts step (§8), from the touch counts per
-  level and timeframe. Binomial approximation, before the week design
-  effect, so optimistic.
+- **Any cell with fewer than 20 weeks with a touch is INSUFFICIENT.**
+- **Power:** §8.1, recomputed on matched legs in counts rev 1.
 - **Hindsight warning,** printed: 2021–2026 has been looked at many times,
   and STUDY was used for R52–R55's 38.2% entry tests.
 - **What the comparison can and cannot show:**
-  - It can show that price turns at a ratio more than at its neighbours.
+  - It can show that price holds at a ratio more than at its neighbours.
   - It cannot show why. Traders acting on Fibonacci lines are one
-    explanation, swing structure another: the most recent swing low often
-    sits near a common ratio.
+    explanation, swing structure another.
 
 ## 6. Reading rules (fixed before the run)
 
-- **A level is SUPPORTED on STUDY for a timeframe** if:
-  - its Q2 wick-hold difference passes Holm with a positive estimate; AND
-  - USED's estimate for the same cell has the same sign.
+- **A level is SUPPORTED on STUDY for a timeframe** if all three hold:
+  - its Q2 1:1 difference passes Holm (m = 12) with a positive estimate;
+  - its statistic is above every one of the 7 placebo centres' on that
+    timeframe;
+  - on USED, the same cell is not INSUFFICIENT and its estimate has the same
+    sign (review L7). USED's interval is printed.
 - A SUPPORTED level earns **one pre-registered entry test with costs**: a
   resting order at the level, the stop beyond the next control band, on
   data not used to choose it. It needs its own spec. SUPPORTED is not
@@ -266,6 +355,8 @@ control and report what it finds, with its verification status.
   - falls mirror rallies exactly (mirrored prices swap the results).
 - **The window:** resumed, failed, timed out and ambiguous, each at its exact
   edge; E's low is not used.
+- **Matched legs:** a leg where the shallow control was reached by B + k
+  gives no touch at the level or at either control.
 - **Q1:**
   - a pullback ending exactly at f − w is in the band, and at f + w is not;
   - a synthetic depth distribution with a planted spike at 38.2 gives a
@@ -273,13 +364,21 @@ control and report what it finds, with its verification status.
   - a smooth one gives an interval spanning zero (null control).
 - **Q2:**
   - touch eligibility after B + k only;
-  - gap and same-bar exclusions;
-  - a touch bar whose wick goes through the band fails;
+  - the gap exclusion;
+  - on the touch bar, only the break barrier counts;
+  - both barriers in one bar is ambiguous;
+  - a hold past the pullback window counts;
+  - the equal-weight control mean;
   - a planted level that holds 80% against controls at 50% is detected
     (positive control);
-  - random walks give a difference spanning zero (null control).
-- **Q3:** a wick through the band with a close inside holds on closes and
-  fails on wicks; the lower-timeframe start bar and its order.
+  - random walks give an interval spanning zero (null control);
+  - the placebo rank.
+- **Q3:**
+  - a wick through the barrier with a close inside holds on closes and
+    breaks on wicks;
+  - the lower-timeframe start bar, its end, and missing bars.
+- **Falls:** a planted fall leg whose expected B, A and touch are written out
+  by hand (review L9).
 - **Data:**
   - the loader refuses a sealed bar;
   - it skips forward bars and the boundary session, and counts them;
@@ -295,9 +394,10 @@ control and report what it finds, with its verification status.
 
 ## 8. Process
 
-1. **Counts step** (this rev): legs per timeframe, span and direction;
-   legs skipped for ATR history; touches per level and control (eligible
-   after confirmation). It computes no turn ratio and no hold. Run once
+1. **Counts step:** legs per timeframe, span and direction; legs skipped
+   for ATR history; touches at each level, eligible after confirmation
+   (rev 0). Rev 1 adds matched-leg touches at each level and its controls,
+   with ambiguous legs excluded. It computes no turn ratio and no hold. Run
    through `scripts/reality_run.py --no-env`.
 2. **Independent review**, including the outside-evidence search.
 3. Power entered; amendments applied; owner sign-off; freeze, with the sha256
@@ -345,6 +445,54 @@ control and report what it finds, with its verification status.
   - Only **1-hour** and **15-minute** can see an effect of Osler's size. On 15-minute the band is about $0.25, close to the spread.
   - The review should weigh whether daily belongs in the primary family.
 
+### 8.1a Counts rev 1 (Wed 9 Dec 2026; matched legs; no turn ratio, no hold computed)
+
+- **Runs:** `reality_run.py --no-env --code <worktree> script … counts ~/intel_study_archives`.
+  - **The first run stopped on purpose.** The 1-hour file's first bar
+    (Sunday 2006-03-19 20:00 UTC) fell before a 2006-03-20 start, and the
+    span guard refused it: exit 1, project UNCHANGED by hash.
+  - STUDY now starts at 2006-03-19. The second run: exit 0, stderr empty,
+    project UNCHANGED by hash.
+- **STUDY matched-leg touches, rallies + falls,** given as level (low
+  control, high control):
+
+  | TF | 23.6 | 38.2 | 50 | 61.8 | 78.6 |
+  |---|---|---|---|---|---|
+  | D | 1 (1, 0) | 14 (16, 11) | 31 (33, 26) | 43 (48, 40) | 61 (63, 58) |
+  | H4 | 5 (7, 4) | 74 (97, 61) | 172 (191, 151) | 222 (244, 208) | 249 (271, 232) |
+  | H1 | 34 (52, 27) | 206 (259, 175) | 343 (403, 304) | 436 (489, 391) | 568 (623, 535) |
+  | M15 | 60 (83, 50) | 581 (730, 477) | 1,327 (1,526, 1,153) | 2,023 (2,254, 1,825) | 2,562 (2,854, 2,340) |
+
+  - Ambiguous legs: 0–35 per cell. Truncated: 0–1.
+  - USED's counts are in the run output (roughly 60% of STUDY's on 4-hour
+    and below).
+- **Power on the 1:1 outcome** (hold rate near 45% from the null
+  simulations; the variance is p(1−p)[1/n_level + (1/n_low + 1/n_high)/4];
+  80% power). These figures supersede §8.1's power table. The smallest
+  difference detectable, as a single test at 10% / at Holm's first step
+  with m = 12:
+
+  | TF | 23.6 | 38.2 | 50 | 61.8 | 78.6 |
+  |---|---|---|---|---|---|
+  | D | — | 41 / 58 | 28 / 39 | 23 / 33 | 19 / 28 |
+  | H4 | 68 / 96 | 18 / 25 | 12 / 17 | 10 / 14 | 10 / 14 |
+  | H1 | 26 / 37 | 11 / 15 | 8 / 12 | 7 / 10 | 6 / 9 |
+  | M15 | 19 / 28 | 6 / 9 | 4 / 6 | 3 / 5 | 3 / 4 |
+
+  - The Holm figures were computed with m = 14 before the family was cut to
+    12, so they are slightly conservative.
+  - The formula ignores two effects that pull in opposite directions:
+    - the positive correlation between a level and its controls on the same
+      legs, which narrows the interval;
+    - the week-block design effect, which widens it.
+  - **What the 12 primary cells can see:**
+    - **15-minute:** a level holding about 3–9 points more often than its
+      neighbours.
+    - **1-hour:** about 6–15 points.
+    - **4-hour:** about 10–25 points.
+    - Osler's support/resistance effect in FX was 4.6 points. Only
+      15-minute (and 1-hour at the deeper levels) is sized for that.
+
 ### 8.2 Counts-step mutants (Wed 9 Dec 2026, scratch copies, `PYTHONDONTWRITEBYTECODE=1`)
 
 - **15 named mutants.** 11 were caught at first; 4 survived.
@@ -356,8 +504,59 @@ control and report what it finds, with its verification status.
   - The pre-confirmation check has already returned None if any of bars B + 1 … B + k reached the band.
   - So the wider search can find nothing new.
 - 20 tests pass on the unmutated copy.
+- **Rev 1, 22 named mutants** (the rev 0 set adapted, plus matched legs,
+  the ambiguous and truncated exclusions, the touch at p(x) rather than the
+  band edge, the offset, and the STUDY start):
+  - 19 were caught at first. 3 survived:
+    - the offset moved to 5 and the STUDY start moved to 1 January. Both
+      are now pinned by a test and caught.
+    - the touch search from B + 1, which is equivalent as before.
+- 23 tests pass on the unmutated copy.
 
-## 9. Not in this spec (a separate spec, BRK-1)
+## 9. Review record
+
+- **Independent review, Wed 9 Dec 2026: REQUEST CHANGES.**
+  - The reviewer computed nothing on real data and opened no sealed data.
+  - Their simulations used the counts code on random walks.
+- **HIGH:**
+  - **H1:** the pooled Q2 control was biased toward a false positive.
+    Reproduced by me: on 6 × 200,000 Gaussian bars, the pooled difference
+    was +0.38 to +0.73 points at 23.6–61.8.
+    - Fixed by the equal-weight mean, matched legs and placebo ranks
+      (§4.2, §6).
+  - **H2:** the wick hold mostly re-measured Q1, with a 4–14% base rate.
+    - Fixed by the symmetric 1:1 barrier as the primary outcome (§4.2). The
+      wick hold is now descriptive (§4.3).
+- **MEDIUM:**
+  - **M3:** the Q1 bump is biased too. Q1 is now descriptive, with placebo
+    ranks.
+  - **M4:** the primary family was not pinned.
+    - Now 12 cells, m fixed, and INSUFFICIENT cells counted in m.
+    - Daily and 23.6 are descriptive. 23.6 on 1-hour and 15-minute moved
+      after the rev 1 matched-leg counts and before any outcome (§8.1).
+  - **M5:** week blocks were too short, and a leg's touches were split
+    across weeks.
+    - Now each touch goes to the week of B + k, and the block length
+      follows the timeframe.
+  - **M6:** the thirds sit inside the ±6 control bands. Added ±8 controls
+    and the thirds as descriptive cells.
+- **LOW:**
+  - **L7:** the replication rule. USED must not be INSUFFICIENT, and its
+    interval is printed.
+  - **L8:** spec gaps. "Reaches" is defined, the same-bar and later-bar
+    cases are set, and "truncated" is its own label. The lower-timeframe end
+    and missing bars are set.
+  - **L9, code:**
+    - `count_cell` now excludes ambiguous legs;
+    - STUDY starts at the session of the archive's first bar (2006-03-19). The first rev 1 counts run stopped on that bar under a 2006-03-20 start: the span guard refused it, exit 1, project unchanged;
+    - a hand-written fall test was added.
+  - **L10:** the k-bar confirmation substitution is stated, a 2-ATR
+    sensitivity is added, and confluence is named out of scope.
+- **Not checked by the reviewer:** Osler (2000), whose PDF was unreadable,
+  and weekend gaps, which the simulations did not contain. The 4.6-point
+  figure is VERIFIED in GRL-1's own review (`gold_round_levels_spec.md`).
+
+## 10. Not in this spec (a separate spec, BRK-1)
 
 The owner's second question: **what is behind gold's breakouts?** News,
 structure, the dollar, or something else? That gets its own spec.
