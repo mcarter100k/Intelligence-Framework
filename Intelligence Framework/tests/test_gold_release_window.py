@@ -103,3 +103,121 @@ def test_2026_check_lists_rows_after_the_price_span_and_still_fails_inside_it(tm
     ref.write_text("date,event,time_et,source\n2026-01-09,NFP,08:30,x\n2026-09-04,NFP,08:30,x\n")
     with pytest.raises(SystemExit, match="inside the price span"):
         W.check_2026(str(new), str(ref))
+
+
+# ---- review rev 1 (M1, M3, M6, LOW) ----
+
+def _weekdays(start, n):
+    out, d = [], start
+    while len(out) < n:
+        if d.weekday() < 5:
+            out.append(d)
+        d += timedelta(days=1)
+    return out
+
+
+def test_good_friday_dates():
+    for d in (date(2007, 4, 6), date(2010, 4, 2), date(2012, 4, 6), date(2023, 4, 7), date(2026, 4, 3)):
+        assert W.good_friday(d.year) == d
+
+
+def test_good_friday_releases_are_excluded_and_counted():
+    t = datetime(2010, 4, 2, 12, 30, tzinfo=UTC)                      # bar present on Good Friday
+    rows, _ = W.count_span("X", [("NFP", t)], _weekday_bars(date(2010, 3, 22), 15))
+    assert rows["NFP"]["good_friday"] == 1 and rows["NFP"]["release_bar"] == 0 and rows["NFP"]["usable"] == 0
+
+
+def test_baseline_excludes_every_table_date_not_only_the_releases_used():
+    t = datetime(2024, 6, 7, 12, 30, tzinfo=UTC)
+    times = _weekday_bars(date(2024, 6, 3), 6)                        # exactly 5 other days
+    other = {date(2024, 6, 7): {"NFP"}, date(2024, 6, 4): {"FOMC"}}   # an untimed meeting on 4 Jun
+    rows, _ = W.count_span("X", [("NFP", t)], times, table=other)
+    assert rows["NFP"]["usable"] == 0                                  # 4 days left < 5
+
+
+def test_study_table_holds_unscheduled_and_untimed_rows():
+    tab = W.table_events("STUDY")
+    for d in (date(2008, 1, 22), date(2007, 8, 17), date(2008, 10, 8), date(2006, 3, 28)):
+        assert "FOMC" in tab[d]
+    assert {"CPI", "FOMC"} <= tab[date(2008, 9, 16)]
+
+
+def test_early_close_days_are_kept_out_of_baselines():
+    t = datetime(2024, 6, 7, 12, 30, tzinfo=UTC)
+    times = _weekday_bars(date(2024, 6, 3), 6)
+    rows, _ = W.count_span("X", [("NFP", t)], times, exclude={date(2024, 6, 4)})
+    assert rows["NFP"]["usable"] == 0
+    full = {datetime(2024, 6, 3, 20, 55, tzinfo=UTC)}                 # Mon last bar 4:55 PM ET
+    early = {datetime(2024, 6, 4, 18, 25, tzinfo=UTC)}                # Tue last bar 2:25 PM ET
+    weekend = {datetime(2024, 6, 8, 12, 0, tzinfo=UTC)}               # Sat
+    assert W.early_close_dates(full | early | weekend) == {date(2024, 6, 4)}
+
+
+def test_used_events_keep_only_scheduled_rows_inside_the_span(tmp_path):
+    p = tmp_path / "e.csv"
+    p.write_text("date,event,time_et,scheduled,source_id\n"
+                 "2021-04-02,NFP,08:30,true,x\n2021-05-07,NFP,08:30,true,x\n"
+                 "2021-05-12,CPI,08:30,false,x\n2026-09-11,CPI,08:30,true,x\n")
+    assert W.events_used(str(p)) == [("NFP", datetime(2021, 5, 7, 12, 30, tzinfo=UTC))]
+
+
+def test_baseline_stays_within_fifteen_trading_days():
+    days = _weekdays(date(2024, 1, 1), 61)
+    d0 = days[30]
+    events = {d0} | {days[30 + k] for k in range(-12, 13)}            # +-1..12 all hold releases
+    times = {datetime.combine(d, datetime.min.time(), tzinfo=W.NY).replace(hour=8, minute=30).astimezone(UTC)
+             for d in days}
+    t = datetime.combine(d0, datetime.min.time(), tzinfo=W.NY).replace(hour=8, minute=30).astimezone(UTC)
+    got = W.baseline_days(t, W.dates_by_clock(times), events)
+    assert sorted(got) == sorted(days[30 + k] for k in (-15, -14, -13, 13, 14, 15))
+
+
+def test_baseline_tie_breaks_to_the_earlier_day():
+    days = _weekdays(date(2024, 1, 1), 61)
+    d0 = days[30]
+    events = {d0, days[35]} | {days[30 + k] for k in (-4, -3, -2, -1, 1, 2, 3, 4)}
+    times = {datetime.combine(d, datetime.min.time(), tzinfo=W.NY).replace(hour=8, minute=30).astimezone(UTC)
+             for d in days}
+    t = datetime.combine(d0, datetime.min.time(), tzinfo=W.NY).replace(hour=8, minute=30).astimezone(UTC)
+    got = W.baseline_days(t, W.dates_by_clock(times), events)
+    assert days[20] in got and days[40] not in got                     # -10 kept, +10 dropped
+
+
+def test_missing_horizon_window_and_atr_history_are_counted():
+    t = datetime(2024, 6, 7, 12, 30, tzinfo=UTC)
+    times = _weekday_bars(date(2024, 6, 3), 6)
+    times |= {t + k * W.STEP for k in range(-12, 36)} - {t + 2 * W.STEP}  # window, minus the +15 bar
+    times.add(datetime(2024, 6, 7, 19, 55, tzinfo=UTC))                     # 3:55 PM ET bar present
+    sessions = sorted({W.session_of(x) for x in times})
+    rows, _ = W.count_span("X", [("NFP", t)], times, sessions=sessions)
+    c = rows["NFP"]
+    assert c["usable"] == 1 and c["missing_h2"] == 1 and c["missing_h0"] == 0 and c["missing_h11"] == 0
+    assert c["missing_1pm"] == 0 and c["window_incomplete"] == 1 and c["atr_short"] == 1
+
+
+def test_2026_check_lists_duplicate_differences(tmp_path):
+    ref = tmp_path / "ref.csv"
+    ref.write_text("date,event,time_et,source\n2026-01-09,NFP,08:30,x\n")
+    new = tmp_path / "new.csv"
+    new.write_text("date,event,time_et,scheduled,source_id\n2026-01-09,NFP,08:30,true,y\n2026-01-09,NFP,08:30,true,y\n")
+    with pytest.raises(SystemExit, match=r"new table only \[\('2026-01-09'"):
+        W.check_2026(str(new), str(ref))
+
+
+def test_2026_check_does_not_list_post_span_rows_found_in_both_files(tmp_path):
+    ref = tmp_path / "ref.csv"
+    ref.write_text("date,event,time_et,source\n2026-01-09,NFP,08:30,x\n2026-11-06,NFP,08:30,x\n")
+    new = tmp_path / "new.csv"
+    new.write_text("date,event,time_et,scheduled,source_id\n2026-01-09,NFP,08:30,true,y\n2026-11-06,NFP,08:30,true,y\n")
+    assert W.check_2026(str(new), str(ref)) == (1, [])
+
+
+def test_window_runs_from_bar_minus_12_to_bar_plus_35_inclusive():
+    t = datetime(2024, 6, 7, 12, 30, tzinfo=UTC)
+    base = _weekday_bars(date(2024, 6, 3), 6) | {datetime(2024, 6, 7, 19, 55, tzinfo=UTC)}
+    full = base | {t + k * W.STEP for k in range(-12, 36)}
+    for gone, expect in ((None, 0), (35, 1), (-12, 1), (36, 0), (-13, 0)):
+        times = full - ({t + gone * W.STEP} if gone is not None else set())
+        times |= {t + 36 * W.STEP, t - 13 * W.STEP} - ({t + gone * W.STEP} if gone in (36, -13) else set())
+        rows, _ = W.count_span("X", [("NFP", t)], times)
+        assert rows["NFP"]["window_incomplete"] == expect, gone

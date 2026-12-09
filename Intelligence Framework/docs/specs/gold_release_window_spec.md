@@ -1,7 +1,8 @@
 # Spec GRW-1: gold around US releases, measured on our own data (descriptive pre-registration draft)
 
-**Status: DRAFT 2026-12-08.** Not frozen, not run. No price around any
-release has been computed for this spec.
+**Status: DRAFT rev 1, 2026-12-08.** Not frozen and not run. No price
+around any release has been computed for this spec. The counts step reads
+bar times only.
 - The owner approved the study on 8 Dec 2026 ("yes gold around US releases
   measured on our own data"), following
   `docs/reports/gold_market_research_2026-12-08.md` §5 item 2.
@@ -24,17 +25,18 @@ on our own feed:
 ## 1. Questions
 
 - **Q1. Window.** At each 5-minute bar from 60 minutes before to 180
-  minutes after a release, how large is gold's bar range compared with a
-  normal day at the same clock time? Which bars are "elevated"?
+  minutes after a release (offsets −12 … +35), how large is gold's bar
+  range compared with normal days at the same clock time? Which bars are
+  elevated beyond what noise produces?
 - **Q2. Spread** (2021–2026 only; the only span with bid/ask data). How
-  wide is the bid-ask spread at each 5-minute close from 60 minutes before
-  to 60 minutes after, against a normal day?
-- **Q3. Size.** What is the median absolute move from the release to +5,
-  +15, +60 and +120 minutes, in dollars and in daily ATR? And the move over
-  the 60 minutes before the release?
-- **Q4. Direction** (2021–2026 only, §2.3). How often does the sign of the
-  first 5 and 15 minutes match the sign at +60, +120 and the 1:00 PM PT
-  close?
+  wide is the bid-ask spread at each 5-minute close from offset −12 to +12,
+  against normal days?
+- **Q3. Size** (2021–2026 only, §2.3). What is the median absolute move
+  from the release to +5, +15, +60 and +120 minutes, in session ATR and in
+  dollars? And the absolute move over the 60 minutes before?
+- **Q4. Direction** (2021–2026 only, §2.3). Does the first 5 or 15
+  minutes' direction carry on over the **following**, non-overlapping
+  stretch?
 
 Each question is answered separately for **payrolls (NFP), CPI and FOMC**.
 
@@ -43,12 +45,19 @@ Each question is answered separately for **payrolls (NFP), CPI and FOMC**.
 ### 2.1 Spans
 - **STUDY, 2006-03-21 → 2013-12-30:** XAU_USD M5 mid
   (`~/intel_study_archives/gold_subhourly_study/XAU_USD_M5_STUDY.csv`,
-  hashes in its `data_hashes.json`). **Q1 and Q3 only.**
+  hashes in its `data_hashes.json`). **Q1 only** (§2.3).
 - **USED, 2021-04-27 → 2026-09-09** (learning only, never evidence):
-  XAU_USD M5 mid and M5 bid/ask closes
+  XAU_USD M5 mid and M5 bid/ask
   (`~/intel_study_archives/gold_subhourly_used/XAU_USD_M5_USED.csv`,
   `XAU_USD_M5_BA_USED.csv`). **Q1–Q4.**
+  - The bid/ask file has the same 381,285 timestamps as the mid file. No
+    spread is zero, negative or unparseable. The mid close equals
+    (bid + ask) ÷ 2 within $0.0005 in every row (VERIFIED by the reviewer).
 - **2014–2021 is sealed and is never read.**
+- **Bar labels:** OANDA labels each bar by its open time. A bar labelled
+  12:30 UTC covers 12:30:00–12:34:59. The close of bar −1 is therefore the
+  last quote before the release (VERIFIED by the reviewer: every daily
+  break runs from a last bar at 16:55 ET to a first bar at 18:00 ET).
 
 ### 2.2 Release times
 - **2006–2013:** `us_events_2005_2013.csv`, scheduled rows only.
@@ -56,6 +65,9 @@ Each question is answered separately for **payrolls (NFP), CPI and FOMC**.
   - FOMC only where `studies/fomc_statement_times_2006_2013.csv` gives a
     sourced time (19 meetings, per GNC-1). The untimed meetings are
     excluded, never given a blanket time.
+  - 4 of the 19 times come from a posting time (12:20–12:35 PM ET), so the
+    release bar may be up to 2 bars off. They are reported with and
+    without those 4.
 - **2021–2026:** a new table, `studies/us_events_2021_2026.csv`. It is built
   the way the 2005–2013 table was:
   - each NFP and CPI date comes from the BLS release archive;
@@ -65,8 +77,10 @@ Each question is answered separately for **payrolls (NFP), CPI and FOMC**.
 
   **Failing check:** inside the USED price span (through 2026-09-09), its
   2026 rows must equal `studies/us_events_2026.csv` exactly (date, event,
-  time). Any difference stops the run. Rows after the span cannot enter a
-  measurement; the runner lists them and never compares them away silently.
+  time). Any difference stops the run, and both one-sided differences are
+  printed. Rows after the span cannot enter a measurement. The runner lists
+  the ones that are in only one file. Rows after the span that are in both
+  files agree and are not listed.
   - *Amended 2026-12-08, old → new:* "all 2026 rows" → "2026 rows inside the
     price span". The full comparison failed only on NFP 2026-11-06 and CPI
     2026-11-10. Both are in `us_events_2026.csv` but not yet in the saved BLS
@@ -79,144 +93,394 @@ Each question is answered separately for **payrolls (NFP), CPI and FOMC**.
     statement page.
   - **CPI and NFP dates** come from the BLS archive index pages saved on
     1 Nov 2026, cross-checked against ALFRED vintage dates.
-  - **The 8:30 AM ET time for CPI and NFP is assumed, not read.** bls.gov
-    blocked every request (HTTP 403). Inside 2026 the times agree with the
-    separately sourced `us_events_2026.csv`.
+  - **The 8:30 AM ET time for CPI and NFP is assumed, not read.**
+    - bls.gov blocked every request (HTTP 403).
+    - Inside 2026 the times agree with the separately sourced
+      `us_events_2026.csv`.
+    - For 2021–2025 the time is NOT CHECKED against a source. It matches
+      long-standing BLS practice (INFERRED).
+    - Whether `us_events_2026.csv`'s own times were read from the page is
+      also NOT CHECKED.
   - The October 2025 CPI and jobs reports were not published (the
     shutdown), so they are absent.
   - Five jobs reports fell on a day other than Friday; each is listed in the
     archive's checks.
 - **Time conversion:** ET → UTC through `zoneinfo` (US Eastern), so
-  daylight-saving weeks are handled. A release whose 5-minute bar is
-  missing from the data is excluded and counted.
+  daylight-saving weeks are handled (tested).
+- **Good Friday releases are excluded and listed in both spans.**
+  - Gold is shut, or nearly empty, on Good Friday.
+  - The STUDY payrolls on Good Friday (2007-04-06, 2010-04-02,
+    2012-04-06) have a release bar but 28–42 of 48 window bars missing.
+  - The USED ones (2023-04-07, 2026-04-03) have no bar at all.
+- **A release whose 5-minute bar is missing** is excluded and counted.
 
-### 2.3 Why Q4 does not run on 2006–2013
-GNC-1 (`gold_news_continuation_spec.md`, DRAFT, not run) owns the question
+### 2.3 What may be read on 2006–2013, and why
+GNC-1 (`gold_news_continuation_spec.md`, DRAFT, not frozen, not run) owns
 "does the first 30 minutes' direction after NFP or CPI carry on" on
-2006–2013. Measuring direction persistence on that span here would spend
-its data before it runs. The runner refuses to compute Q4 on STUDY, and a
-test enforces it.
+2006–2013. Anything that reveals that direction, or the size of GNC-1's
+stop window, would spend its data before it runs.
 
-Q1–Q3 measure *how much* and *when*, not *which way*. GNC-1 tests which
-way, so Q1–Q3 do not touch it.
+- **Bar ranges alone are direction-free.** But Q3's absolute moves at
+  several horizons, combined with Q1's per-bar ranges, form a
+  variance-ratio test (review H3).
+  - Var(0→60) = Var(0→15) + Var(15→60) + 2·Cov.
+  - So comparing them reveals the sign of the covariance between the first
+    15 minutes and the next 45. That is continuation versus reversal over
+    the start of GNC-1's holding period: weak, but it is direction
+    information.
+  - Q1 and Q3 in ATR over the first 15–30 minutes would also show the size
+    of GNC-1's stop window, and so its floor and cap skip rates (GNC-1
+    §3.2).
+- **Rule:** on STUDY the full step computes **only Q1's range ratios.**
+  - These are dimensionless, one per offset.
+  - There is no move (signed or absolute), no dollar or ATR figure, and no
+    statistic that combines offsets.
+  - Q2, Q3 and Q4 run on USED only.
+  - The full step (not yet written) will refuse anything else on STUDY,
+    and a test with a named mutant will enforce it.
+- **Residual, accepted:** the range ratio near bar 0 says something about
+  how much the first bars move relative to normal days, but nothing about
+  their size in ATR or their direction.
+- **Any later GNC-1 change** to its window, floors, caps or exit is
+  GNC-2, and must cite GRW-1 as seen.
+- **If GNC-1 is frozen first** (sha pinned), a later GRW-2 may add Q3 on
+  STUDY.
 
 ## 3. Definitions
 
-- **Release bar:** the 5-minute bar that opens at the release time.
+- **Release bar (bar 0):** the 5-minute bar that opens at the release time.
   Offsets are counted in bars from it: bar −12 opens 60 minutes before.
+- **Reference price:** the close of bar −1 (the last quote before the
+  release).
+- **Horizons, as bar closes:**
+  - +5 is bar 0, +15 is bar 2, +60 is bar 11, +120 is bar 23.
+  - The 1:00 PM PT close is the close of the bar that opens at 3:55 PM ET.
+  - The pre-release move runs from the close of bar −13 to the close of
+    bar −1.
+  - For USED FOMC (2:00 PM ET) the 1 PM PT close is the same bar as +120.
+    FOMC therefore has two distinct Q4 horizons, and both include the
+    2:30 PM ET press conference.
+- **A missing horizon bar** means that statistic is skipped and counted for
+  that release.
 - **Bar range:** high − low of the bar (mid prices).
-- **Normal-day baseline:** for each release, up to 10 trading days within
-  ±15 trading days that hold no NFP, CPI or FOMC release. Each baseline
-  bar is the same ET clock time as the matching offset.
-  - A baseline day missing that bar is skipped for that offset.
-  - Fewer than 5 baseline days at an offset leaves that offset blank for
-    that release.
-- **Range ratio** at offset k = the release's bar range at k ÷ the median of
-  its baseline bar ranges at k. The profile is the **median across
-  releases** of that ratio, with the 25th and 75th percentiles.
-- **Elevated:** median ratio ≥ 1.5. The window is reported as the first and
-  last elevated offsets, plus any gap inside it. 1.5 is fixed here, before
-  any data; 1.25 and 2.0 are reported beside it.
-- **Spread** at a bar = ask close − bid close. The profile is the median
-  across releases, as a ratio to the same-clock baseline and in dollars.
-  Honest limit: this is the spread at the bar's close, not the widest
-  spread inside the bar.
-- **Move** from offset a to b = mid close at b − mid close at a.
-  - Size in dollars.
-  - Size in daily ATR: the 14-day ATR from completed days before the
-    release day.
-- **Direction match** (Q4): sign of the move from the release-bar open to
-  the close of bar +0 (5 min) or +2 (15 min), against the sign of the move
-  from the release-bar open to +60, +120 and the 1:00 PM PT close that day.
-  Zero moves count as no match.
-  - Control 1: 50%.
-  - Control 2: the same statistic with the early sign shuffled across
-    releases (10,000 shuffles, seed fixed).
+- **Normal-day baseline:**
+  - For each release, up to 10 trading days within ±15 trading days
+    (nearest first, ties to the earlier day).
+  - "Trading days" are the dates holding a bar at the release's ET clock
+    time. One fixed set is chosen at that clock time.
+  - Then, at each offset, a baseline day missing that bar is skipped for
+    that offset. Fewer than 5 baseline days at an offset leaves the offset
+    blank for that release.
+  - **Excluded from every baseline:**
+    - every date in the event tables, scheduled or not, timed or not
+      (review M1);
+    - early-close weekdays: the last bar before 5 PM ET opens before
+      4 PM ET. That is 28 in STUDY and 44 in USED. All 44 in USED are US
+      market holidays or holiday eves (OBSERVED in the listed dates).
+  - Fewer than 5 baseline days at the release clock makes the release
+    unusable.
+- **Range ratio** at offset k = the release's bar range at k ÷ the median
+  of its baseline bar ranges at k.
+  - A zero baseline median leaves that offset blank for that release, and
+    it is counted. STUDY has zero-range bars: 7.4% of 2006 afternoon bars
+    on non-release days, per the reviewer.
+  - The profile is the **median across releases** of the ratio, with the
+    25th and 75th percentiles.
+- **Noise ceiling (review H2):**
+  - Take N pseudo-releases, with N the cell's usable count.
+  - They sit at the same ET clock on days in the same span that are
+    neither table dates, early closes nor Good Fridays. They have the
+    weekday mix of the cell's releases and the same baseline rule.
+  - 2,000 draws, seed 20261208.
+  - Each draw gives a median-ratio profile. The ceiling is the 95th
+    percentile of the profile's maximum over offsets −12 … +35.
+- **Elevated offset:** median ratio ≥ 1.5 **and** above the noise ceiling.
+- **Window (the one headline per event):** the contiguous run of elevated
+  offsets that contains or touches bar 0 (starts at bar +1 or ends at
+  bar −1).
+  - Elevated offsets outside that run are listed as isolated. They never
+    stretch the window.
+  - The 1.25 and 2.0 lines are shown as context only.
+  - The bootstrap intervals are pointwise, so the window is never read
+    from them.
+- **Spread** at a bar = ask close − bid close.
+  - The profile covers offsets −12 … +12: the median across releases,
+    as a ratio to the same baseline days and in dollars.
+  - "At the release" means the close of bar −1 and the close of bar 0.
+  - Honest limit: this is the spread at the bar's close, a lower bound on
+    the widest spread inside the bar.
+- **Session ATR** (USED only):
+  - the mean true range of the 14 completed sessions before the release's
+    session;
+  - sessions run 3:00 PM PT to 2:00 PM PT (gold's trading day), and are
+    built from the M5 bars;
+  - the in-progress session is never used (M42; tested);
+  - a release with fewer than 14 completed sessions before it is skipped
+    for ATR figures and counted (1 per event, at the start of the span).
+  - **ATR is the headline unit.** Gold rose from about $1,800 to over
+    $4,000 across 2021–2026 (figures from the GRL-1 review), so dollar
+    sizes are dominated by recent years.
+- **Direction (Q4), on non-overlapping segments (review H1):**
+  - E = close of bar e − reference, with e = 0 (5 min) or e = 2 (15 min).
+  - L = close of the horizon bar − close of bar e. Horizons: +60, +120 and
+    the 1 PM PT close.
+  - Match = sign(E) = sign(L). A zero E or a zero L counts as no match, in
+    every control.
+  - **Chance is 50%.** Control: L shuffled across the cell's releases,
+    10,000 shuffles, seed 20261208.
+  - **The overlapping count** (the playbook's measure: sign(E) against
+    sign(E + L)) is reported only beside its own null. That null takes
+    each release's own E plus another release's L, scaled by the ratio of
+    their session ATRs, over 10,000 shuffles.
+    - It is never compared with 50%.
+    - Under a random walk its chance rate is 0.5 + arcsin(ρ)/π, with
+      ρ = √(Var E ÷ Var(E + L)): about 0.6–0.7 here (INFERRED, review H1;
+      GNC-1's amendment gives 59–65%).
+  - Q4 is reported for 2021–2025 alone beside the full span. The 2026
+    releases are where GNC-1's idea came from
+    (`gold_2026_release_reactions.py` read about 21 of them).
+  - **Q4 cannot be cited for or against GNC-1.**
+  - Releases whose horizon spans another table event that day are flagged:
+    - CPI 2024-06-12, whose +120 and 1 PM PT horizons span that day's
+      FOMC;
+    - the STUDY CPI days with an afternoon FOMC, listed in §4.1 (STUDY
+      runs no Q4).
 
 ## 4. Counts and honesty
 
 - **Each release is one observation.** Releases are days apart, so they are
-  independent by construction.
-- **Expected N** (to be confirmed by a counts-only run before freezing; no
-  price is read in that run):
-  - STUDY: about 93 NFP, 93 CPI, 19 FOMC;
-  - USED: about 64 NFP, 64 CPI, 43 FOMC.
+  non-overlapping by construction. Volatility regimes are handled by the
+  local baseline.
 - **Any cell under 20 is reported INSUFFICIENT,** with its numbers shown
-  but not summarised. STUDY FOMC (19) falls here unless the count changes.
-- **Same-day releases:** CPI and FOMC on one day are counted under both
-  events, but kept out of each other's baseline. The overlap is listed.
-- **Uncertainty:** each profile point carries a bootstrap 90% interval
-  across releases (10,000 resamples, seed fixed).
+  but not summarised. STUDY FOMC (19) falls here.
+- **Same-day releases:** a release on a day holding another table event is
+  counted under its own event and listed. Every table date is kept out of
+  every baseline.
+- **Uncertainty:** each profile point carries a pointwise bootstrap 90%
+  interval across releases (10,000 resamples, seed 20261208).
+- **M41 does not apply:** a descriptive spec with no effect estimate and
+  no verdict.
 
-### 4.1 Counts (counts-only run, Tue 8 Dec 2026; bar times only, no price read)
+### 4.1 Counts (counts-only run rev 1, Tue 8 Dec 2026; bar times only, no price read)
 
-Via `scripts/reality_run.py --no-env --code <worktree>`: exit 0, project
-UNCHANGED by hash. The counting code has 10 tests, and six mutants were
-caught.
+**Run:** `scripts/reality_run.py --no-env --code <worktree> script <worktree>/studies/gold_release_window_study.py counts <STUDY M5> <USED M5>`.
+- Exit 0; stderr empty; project files UNCHANGED (verified by hash).
+- Output directory: `reality_run_o6kxx4md`.
+- 2026 check passed: 22 rows inside the price span. The rows after the
+  span, in one file only, are NFP 2026-11-06 and CPI 2026-11-10.
 
-| Span | Event | Releases | Release bar present | Usable (≥ 5 normal days) | Status |
-|---|---|---|---|---|---|
-| STUDY | NFP | 93 | 93 | 93 | ok |
-| STUDY | CPI | 93 | 93 | 93 | ok |
-| STUDY | FOMC | 19 | 19 | 19 | **INSUFFICIENT** (declared, §4) |
-| USED | NFP | 64 | 62 | 62 | ok |
-| USED | CPI | 63 | 63 | 63 | ok |
-| USED | FOMC | 43 | 43 | 43 | ok |
+| Span | Event | Releases | Good Friday (excluded) | Release bar | Usable | Usable missing a horizon bar (+5/+15/+60/+120/1 PM) | Usable with a window bar missing | Usable with < 14 ATR sessions | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| STUDY | NFP | 93 | 3 | 90 | 90 | 0/0/0/0/0 | 4 | n/a | ok |
+| STUDY | CPI | 93 | 0 | 93 | 93 | 0/0/0/0/0 | 2 | n/a | ok |
+| STUDY | FOMC | 19 | 0 | 19 | 19 | 0/0/0/0/0 | 0 | n/a | **INSUFFICIENT** |
+| USED | NFP | 64 | 2 | 62 | 62 | 0/0/0/0/0 | 0 | 1 | ok |
+| USED | CPI | 63 | 0 | 63 | 63 | 0/1/0/0/0 | 1 | 1 | ok |
+| USED | FOMC | 43 | 0 | 43 | 43 | 0/0/0/0/0 | 0 | 1 | ok |
 
-- The two USED payroll releases with no bar are 7 Apr 2023 and 3 Apr 2026,
-  both Good Fridays, when gold is shut.
-- Days with two releases: 30 Oct 2013 (CPI and FOMC) and 12 Jun 2024 (CPI
-  and FOMC).
+- The USED CPI missing its +15 bar is 2022-10-13 (bars +1 and +2 are
+  missing in both the mid and bid/ask files, per the reviewer).
+- **Early-close weekdays kept out of baselines:** 28 in STUDY and 44 in
+  USED.
+- **Release days holding another table event:**
+  - STUDY: 2008-09-16, 2008-12-16, 2009-03-18 and 2009-12-16 (CPI, with
+    an untimed FOMC that afternoon), and 2013-10-30 (CPI and timed FOMC);
+  - USED: 2024-06-12 (CPI and FOMC).
+- **STUDY FOMC times from a posting time:** 4.
+
+**Old → new (rev 0 → rev 1):**
+- STUDY NFP usable 93 → 90: the three Good Fridays, now excluded.
+- Every other usable count is unchanged.
+- Excluding every table date and the early closes from baselines removed
+  no release (the reviewer had predicted this for the table dates).
+- The same-day list grew from 2 to 6 dates: rev 0 listed only pairs of
+  releases it used.
+
+**Tests and mutants.** The counting code has 22 tests (22 passed). 18
+named mutants were each caught on a scratch copy (run with
+`PYTHONDONTWRITEBYTECODE=1`; the unmutated copy passed 22/22). Six of
+them are the ones the reviewer saw survive rev 0's tests:
+- the USED span filter removed;
+- unscheduled rows kept;
+- the ±15-day bound removed;
+- the bound off by one;
+- the tie-break flipped;
+- the post-span list no longer subtracting rows found in both files.
+
+The other twelve:
+- the table dates ignored in baselines;
+- early closes ignored;
+- early closes counted on weekends;
+- the table dropping unscheduled rows;
+- no Good Friday exclusion;
+- the 5-day minimum made strict;
+- no event-date exclusion;
+- a wrong horizon bar;
+- the window one bar short;
+- the ATR minimum broken;
+- the 2026 check's difference made a set;
+- daylight saving ignored.
+
+Three mutants first "failed" only because the edit broke the syntax. They
+were rerun as valid code and caught. The window mutant survived until a
+window-edge test was added.
+
+**Correction.** Rev 0's "six mutants were caught" had no record in the
+validation_log or the archive (review M6). It is replaced by the list
+above, which will be logged.
 
 ## 5. Output
 
 - One report, `studies/gold_release_window_result.md`, written once.
 - **Tables:**
-  - Q1 profile per event and span;
+  - Q1 profile per event and span, with the noise ceiling, the null
+    maximum and minimum, the window and the isolated offsets;
   - Q2 spread profile (USED);
-  - Q3 sizes;
-  - Q4 match rates with both controls (USED).
-- **A plain-English paragraph per event:** "on our feed, gold's 5-minute
-  range is elevated from X minutes before to Y minutes after; the spread is
-  Z times normal at the release; the first 5 minutes' direction held to the
-  1 PM close in A of B releases (chance about half)."
+  - Q3 sizes (USED), in ATR first;
+  - Q4 match rates against 50% and the shuffle control. The overlapping
+    count goes beside its own null. Each is shown for the full span and
+    for 2021–2025.
+- **A plain-English paragraph per event**, for example: "on our feed,
+  gold's 5-minute range is above normal from X minutes before to Y minutes
+  after; the spread is Z times normal at the release. After the first 5
+  minutes, the next stretch went the same way in A of B releases (chance:
+  half)."
 - **What it is for:** the input to a later stand-aside spec (a gold
   RELEASE window), which would be written and reviewed separately. This
   study changes nothing live.
 
 ## 6. What it cannot say
+
 - Nothing about trading the reaction: no entries, stops or costs.
 - Nothing about surprise against the forecast: we hold no forecast or
   actual values.
 - Nothing finer than 5 minutes. The first 90 seconds, where the literature
   puts most of the move, sit inside the release bar.
+- **"Normal days" are not quiet days** (review M5).
+  - They still carry other 8:30 releases (weekly jobless claims every
+    Thursday, PPI, retail sales, GDP).
+  - They mix weekdays, while payrolls fall on Fridays.
+  - A ratio near 1 at 8:30 therefore means "like an ordinary 8:30", not
+    "like nothing happening".
+- FOMC's two Q4 horizons both include the press conference. They cannot
+  separate the statement from the press conference.
 - 2021–2026 is learning data. A pattern there is a hypothesis for a later
   pre-registered test, not evidence.
 
-## 7. Tests (written before the run)
-1. **Time alignment.** NFP on a summer date and on a winter date map to
-   12:30 and 13:30 UTC; the release bar is the bar opening then.
-2. **Baseline exclusion.** No baseline day holds an NFP, CPI or FOMC
-   release; same-day overlaps are kept out of each other's baseline.
-3. **Ratio arithmetic** on hand-built bars.
-4. **Positive control.** On a synthetic series with a planted range spike
-   at bars 0 to +2, the window found is exactly 0 to +2.
-5. **Null control.** Pseudo-releases on random non-release days give a
-   median ratio within 0.9–1.1 at every offset.
-6. **Truncation.**
-   - Each statistic for a release reads no bar after its own +180 offset,
-     or after the 1:00 PM PT close for Q4.
-   - Planted read: a peek one bar beyond is caught.
-7. **STUDY refusal:** Q4 and the spread question on STUDY raise an error.
-8. **Event table check:** a planted mismatch between the new 2026 rows and
-   `us_events_2026.csv` stops the run.
+## 7. Tests
+
+**Written (counts step, 22):**
+- time alignment across daylight saving;
+- STUDY FOMC uses only timed meetings;
+- the nearest-ten baseline;
+- days without a bar at the clock;
+- missing release bars and thin baselines;
+- exactly 5 days is usable;
+- same-day listing;
+- the 2026 check: a planted difference, rows after the span, and
+  duplicate-only differences;
+- Good Friday dates and exclusion;
+- every table date excluded;
+- the STUDY table holds unscheduled and untimed rows;
+- early closes kept out, and their rule;
+- the USED span and scheduled filter;
+- the ±15 bound;
+- the tie-break;
+- the missing horizon, window and ATR-history counts;
+- the window edges at −12 and +35.
+
+**To write with the full step (before the run):**
+1. **Ratio arithmetic** on hand-built bars, including a zero baseline
+   median (blank and counted).
+2. **Positive control (Q1):** on a synthetic series with a planted range
+   spike at bars 0 to +2, the window found is exactly 0 to +2. A planted
+   stray spike at −11 is listed as isolated and does not stretch it.
+3. **Null control (Q1):** the pseudo-release profile, averaged across
+   draws, lies within 0.95–1.05 at every offset. The report prints the
+   null maximum and minimum.
+   - *Old → new:* rev 0's "every offset within 0.9–1.1" fails at about
+     probability 1 under a true null at these N (review H2, simulated).
+4. **Noise-ceiling calibration:** under the null, an offset passes the
+   ceiling in about 5% of draws, matched to each cell's N.
+5. **Q4 positive control:** a synthetic random walk with an inflated first
+   bar.
+   - The overlapping count lands near 0.5 + arcsin(ρ)/π.
+   - The segmented count lands near 50%.
+   - The overlapping count's own null matches the former.
+6. **STUDY guard:** the STUDY output holds only Q1 range ratios. No move,
+   dollar or ATR field and no multi-offset statistic. Asking for Q2–Q4 on
+   STUDY raises an error. A named mutant (the guard removed) is caught.
+7. **ATR (M42):** the in-progress session is excluded; fewer than 14
+   sessions means skip-and-count.
+8. **Truncation:** no statistic reads a bar after +35, or after the
+   3:55 PM ET bar for Q4. A planted peek one bar beyond is caught.
 9. **Spec pin and run once:** refuse unfrozen or changed bytes; refuse a
    second run.
 10. **Named mutants,** each caught, as in GPF-1/2/3.
 
 ## 8. Process
-1. Draft (this) → counts-only run (N per cell, no prices around releases)
-   → independent review → owner sign-off.
-2. sha256 pinned in the runner, then one run through
+
+1. Draft → counts-only run → independent review (done, REQUEST CHANGES)
+   → rev 1 (this) with counts rerun → owner sign-off.
+2. The full step and the tests in §7 are written. Named mutants are run.
+3. sha256 pinned in the runner, then one run through
    `scripts/reality_run.py --no-env`.
-3. The verbatim output is kept in the result file and the validation_log.
+4. The verbatim output is kept in the result file and the validation_log.
+
+## 9. Review record
+
+- **Independent review, 8 Dec 2026: REQUEST CHANGES.**
+  - **HIGH:**
+    - H1: Q4's null was wrong, because the late move contained the
+      early one.
+    - H2: the null control could not pass, and the window had no noise
+      guard.
+    - H3: Q3's horizons on STUDY leaked direction information into
+      GNC-1's data.
+  - **MEDIUM:**
+    - M1: baselines excluded only the events used.
+    - M2: definitions were not pinned.
+    - M3: Good Fridays, missing bars, early closes and zero medians.
+    - M4: Q4 included the 2026 releases behind GNC-1.
+    - M5: what "normal day" means.
+    - M6: weak tests (six mutants survived), and an unrecorded mutant
+      claim.
+  - **LOW:**
+    - wording;
+    - the `check_2026` docstring and its set difference;
+    - the 2021–2025 times;
+    - the same-day list;
+    - the POSTED_TIME rows;
+    - dollars vs ATR;
+    - M41;
+    - tense;
+    - zero moves.
+  - Every finding is addressed above.
+- **Rev 0 → rev 1** (old → new):
+  - **Q3:**
+    - STUDY and USED → USED only.
+    - Dollars and daily ATR → session ATR first (M42), then dollars.
+  - **Q4:**
+    - The overlapping match against 50% and a sign shuffle → segmented
+      match against 50% and an L shuffle.
+    - The overlapping count is kept only beside its own null.
+    - Reported for 2021–2025 alone as well.
+  - **Window:**
+    - The first and last offsets ≥ 1.5 → the contiguous run around bar 0
+      that also passes a noise ceiling.
+    - Isolated offsets are listed.
+  - **Null control:** 0.9–1.1 at every offset → the averaged profile
+    within 0.95–1.05.
+  - **Baselines:**
+    - The events used → every table date, plus early closes.
+    - The fixed-set-then-skip rule is stated.
+  - **Exclusions:** Good Friday releases are excluded in both spans;
+    missing horizon bars are skip-and-count; a zero median leaves the
+    offset blank.
+  - **Definitions pinned:**
+    - the reference price;
+    - the horizons as bar closes;
+    - Q1 offsets −12 … +35;
+    - Q2 offsets −12 … +12;
+    - the 1 PM PT bar and the FOMC press-conference note.
+  - Counts rerun (§4.1).
