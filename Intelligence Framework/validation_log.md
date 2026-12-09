@@ -10280,3 +10280,42 @@ Owner sign-off Wed 9 Dec 2026: "approve the fib spec". Frozen as rev 2 in `43e9e
   - Applying the rule reproduced R45's 151 and 96 exactly, and reproduced `research_archive_legs` bar for bar.
   - GFH-1's spec named the raw files, and neither the independent review nor I checked them against the weekend rule.
 - **Prevention:** BRK-1 now converts every STUDY instrument with `history_study_convert.convert` before the span cut. Its counts step prints whether the converted bars are identical to `research_archive_legs`. A mutant that skips the rule is caught by a test.
+
+## 2026-12-09 — GFH-2 RESULT (R59): the corrected Fibonacci re-run gives the same answer as R58
+
+- **What ran:** GFH-2 (`docs/specs/gold_fib_holds_v2_spec.md`, frozen rev 0, sha `a2acefa0…`, commit ca35889). GFH-1's frozen runner, imported unchanged (sha `1d326196…` checked at run time), on STUDY bars converted by the approved weekend rule. Owner: "yes do the corrected fib re-run".
+- **Not blind:** R58's outcome was known when this was run. It answers one question only: does the weekend-rule correction change R58?
+- **Run:** Wed 9 Dec 2026 3:19 PM PT, `scripts/reality_run.py --no-env --code <worktree> script … full ~/intel_study_archives …/gold_fib_holds_v2_result.md`. Exit 0; project files UNCHANGED by hash. The report is in `studies/gold_fib_holds_v2_result.md`, verbatim.
+- **Data check printed by the run:** STUDY converted daily, 4-hour and 1-hour bars identical to `research_archive_legs`: True for all three. Dropped Saturday-session bars: D 137, H4 328, H1 562, M15 581, M5 583. Folded Sunday-session bars: D 204, H4 434, H1 771, M15 902, M5 1,125. USED: no weekend bars, nothing changed.
+
+### Primary (12 cells, STUDY, Holm m = 12 at 10%)
+
+| TF | level | R58 (unconverted) | R59 (converted) | R59 p |
+|---|---|---|---|---|
+| 4-hour | 38.2 | −6.0 [−17.1, +5.4] | −5.1 [−16.3, +5.8] | 0.439 |
+| 4-hour | 50.0 | −2.2 [−11.7, +7.1] | +1.1 [−7.9, +9.6] | 0.834 |
+| 4-hour | 61.8 | −0.6 [−10.1, +8.7] | −4.4 [−14.1, +5.2] | 0.443 |
+| 4-hour | 78.6 | −1.7 [−10.7, +7.2] | −2.0 [−11.0, +6.6] | 0.697 |
+| 1-hour | 38.2 | +2.3 [−4.8, +9.2] | +2.0 [−4.8, +8.9] | 0.627 |
+| 1-hour | 50.0 | +1.6 [−4.2, +7.2] | +0.8 [−4.9, +6.4] | 0.816 |
+| 1-hour | 61.8 | +0.6 [−4.4, +5.8] | +0.4 [−4.5, +5.6] | 0.885 |
+| 1-hour | 78.6 | −5.3 [−10.2, −0.4] | −5.3 [−10.3, −0.2] | 0.085 |
+| 15-minute | 38.2 | −2.8 [−7.4, +1.6] | −2.5 [−7.0, +1.8] | 0.343 |
+| 15-minute | 50.0 | +0.0 [−3.1, +3.1] | +0.3 [−2.9, +3.4] | 0.870 |
+| 15-minute | 61.8 | +2.8 [+0.1, +5.4] | +2.6 [−0.0, +5.2] | 0.103 |
+| 15-minute | 78.6 | +0.1 [−2.2, +2.5] | +0.1 [−2.2, +2.4] | 0.954 |
+
+(Level hold rate minus its two neighbours' mean, in points; 90% week-block interval.)
+
+- **No level SUPPORTED; no cell passed Holm** (smallest p 0.085 × 12 is far above 0.10). The largest move from R58 is the 4-hour 61.8 cell (−0.6 → −4.4) and the 4-hour 50 cell (−2.2 → +1.1); both stay well inside their intervals. Every cell keeps an interval spanning or touching zero. Six estimates above zero, six below.
+- **USED (2021–2026) reproduces R58 exactly:** the USED sections of the two reports (216 lines) and the USED column of the primary table are identical by `diff`. Positive control: the same diff on the STUDY sections reports 270 changed lines.
+- **Chance check:** 92 of 1,684 descriptive cells had intervals excluding zero (R58: 104), against about 168 expected by chance.
+
+### Reading
+
+- **R58 stands with the correction applied.** On gold, Fibonacci levels do not hold more often than the prices next to them, on converted and unconverted STUDY bars alike. The R58 CORRECTION label ("STUDY daily, 4-hour and 1-hour on unconverted bars") is answered by R59: the conclusion does not depend on it.
+
+### Tests and mutation record
+
+- 5 tests (`tests/test_gold_fib_holds_v2.py`). Full suite before the commit: 1,937 passed, 10 skipped, 3 deselected, 16 xfailed.
+- 10 mutants (`studies/gold_fib_holds_v2_mutants.py`, scratch copies, `PYTHONDONTWRITEBYTECODE=1`): the weekend rule skipped; daily, 15-minute and 5-minute left unconverted; weekly built from the unconverted daily; each run-once guard removed (spec sha, GFH-1 runner sha, existing report); the sealed check, the forward skip and the before-span refusal removed. **10 of 10 caught** before the pin, and again after it.
