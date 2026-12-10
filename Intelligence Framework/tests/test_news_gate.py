@@ -1,13 +1,10 @@
 """
 test_news_gate.py
 
-Pins news_gate.covered_through, the calendar's coverage rule shared by the
-calendar fetch and the gold week-ahead plan: the ForexFactory feed is a
-Sun–Sat week in US Eastern time, so a calendar covers through 23:59:59 ET on
-the Saturday of its newest event's week (docs/specs/decision_logic_spec.md D5).
-
-The GBP/AUD and GBP/JPY gate tests that stood here were removed with the
-gate itself on 2026-12-10 (GBP removal, validation_log).
+Pins news_gate.covered_through, the calendar's coverage rule used by the
+gold week-ahead plan: the ForexFactory feed is a Sun–Sat week in US Eastern
+time, so a calendar covers through 23:59:59 ET on the Saturday of its newest
+event's week.
 
 Expected values are worked by hand from the calendar (Thu 10 Dec 2026;
 EST = UTC-5, EDT = UTC-4), not produced by the function under test.

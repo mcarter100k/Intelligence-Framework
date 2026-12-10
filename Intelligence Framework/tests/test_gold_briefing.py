@@ -180,7 +180,7 @@ def test_missing_calendar_is_unknown(bars, base, tmp_path):
 def test_history_not_live_until_a_row_exists(bars, base, tmp_path):
     path = tmp_path / "notification_log.csv"
     path.write_text("timestamp_utc,category,pairs,decision_state,summary\n"
-                    "2026-11-01T00:00:00Z,DIGEST,,,d\n2026-11-01T00:00:00Z,BREAKING,,,x\n")
+                    "2026-11-01T00:00:00Z,ALERT,,,d\n2026-11-01T00:00:00Z,BREAKING,,,x\n")
     assert B.alert_rows(str(path)) == []
     text, _ = render(bars, base, history_rows=B.alert_rows(str(path)))
     assert "Alert history, last 7 days: " + B.HISTORY_NOT_LIVE in text
@@ -381,8 +381,8 @@ def test_a_failed_briefing_reaches_the_owner_as_a_failure(tmp_path, rc, out, why
 @pytest.mark.parametrize("sub,sent", [
     ("BRIEFING", True), ("ARRIVAL", True), ("RELEASE", True), ("BREAK", True), ("LEVEL BREAK", True),
     ("HEARTBEAT", True), ("XHEARTBEAT", False), ("LIVE BRANCH", True), ("XLIVE", False),
-    ("ALERT", False), ("DIGEST", False), ("DECISION", False), ("RECOVERED", False),
-    ("REVIEW", False), ("BREAKING", False), ("XBRIEFING", False), ("SHADOW", False),
+    ("ALERT", False), ("CALENDAR", False), ("UPDATE", False), ("INFO", False),
+    ("BREAKING", False), ("XBRIEFING", False), ("XNUMBERS", False),
 ])
 def test_mute_exemption_exactly_seven(tmp_path, sub, sent):
     import subprocess

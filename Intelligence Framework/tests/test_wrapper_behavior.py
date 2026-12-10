@@ -11,11 +11,8 @@ source. They stayed green while weekly_heartbeat.sh could not even be parsed,
 and none of them could see the Phase 2 defects (docs/specs/visible_failures_spec.md
 D1-D5), each of which was pinned by running the real script.
 
-2026-12-10: the GBP brief and grader wrappers (scheduled_brief.sh,
-scheduled_outcome_check.sh) and their tests were removed with the GBP
-framework (owner ruling, validation_log 2026-12-10). What stays here is the
-weekly heartbeat and the shared helpers the gold BRIEFING tests
-(test_gold_briefing.py, test_briefing_view.py) use to run their wrapper.
+What is here: the weekly heartbeat, and the shared helpers the gold BRIEFING
+tests (test_gold_briefing.py, test_briefing_view.py) use to run their wrapper.
 """
 from _paths import ROOT
 import json
@@ -35,7 +32,7 @@ pytestmark = pytest.mark.skipif(
     reason="needs launchd's /bin/bash and /usr/bin/python3")
 
 
-def _project(tmp_path, storylines_age_h=1):
+def _project(tmp_path):
     proj = tmp_path / "proj"
     (proj / "logs").mkdir(parents=True)
     shutil.copytree(os.path.join(_ROOT, "scripts"), proj / "scripts",
@@ -44,12 +41,7 @@ def _project(tmp_path, storylines_age_h=1):
     # (docs/specs/safe_ledger_writes_spec.md)
     shutil.copy(os.path.join(_ROOT, "ledger_io.py"), proj / "ledger_io.py")
     shutil.copy(os.path.join(_ROOT, "display_time.py"), proj / "display_time.py")
-    now = time.time()
     (proj / "calendar.csv").write_text("time,currency,event,actual,forecast,previous,impact\n")
-    story = proj / "storylines.md"
-    story.write_text("notes\n")
-    old = now - storylines_age_h * 3600
-    os.utime(story, (old, old))
     (proj / "calendar_fetch.py").write_text("print('calendar ok')\n")
     git = lambda *a: subprocess.run(["git", "-C", str(proj), *a], check=True,
                                     capture_output=True)
@@ -138,8 +130,8 @@ def _install_skills(tmp_path, proj):
     return dest
 
 
-def _heartbeat_project(tmp_path, storylines_age_h=1):
-    proj = _project(tmp_path, storylines_age_h=storylines_age_h)
+def _heartbeat_project(tmp_path):
+    proj = _project(tmp_path)
     _install_skills(tmp_path, proj)
     _install_schedule(tmp_path)
     _write_week_of_briefings(proj)
@@ -159,23 +151,6 @@ def test_f9_heartbeat_always_notifies_and_reports_healthy(tmp_path):
     notes = _notes(tmp_path)
     assert 'subtitle "HEARTBEAT"' in notes and "healthy |" in notes
     assert "NEEDS ATTENTION" not in notes
-
-
-def test_f7_an_eight_day_old_storylines_is_not_needs_attention(tmp_path):
-    """Old heartbeat: 'STALE (>7d)' tripped NEEDS ATTENTION at 8 days, inside
-    the owner's 216h cadence."""
-    proj = _heartbeat_project(tmp_path, storylines_age_h=8 * 24)
-    _run(tmp_path, proj, "weekly_heartbeat.sh")
-    assert "NEEDS ATTENTION" not in _notes(tmp_path)
-    assert "STALE" not in _log(proj, "heartbeat")
-
-
-def test_f7_a_past_due_storylines_is_a_due_reminder_not_attention(tmp_path):
-    proj = _heartbeat_project(tmp_path, storylines_age_h=20 * 24)
-    _run(tmp_path, proj, "weekly_heartbeat.sh")
-    log = _log(proj, "heartbeat")
-    assert "DUE (your 9-day cadence; a reminder)" in log
-    assert "NEEDS ATTENTION" not in _notes(tmp_path)
 
 
 # ── the gold BRIEFING in the heartbeat (spec §14.3) ─────────────────────────
@@ -256,10 +231,10 @@ def test_v1_a_needs_attention_heartbeat_is_delivered_while_muted(tmp_path):
 def test_v1_other_categories_stay_muted(tmp_path):
     proj = _heartbeat_project(tmp_path)
     (proj / "ALERTS_MUTED").write_text("")
-    script = f'PROJ="{proj}"; . "{proj}/scripts/notify.sh"; notify "DIGEST" "digest text" "logs/x.log"'
+    script = f'PROJ="{proj}"; . "{proj}/scripts/notify.sh"; notify "ALERT" "alert text" "logs/x.log"'
     env = {"HOME": str(tmp_path / "home"), "PATH": f"{tmp_path / 'bin'}:/usr/bin:/bin"}
     subprocess.run(["/bin/bash", "-c", script], env=env, check=True, timeout=60)
-    assert "digest text" not in _notes(tmp_path)
+    assert "alert text" not in _notes(tmp_path)
     assert "MUTED (not sent" in (proj / "logs" / "x.log").read_text()
 
 
@@ -302,16 +277,16 @@ def test_y3_a_test_copy_heartbeat_is_marked_and_not_an_alert(tmp_path):
     assert "TEST COPY, not the live system · " in notes
 
 
-# ── after the GBP removal (2026-12-10) ───────────────────────────────────────
+# ── gold only (owner ruling 2026-12-10) ─────────────────────────────────────
 
-def test_the_heartbeat_reports_no_gbp_jobs_and_never_asks_for_their_logs(tmp_path):
-    """The GBP brief, grader and shadow lines are gone: with no brief or
-    outcomes logs at all, nothing reads NO LOG, stopped or a shadow tally,
-    and a healthy week stays healthy, summarised by the gold BRIEFING."""
+def test_the_heartbeat_reports_only_the_gold_jobs(tmp_path):
+    """No line for a removed job: nothing reads NO LOG, a run count, a health
+    state or a tally, and a healthy week stays healthy, summarised by the
+    gold BRIEFING."""
     proj = _heartbeat_project(tmp_path)
     _run(tmp_path, proj, "weekly_heartbeat.sh")
     log, notes = _log(proj, "heartbeat"), _notes(tmp_path)
-    for gone in ("NO LOG", "brief ", "outcomes", "shadow:", "health:", "runs:"):
+    for gone in ("NO LOG", "brief ", "health:", "runs:"):
         assert gone not in log, (gone, log)
     assert re.search(r"^briefing \(last \d+d\): ", log, re.M), log
     assert "healthy | briefing" in notes, notes

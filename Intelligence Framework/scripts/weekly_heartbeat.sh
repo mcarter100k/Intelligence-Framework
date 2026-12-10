@@ -35,9 +35,7 @@ lines = []
 # 1. the gold BRIEFING, per trading day: on time, late, market closed or
 # missed (spec §14.3). The BRIEFING catches up from 5-minute slots, so it is
 # judged by its own day logs. Before this, a week with 3 of 5 BRIEFINGs
-# failed read "healthy" (29 Nov 2026). (The GBP brief/grader health state,
-# run counts and shadow tally that stood here were removed with the GBP
-# framework on 2026-12-10.)
+# failed read "healthy" (29 Nov 2026).
 sys.path.insert(0, "scripts")
 try:
     import briefing_catchup
@@ -61,28 +59,14 @@ try:
 except Exception:
     lines.append("calendar: MISSING or unreadable")
 
-# 3. storylines.md header age
-try:
-    head = open("storylines.md", errors="replace").readline().strip()
-    age_d = (datetime.now(timezone.utc).timestamp()
-             - os.path.getmtime("storylines.md")) / 86400
-    # Written by the owner, not a live job: past its 216h (9-day) cadence it
-    # is a DUE reminder, never STALE (visible_failures_spec D5, review F7;
-    # the old "STALE (>7d)" disagreed with the cadence and tripped
-    # NEEDS ATTENTION on a normal week).
-    due = " — DUE (your 9-day cadence; a reminder)" if age_d * 24 > 216 else ""
-    lines.append(f"storylines: {age_d:.0f}d old{due} | {head[:70]}")
-except Exception:
-    lines.append("storylines: MISSING")
-
-# 4. evidence-artifact freshness (regime_log_restore spec item 4a)
+# 3. evidence-artifact freshness (scripts/artifact_freshness.py)
 try:
     import artifact_freshness
     lines.extend(artifact_freshness.check())
 except Exception as e:
     lines.append(f"freshness: check unavailable ({e})")
 
-# 5. installed skills vs a fresh build of their source (owner ruling U1,
+# 4. installed skills vs a fresh build of their source (owner ruling U1,
 # docs/specs/skill_freshness_spec.md). Reported, never repaired.
 try:
     import skill_freshness
@@ -90,7 +74,7 @@ try:
 except Exception as e:
     lines.append(f"skills: SKILL CHECK UNAVAILABLE ({e})")
 
-# 6. the live checkout itself (docs/specs/live_guard_tiers_spec.md, ruling
+# 5. the live checkout itself (docs/specs/live_guard_tiers_spec.md, ruling
 # Y2): git unavailable on the live path is GUARD BLIND; elsewhere a test copy.
 try:
     def _git(*a):

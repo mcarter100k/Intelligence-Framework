@@ -3,10 +3,6 @@
 DEST="$HOME/Library/LaunchAgents"
 
 for name in \
-    com.quis.intelligence.brief-london \
-    com.quis.intelligence.brief-ny \
-    com.quis.intelligence.brief-asia \
-    com.quis.intelligence.outcomes \
     com.quis.intelligence.calendar \
     com.quis.intelligence.heartbeat \
     com.quis.intelligence.briefing \

@@ -14,8 +14,8 @@ zero (AGENTS.md rule 9).
 Read-only: it fetches OANDA bars (through oanda_feed), reads calendar.csv
 and two report files, and writes only PATH, atomically (a temp file in the
 same folder, then a rename), so a failure never leaves a half file. It
-imports the protected gold_levels, gold_briefing, news_gate, regime_detection
-and display_time modules read-only and changes none of them.
+imports the protected gold_levels, gold_briefing, news_gate and display_time
+modules read-only and changes none of them.
 
 Exit codes:
     0  written to PATH
@@ -134,10 +134,6 @@ EVIDENCE = (
     ("Most first pullbacks reach 38.2%; 61.8% is a coin flip; about 1 move in 5 "
      "is wholly given back within 10 sessions. Reaching a level is not holding "
      "it.", "TESTED descriptive", "foundation/research_findings.md R48"),
-    ("Fading a level as price touches it showed no edge (win 50%, median loss "
-     "of the full stop, GBP pairs). Most big turns still happened at a level "
-     "already on the chart, so levels serve stops, targets and context.",
-     "REFUTED", "foundation/research_findings.md R14, R15"),
     ("Waiting for a 30-, 15- or 5-minute break did not beat entering on the "
      "4-hour chart in any cell (2021–2026), and most 5-minute stops sat under "
      "the minimum stop.", "TESTED descriptive",
@@ -425,8 +421,7 @@ def calendar_section(rows, monday, reactions):
                               "day": f"{r['t'].astimezone(PT):%a}", "currency": "USD",
                               "event": r["event"], "impact": "High", "forecast": r["forecast"],
                               "previous": r["previous"], "gold_reaction": reaction_for(kind_of(r["event"]), reactions)})
-    shown = ("High-impact US releases only, Monday to Friday; GBP, AUD and JPY releases in "
-             "the stored calendar are left out.")
+    shown = "High-impact US releases only, Monday to Friday."
     out["note"] = shown if usd else (shown + " The stored calendar has none for this week.")
     return out
 

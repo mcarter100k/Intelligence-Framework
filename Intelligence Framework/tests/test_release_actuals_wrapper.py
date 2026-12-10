@@ -114,7 +114,7 @@ def test_control_another_category_is_still_muted(tmp_path):
     proj = _project(tmp_path)
     (proj / "ALERTS_MUTED").write_text("")
     subprocess.run(["/bin/bash", "-c", f'PROJ="{proj}"; . "{proj}/scripts/notify.sh"; '
-                    f'notify DIGEST "x" "logs/d.log"'],
+                    f'notify ALERT "x" "logs/d.log"'],
                    env={"PATH": f"{tmp_path / 'bin'}:/usr/bin:/bin", "HOME": str(tmp_path / "home"),
                         "INTEL_LIVE_PROJ_PATH": str(proj)}, check=True)
     assert _sent(tmp_path) == []

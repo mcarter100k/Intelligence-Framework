@@ -106,7 +106,7 @@ CAL_ROWS = [  # time (naive UTC), currency, event, forecast, previous, impact
     ("2026-11-22 23:00", "USD", "Sunday Thing", "", "", "High"),        # Sunday: outside Mon-Fri
     ("2026-11-24 13:30", "USD", "Core PCE Price Index m/m", "0.2%", "0.3%", "High"),
     ("2026-11-24 19:00", "USD", "FOMC Meeting Minutes", "", "", "High"),
-    ("2026-11-25 07:00", "GBP", "CPI y/y", "3.6%", "3.5%", "High"),     # not USD
+    ("2026-11-25 07:00", "EUR", "CPI Flash Estimate y/y", "2.2%", "2.1%", "High"),  # not USD
     ("2026-11-25 13:30", "USD", "CPI m/m", "0.3%", "0.4%", "High"),
     ("2026-11-25 15:00", "USD", "Medium Thing", "", "", "Medium"),      # not High
     ("2026-11-25 19:00", "USD", "Federal Funds Rate", "3.75%", "4.00%", "High"),
@@ -115,7 +115,7 @@ CAL_ROWS = [  # time (naive UTC), currency, event, forecast, previous, impact
 OLD_CAL = [  # the week of Sun 15 Nov: what the live calendar holds on Thu 19 Nov
     ("2026-11-16 17:00", "USD", "Fed Chairman Warsh Speaks", "", "", "High"),
     ("2026-11-18 19:00", "USD", "FOMC Meeting Minutes", "", "", "High"),
-    ("2026-11-19 00:30", "AUD", "Employment Change", "25.5K", "-39.3K", "High"),
+    ("2026-11-19 10:00", "EUR", "Final CPI y/y", "2.1%", "2.1%", "High"),
 ]
 
 
@@ -339,7 +339,7 @@ def test_calendar_not_covering_the_week_is_flagged_never_silent(tmp_path, bars):
 
 
 def test_covering_calendar_with_no_us_release_says_so(tmp_path, bars):
-    rows = [("2026-11-25 07:00", "GBP", "CPI y/y", "", "", "High")]
+    rows = [("2026-11-25 07:00", "EUR", "CPI Flash Estimate y/y", "", "", "High")]
     rc, d = run(tmp_path, bars, rows=rows)
     assert rc == 0
     assert d["calendar"]["covers_week"] is True and d["calendar"]["events"] == []
@@ -347,7 +347,7 @@ def test_covering_calendar_with_no_us_release_says_so(tmp_path, bars):
 
 
 def test_an_empty_event_list_always_carries_a_flag_or_a_note(tmp_path, bars):
-    for rows in (OLD_CAL, [("2026-11-25 07:00", "GBP", "CPI y/y", "", "", "High")]):
+    for rows in (OLD_CAL, [("2026-11-25 07:00", "EUR", "CPI Flash Estimate y/y", "", "", "High")]):
         rc, d = run(tmp_path, bars, rows=rows)
         cal = d["calendar"]
         assert cal["events"] == []
@@ -498,7 +498,7 @@ def test_nothing_but_the_output_is_opened_for_writing(tmp_path, bars, monkeypatc
     """Ledger copies sit in the working directory; the run must open none of
     them (or anything else) for writing, and leave every file byte-identical."""
     monkeypatch.chdir(tmp_path)
-    for name in ("calendar.csv", "notification_log.csv", "trade_log.csv", "shadow_signal_log.csv"):
+    for name in ("calendar.csv", "notification_log.csv", "release_actuals_log.csv"):
         src = os.path.join(ROOT, name)
         if name == "calendar.csv":
             write_cal(tmp_path / name, CAL_ROWS)

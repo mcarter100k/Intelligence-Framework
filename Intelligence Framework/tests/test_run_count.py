@@ -1,7 +1,6 @@
 """
 test_run_count.py — scripts/run_count.py, the launchd helpers the gold
-BRIEFING checks share. (Its run counting for the GBP brief and grader jobs
-was removed with them on 2026-12-10.)
+BRIEFING checks share.
 """
 import os
 import sys
@@ -17,9 +16,9 @@ def test_tz_offsets_cover_both_pacific_abbreviations():
 
 def test_parse_disabled_reads_launchctl_output():
     text = ('disabled services = {\n\t\t"com.quis.intelligence.heartbeat" => enabled\n'
-            '\t\t"com.quis.intelligence.outcomes" => disabled\n'
+            '\t\t"com.quis.intelligence.calendar" => disabled\n'
             '\t\t"com.other.job" => true\n\t\t"com.x.y" => false\n}')
-    assert run_count.parse_disabled(text) == {"com.quis.intelligence.outcomes", "com.other.job"}
+    assert run_count.parse_disabled(text) == {"com.quis.intelligence.calendar", "com.other.job"}
 
 
 def test_env_override_replaces_the_launchd_lookup(monkeypatch):

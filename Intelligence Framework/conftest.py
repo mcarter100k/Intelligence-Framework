@@ -51,7 +51,7 @@ def _isolate_evidence(tmp_path, monkeypatch):
 
 
 # Everything except regenerable caches and the environment. The first version
-# watched only root-level .csv/.json plus logs/health_state.json. The
+# watched only root-level .csv/.json plus one file under logs/. The
 # 2026-09-29 validation proved it missed a test appending to logs/ and a
 # test creating a new file at the root, so it now watches the whole tree.
 _UNWATCHED_DIRS = {"venv", "__pycache__", ".pytest_cache", ".git"}
@@ -100,8 +100,8 @@ def pytest_sessionfinish(session, exitstatus):
 
 # Installed for the WHOLE session, not per test: module- and session-scoped
 # fixtures run before any function-scoped fixture, and the first version of
-# this block missed exactly that case (a module-scoped fixture in the
-# since-removed GBP regime tests still reached OANDA). Only an `integration`
+# this block missed exactly that case (a module-scoped fixture in a
+# since-removed test module still reached OANDA). Only an `integration`
 # test lifts it, for its own duration.
 _LOCAL = {"localhost", "127.0.0.1", "::1", None}
 _real_getaddrinfo = socket.getaddrinfo

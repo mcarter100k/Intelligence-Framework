@@ -3,14 +3,14 @@
 #
 #   notify <SUBTITLE> <MESSAGE> <LOG-RELPATH> [PAIRS] [DECISION-STATE] [RECORD-LOG]
 #
-# SUBTITLE is the category (ALERT / RECOVERED / DECISION / DIGEST / HEARTBEAT /
-# REVIEW). SHADOW was retired 2026-11-15: shadow signals go to the digest
-# (docs/specs/alert_importance_spec.md).
+# SUBTITLE is the category (BRIEFING / NUMBERS / HEARTBEAT / LIVE BRANCH /
+# ALERT, and the gold ARRIVAL / RELEASE / BREAK / LEVEL BREAK alerts).
+# PAIRS is the instrument (XAU_USD) or empty.
 # Every notification actually sent (the send command exited 0) is recorded
 # in notification_log.csv with PAIRS and DECISION-STATE
 # (docs/specs/notification_ledger_spec.md). A failed ledger write is
 # appended to RECORD-LOG (default: LOG-RELPATH), never dropped. A caller whose
-# click target is a regenerated view (the DIGEST) passes the day log here, so
+# click target is a regenerated view passes the day log here, so
 # the failure never lands in a file the next run overwrites (team review
 # 2026-11-05, defect 4).
 # The message ALWAYS gets a "→ <log>" pointer appended, so the osascript

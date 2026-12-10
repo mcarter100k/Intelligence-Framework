@@ -1,11 +1,8 @@
 """
 market_basics.py — the price helpers the gold path shares.
 
-Moved here verbatim on 2026-12-10 when the GBP/AUD and GBP/JPY framework
-was removed (owner ruling, validation_log 2026-12-10). Before that they
-lived in regime_detection.py (the GBP regime classifier) and
-entry_confirmation.py (the GBP entry check), and gold code imported them
-from there. Behaviour is unchanged; tests pin it.
+Moved here verbatim on 2026-12-10 (owner ruling: gold only) from the
+modules that held them before; behaviour is unchanged, and tests pin it.
 
   compute_atr_series  Wilder ATR series (gold_levels, ccd1 studies)
   _detect_structure   higher-highs / lower-lows swing structure (ccd1 studies)

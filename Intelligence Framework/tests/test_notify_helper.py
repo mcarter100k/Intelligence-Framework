@@ -34,7 +34,7 @@ def _proj(tmp_path):
 
 
 def _run(tmp_path, tn_body=None, watchdog="2",
-         call='notify "SHADOW" "hello world" "logs/brief_2026-09-09.log"',
+         call='notify "ALERT" "hello world" "logs/briefing_2026-09-09.log"',
          muted=False, live=None):
     """Source the helper under a fake HOME + stub osascript; return
     (tn_argv_or_None, osa_argv_or_None)."""
@@ -78,11 +78,11 @@ def test_terminal_notifier_invocation_pinned(tmp_path):
     assert osa is None                             # no fallback on success
     args = dict(zip(tn[0::2], tn[1::2]))
     assert args["-title"] == "Intelligence Framework"
-    assert args["-subtitle"] == "SHADOW"
-    assert args["-message"] == "hello world → logs/brief_2026-09-09.log"
+    assert args["-subtitle"] == "ALERT"
+    assert args["-message"] == "hello world → logs/briefing_2026-09-09.log"
     # click target: absolute file URL, space %20-encoded, pointing at the log
     assert args["-open"] == (
-        "file://" + str(proj).replace(" ", "%20") + "/logs/brief_2026-09-09.log")
+        "file://" + str(proj).replace(" ", "%20") + "/logs/briefing_2026-09-09.log")
 
 def test_pointer_always_appended(tmp_path):
     tn, _, _ = _run(tmp_path, tn_body="exit 0",
@@ -93,8 +93,8 @@ def test_pointer_always_appended(tmp_path):
 def test_missing_binary_falls_back_to_osascript_with_pointer(tmp_path):
     tn, osa, _ = _run(tmp_path, tn_body=None)
     assert tn is None
-    assert "hello world → logs/brief_2026-09-09.log" in osa
-    assert "Intelligence Framework" in osa and "SHADOW" in osa
+    assert "hello world → logs/briefing_2026-09-09.log" in osa
+    assert "Intelligence Framework" in osa and "ALERT" in osa
 
 def test_hung_binary_watchdog_fires_fallback(tmp_path):
     # simulates the unauthorized first post: binary blocks forever.
@@ -134,33 +134,33 @@ def test_success_does_not_double_notify(tmp_path):
 def test_muted_sends_nothing_and_logs_the_alert(tmp_path):
     tn, osa, proj = _run(tmp_path, tn_body="exit 0", muted=True)
     assert tn is None and osa is None              # nothing reached the owner
-    log = (proj / "logs" / "brief_2026-09-09.log").read_text()
-    assert log == ("MUTED (not sent; ALERTS_MUTED present) SHADOW: "
-                   "hello world → logs/brief_2026-09-09.log\n")
+    log = (proj / "logs" / "briefing_2026-09-09.log").read_text()
+    assert log == ("MUTED (not sent; ALERTS_MUTED present) ALERT: "
+                   "hello world → logs/briefing_2026-09-09.log\n")
     assert not (proj / "notification_log.csv").exists()   # not sent, no row
 
 
 def test_muted_without_terminal_notifier_skips_osascript_too(tmp_path):
     tn, osa, proj = _run(tmp_path, tn_body=None, muted=True)
     assert tn is None and osa is None
-    assert "MUTED" in (proj / "logs" / "brief_2026-09-09.log").read_text()
+    assert "MUTED" in (proj / "logs" / "briefing_2026-09-09.log").read_text()
 
 
 def test_muted_alert_goes_to_the_record_log(tmp_path):
-    # the DIGEST passes the day log as RECORD-LOG because its click target is
-    # a regenerated view; a muted line there would be overwritten next run.
+    # a caller whose click target is a regenerated view passes the day log as
+    # RECORD-LOG; a muted line in the view would be overwritten next run.
     _, _, proj = _run(tmp_path, tn_body="exit 0", muted=True,
-                      call='notify "DIGEST" "d" "logs/latest_brief.log" "" "" "logs/day.log"')
-    assert "MUTED (not sent; ALERTS_MUTED present) DIGEST: d" in (
+                      call='notify "ALERT" "d" "logs/latest_briefing.log" "" "" "logs/day.log"')
+    assert "MUTED (not sent; ALERTS_MUTED present) ALERT: d" in (
         proj / "logs" / "day.log").read_text()
-    assert not (proj / "logs" / "latest_brief.log").exists()
+    assert not (proj / "logs" / "latest_briefing.log").exists()
 
 
 def test_unmuted_still_sends_and_records(tmp_path):
     tn, osa, proj = _run(tmp_path, tn_body="exit 0", muted=False)
     assert tn is not None and osa is None
     assert (proj / "notification_log.csv").exists()
-    assert not (proj / "logs" / "brief_2026-09-09.log").exists()
+    assert not (proj / "logs" / "briefing_2026-09-09.log").exists()
 
 
 def test_notify_is_the_only_sender():
@@ -187,8 +187,8 @@ def test_a_test_copy_is_marked_in_title_and_message(tmp_path):
     args = dict(zip(tn[0::2], tn[1::2]))
     assert args["-title"] == "Intelligence Framework · TEST COPY"
     assert args["-message"] == ("TEST COPY, not the live system · hello world "
-                                "→ logs/brief_2026-09-09.log")
-    assert args["-subtitle"] == "SHADOW"            # unchanged: the exemption reads it
+                                "→ logs/briefing_2026-09-09.log")
+    assert args["-subtitle"] == "ALERT"            # unchanged: the exemption reads it
 
 
 def test_a_test_copy_is_marked_on_the_osascript_path_too(tmp_path):

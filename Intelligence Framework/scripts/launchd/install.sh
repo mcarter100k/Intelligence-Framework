@@ -21,4 +21,5 @@ done
 
 echo
 echo "Installed. Verify with:  launchctl list | grep com.quis.intelligence"
-echo "Schedule (local time): brief 02:30 / 07:30 / 18:00, outcomes 15:15, calendar Sun 12:00, heartbeat Sun 12:30."
+echo "Schedule (local time): briefing checks every 5 minutes and sends once a day (scripts/briefing_catchup.py),"
+echo "release actuals every minute, calendar Sunday 12:00 PM, heartbeat Sunday 12:30 PM."

@@ -5,17 +5,8 @@ __pycache__/
 .env
 venv/
 logs/
-regime_classification_log.csv
-trade_signal_log.csv
-session_context_log.csv
-shadow_signal_log.csv
-trade_log.csv
 calendar.csv
-pre_trade_journal.csv
-trades.csv
 notification_log.csv
-idea_journal.csv
-trader_review_log.csv
 release_actuals_log.csv
 studies/data_cache/
 *.orphaned-*

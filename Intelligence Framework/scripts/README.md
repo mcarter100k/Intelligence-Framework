@@ -9,31 +9,28 @@ it, and add a Gate 3 PENDING entry until the next scheduled run fires.
 
 | Wrapper | When | What it does |
 |---|---|---|
-| `scheduled_brief.sh` | 02:30, 07:30, 18:00 daily | Runs the brief for both pairs, logs it, tracks run health, sends notifications; the 07:30 run also sends the DIGEST |
-| `scheduled_outcome_check.sh` | 15:15 daily | Backs up the ledgers, then runs the nightly grader |
-| `scheduled_calendar.sh` | Sunday 12:00 | Refreshes the news calendar |
-| `weekly_heartbeat.sh` | Sunday 12:30 | Weekly health report, including expected vs on-time runs; always notifies |
+| `scheduled_briefing.sh` | every 5 minutes; sends once a day | The gold BRIEFING (`gold_briefing.py`), with catch-up if a run was missed (`briefing_catchup.py`) |
+| `scheduled_release_actuals.sh` | every minute | Fetches the actual figures after each covered US release and sends NUMBERS (`release_actuals.py`) |
+| `scheduled_calendar.sh` | Sunday 12:00 PM | Refreshes the news calendar (high-impact US events) |
+| `weekly_heartbeat.sh` | Sunday 12:30 PM | Weekly health report; always notifies |
 
 ## Sourced by the wrappers
 
-- `notify.sh`: sends a notification (terminal-notifier, with an osascript fallback). Sends nothing while `ALERTS_MUTED` exists in the project folder (`touch ALERTS_MUTED` to mute, `rm ALERTS_MUTED` to unmute); each muted alert is written to its log instead (docs/specs/alert_mute_spec.md).
+- `notify.sh`: sends a notification (terminal-notifier, with an osascript fallback). Sends nothing while `ALERTS_MUTED` exists in the project folder (`touch ALERTS_MUTED` to mute, `rm ALERTS_MUTED` to unmute), except the exempt categories; each muted alert is written to its log instead (docs/specs/alert_mute_spec.md).
 - `live_guard.sh`: alerts if the live checkout is not on `main`, or if any tracked code file (`*.py`, `*.sh`) in it differs from `main` (naming the files and marking Python that does not parse; incident I31).
-- `crash.sh`: one definition of "the Python step crashed".
 
 ## Called by the wrappers
 
-- `health_state.py`: consecutive-failure counter per job.
-- `artifact_freshness.py`: flags an evidence ledger that has stopped being written.
-- `backup_ledgers.py`: hash-checked copies of every ledger before the grader runs.
-- `daily_digest.py`: the one-line DIGEST text.
-- `latest_view.py`: `logs/latest_brief.log`, the page the DIGEST opens.
-- `run_count.py`: expected vs on-time scheduled runs, for the heartbeat.
+- `briefing_catchup.py`: is the BRIEFING due now, and how the week went, for the heartbeat.
+- `briefing_view.py`: `logs/latest_briefing.log`, the latest BRIEFING with when it last ran shown first.
+- `notification_ledger.py`: one row in `notification_log.csv` per notification sent.
+- `artifact_freshness.py`: flags an artifact that has stopped being written (the calendar).
+- `run_count.py`: launchd helpers for the BRIEFING checks.
 - `skill_freshness.py`: hashes each installed skill (`~/.claude/skills`) against a fresh build of its source in `foundation/`, for the heartbeat; reports SKILL DRIFT, never repairs it (docs/specs/skill_freshness_spec.md). Runnable by hand: `python3 scripts/skill_freshness.py`.
 
 ## Manual tools
 
 - `reality_run.py`: runs real code on real data with every side effect neutralized (the Gate 2 tool); fails if the project changed.
 - `week_ahead.py`: the Sunday gold week-ahead data file (`--out PATH`, `--now` for replays): price, volatility, the 13-week direction, last week, the qualifying levels, the coming week's high-impact US releases with their 2026 gold reactions, the clock and the evidence to keep in mind, each with its source. Read-only; writes only PATH, atomically. Not scheduled.
-- `trader_review.py`: the trader review loop: log every idea (taken or passed), score it, and write the weekly review (`foundation/trader_review.md` §0).
-- `trace/`: a process and lock tracer for concurrency investigations.
+- `backup_ledgers.py`: hash-checked copies of the gold ledgers (`notification_log.csv`, `release_actuals_log.csv`) into `backups/<UTC stamp>/`. Not scheduled.
 - `launchd/install.sh`, `launchd/uninstall.sh`: install or remove the scheduled jobs.
