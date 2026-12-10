@@ -28,7 +28,7 @@ docstring names its source.
 
 | Script | Report | What it makes |
 |---|---|---|
-| `brk1_data.py` | | BRK-1's two added data sets |
+| `brk1_data.py` | | BRK-1's two added data sets (EUR/USD, real yields), used by BRK-1b |
 | `gold_m15_study_data.py` | | 15-minute STUDY candles (GPF-1) |
 | `gold_subhourly_study_data.py`, `gold_subhourly_used_data.py`, `gold_subhourly_probe.py` | | Sub-hourly STUDY and USED candles, and what OANDA serves |
 | `broker_financing_probe.py`, `metals_availability_probe.py` | | Read-only account probes: gold's financing and availability |
@@ -47,7 +47,7 @@ Event tables: `us_events_2005_2013.csv`, `us_events_2021_2026.csv`,
 | `gold_breakout_study.py` | `gold_breakout_report.md` |
 | `gold_pullback_depth_study.py` | `gold_pullback_depth_report.md` |
 | `gold_session_study.py` | `gold_session_report.md` |
-| `gold_breakout_drivers_study.py` | `gold_breakout_drivers_result.md` |
+| `gold_breakout_drivers_v2_study.py` | `gold_breakout_drivers_v2_result.md` |
 | `gold_fib_holds_study.py`, `gold_fib_holds_v2_study.py` | `gold_fib_holds_result.md`, `gold_fib_holds_v2_result.md` |
 | `gold_release_window_study.py` | `gold_release_window_result.md` |
 | `gold_round_levels_study.py` | `gold_round_levels_result.md` |

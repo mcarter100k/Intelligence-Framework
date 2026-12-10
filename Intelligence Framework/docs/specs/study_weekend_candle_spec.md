@@ -2,7 +2,7 @@
 
 **What this file is now (2026-12-10).** The approved weekend rule (§6) is
 applied to gold's 2006–2013 STUDY bars by `studies/history_study_convert.py`
-(gold_breakout_drivers_spec.md, gold_fib_holds_v2_spec.md). Sections 1–5 of
+(gold_breakout_drivers_v2_spec.md, gold_fib_holds_v2_spec.md). Sections 1–5 of
 the original proposal measured the weekend candles of the retired
 currency-pair data and were removed on 2026-12-10 (owner ruling: the repo is
 gold only); the full original (commit 340aef0, approved 2026-10-22) is in

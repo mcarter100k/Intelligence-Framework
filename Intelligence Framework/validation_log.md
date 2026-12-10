@@ -3718,3 +3718,78 @@ log) and merged on the branch.
 ### Gate 3 — PENDING LIVE CONFIRMATION
 - [ ] **First Sunday calendar fetch after the merge** writes USD rows only,
       and the BRIEFING's calendar lines read normally.
+
+## 2026-12-10 — BRK-1b RESULT (R61, replacing R60): the dollar measured without the last non-gold pair; same verdict (owner: "remove GBP_USD too", then "Re-run without it")
+
+Branch `feat/brk1b`. The owner asked for GBP_USD to go as well. It was the
+fourth leg of BRK-1's dollar basket (R60). Offered the choice between
+deleting BRK-1 and re-running it, the owner chose a re-run with three pairs,
+and the permanent deletion of the archive's GBP files.
+
+- **What changed:** BRK-1b = BRK-1 rev 1 with one change, T2's basket
+  `(r_USDJPY − r_EURUSD − r_AUDUSD) / 3`. Spec
+  `docs/specs/gold_breakout_drivers_v2_spec.md` (§0 states the change),
+  frozen 5ae3e09, sha `521433fa…`. The spec, runner, tests and mutants were
+  moved with `git mv`. BRK-1's result file was removed; all of BRK-1 is in
+  git at 5cb485c. **Not blind:** R60 was known before the spec was written.
+  The 0.5 threshold was kept, so nothing was tuned to it.
+- **Before the freeze (all through `reality_run.py --no-env --code
+  <worktree>`, exit 0, stderr empty, project UNCHANGED by hash):**
+  - **Counts:** gold's bars and breaks are identical to BRK-1's (4-hour
+    STUDY 740, USED 519; daily 151 / 96). Only T2 moved: it tags 271 STUDY
+    4-hour breaks (BRK-1: 276).
+  - **Detection floor:** T2 SD 5.3 points, so 13.1 points are detectable
+    (BRK-1: 12.9). T3 is unchanged at 9.7.
+  - **Mutants:** 59 (BRK-1's 57, plus C23 "divided by four" and C24 "a fourth
+    pair"). 58 caught; the survivor is C2, the known equivalent mutant.
+- **The run, once, Thu 10 Dec 2026 10:54 AM PT:** exit 0, stderr empty,
+  project UNCHANGED by hash. The report was copied verbatim to
+  `studies/gold_breakout_drivers_v2_result.md` (runner sha `56d010ed…`).
+  - **No tag SUPPORTED.** Dollar −1.3 [−6.9, +4.3], placebo beaten 44 of
+    200; USED +5.4 [−1.1, +11.7]. Trend +1.1 [−5.0, +7.3], as R60.
+  - **DESCRIPTIVE, the same verdict as R60:** the dollar and the big trend
+    do not change how often gold's 4-hour breaks hold, once direction and
+    size are allowed for.
+  - **Differences from R60, all in the dollar cells:**
+    - STUDY dollar +1.7 → −1.3;
+    - USED dollar +8.8 (excluded zero) → +5.4 (spans zero);
+    - the descriptive "dollar moved 1 ATR or more" +11.6 → +17.8
+      [+7.7, +27.3] on STUDY 4-hour, +3.2 (spans zero) on USED.
+  - Release-bar, quiet-range and trend figures are identical; they do not
+    use the dollar.
+  - 17 of 78 descriptive intervals excluded zero, against about 8 by chance.
+- **Records:**
+  - `research_findings.md`: R60 is now a one-line pointer, "superseded by
+    R61", and R61 holds the result.
+  - Updated to cite R61: `gold_playbook.md`, `chart_reading_method.md`,
+    `capability_inventory.md`, the trading-foundation SKILL.md, the specs
+    and studies READMEs.
+  - `studies/leg_data_report.md`: the dropped pair's lines were removed,
+    with a dated note.
+  - `markups/gold_forward_calls.md` still cites R60 as it was written at the
+    time of that call.
+- **Archive (`~/intel_study_archives`, outside git; permanent):**
+  - Deleted all 28 GBP files: 6 GBP_USD legs in `leg_data/`, 3 in
+    `research_archive_legs/`, and every GBP_AUD and GBP_JPY file.
+  - Removed the 5 folders that held nothing else (`m15_study`,
+    `modern_data`, `research_archive`, `session_movement_data`,
+    `us_event_reaction_data`), with their hash files.
+  - Stripped the GBP entries from `leg_data/data_hashes.json` and
+    `research_archive_legs/manifest.json`.
+  - Checks:
+    - before vs after hashes: 501 → 468 files; the other 466 files are
+      byte-identical;
+    - 0 GBP names or text remain;
+    - BRK-1b ran after the deletion, so it needs none of the deleted files.
+- **Left on purpose:**
+  - this log's round-2 entry naming GBP_USD (the log is append-only);
+  - the BRK-1b runner's docstring, which names the removed pair. Editing it
+    would break the runner sha the result records.
+- **Gate 1:** full suite on the branch: **1013 passed, 2 skipped, 0 failed**
+  (the 2 skips are the gitignored ledgers a worktree lacks). Two basket
+  mutants were checked by hand before the mutant run: each made the tests
+  fail.
+- **Gate 2:** `reality_run.py briefing --code <branch>` and the same on
+  `main`, Thu 10 Dec 2026 11:00 AM PT, against live OANDA. Both exited 0
+  with empty stderr and the project UNCHANGED by hash. The two BRIEFINGs
+  were byte-identical. No protected file changed.

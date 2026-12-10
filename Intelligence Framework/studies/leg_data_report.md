@@ -1,7 +1,13 @@
 # Gold and the US-dollar legs — data report (2026-11-05)
 
+> 2026-12-10, owner ruling (gold only): the lines for one of the three dollar
+> legs fetched here were removed from this report, and its files from the archive; the gold dollar
+> study no longer uses it (BRK-1b, `docs/specs/gold_breakout_drivers_v2_spec.md`).
+> Every other number is as the run printed it, including the fetch's request
+> count, which covered all four instruments. The full report is in git at 5cb485c.
+
 The fetch, assembly and verification of the gold archive every gold study
-reads, and of the US-dollar legs the gold driver study (BRK-1) uses.
+reads, and of the US-dollar legs the gold driver study (BRK-1b) uses.
 **Data and verification numbers only; no statistic has been computed.**
 
 - **Code:** the archive builder (fetch, assemble, verify; added in commit
@@ -32,9 +38,6 @@ reads, and of the US-dollar legs the gold driver study (BRK-1) uses.
 
 | Instrument | Span | H1 → H4 compared / exact | D1 vs H4: sessions / high-low within 0.5 pip / open-close exact | Gaps |
 |---|---|---|---|---|
-| GBP_USD | STUDY | 14,028 / 14,028 | 2,343 / 2,343 / 2,343 | holidays |
-| GBP_USD | USED | 8,370 / 8,370 | 1,395 / 1,395 / 1,395 | 7 Christmas–New Year closures |
-| GBP_USD | FORWARD | 240 / 240 | 40 / 40 / 40 | none |
 | AUD_USD | STUDY | 14,027 / 14,027 | 2,343 / 2,343 / 2,343 | holidays |
 | AUD_USD | USED | 8,370 / 8,370 | 1,395 / 1,395 / 1,395 | same 7 |
 | AUD_USD | FORWARD | 240 / 240 | 40 / 40 / 40 | none |
@@ -45,7 +48,7 @@ reads, and of the US-dollar legs the gold driver study (BRK-1) uses.
 | XAU_USD | USED | 8,321 / 8,321 | 1,388 / 1,388 / 1,388 | the same |
 | XAU_USD | FORWARD | 240 / 240 | 40 / 40 / 40 | the daily break |
 
-- **The three USD legs: PASS in every span.** There are zero nonzero
+- **The USD legs (AUD_USD, USD_JPY): PASS in every span.** There are zero nonzero
   differences anywhere, so there is no distribution to report.
 - **Gold: FAIL**, on one bar.
   - The bar is the 4-hour bucket opening 2006-03-19 14:00 PST (session
@@ -66,9 +69,6 @@ reads, and of the US-dollar legs the gold driver study (BRK-1) uses.
 
 ### fetch
 ```
-study GBP_USD D: candles 2992; first 2005-01-01 14:00 PST; last 2013-12-29 14:00 PST; in sealed block 0; Saturday-session 231; Sunday-session 418
-study GBP_USD H4: candles 15172; first 2005-01-02 10:00 PST; last 2013-12-30 10:00 PST; in sealed block 0; Saturday-session 435; Sunday-session 709
-study GBP_USD H1: candles 58519; first 2005-01-02 11:00 PST; last 2013-12-30 13:00 PST; in sealed block 0; Saturday-session 674; Sunday-session 1777
 study AUD_USD D: candles 2960; first 2005-01-01 14:00 PST; last 2013-12-29 14:00 PST; in sealed block 0; Saturday-session 198; Sunday-session 419
 study AUD_USD H4: candles 15172; first 2005-01-02 10:00 PST; last 2013-12-30 10:00 PST; in sealed block 0; Saturday-session 402; Sunday-session 743
 study AUD_USD H1: candles 58564; first 2005-01-02 10:00 PST; last 2013-12-30 13:00 PST; in sealed block 0; Saturday-session 648; Sunday-session 1846
@@ -78,9 +78,6 @@ study USD_JPY H1: candles 58616; first 2005-01-02 10:00 PST; last 2013-12-30 13:
 study XAU_USD D: candles 2366; first 2006-03-19 14:00 PST; last 2013-12-29 14:00 PST; in sealed block 0; Saturday-session 137; Sunday-session 204
 study XAU_USD H4: candles 12873; first 2006-03-19 14:00 PST; last 2013-12-30 10:00 PST; in sealed block 0; Saturday-session 328; Sunday-session 434
 study XAU_USD H1: candles 49322; first 2006-03-19 12:00 PST; last 2013-12-30 13:00 PST; in sealed block 0; Saturday-session 562; Sunday-session 771
-modern GBP_USD D: candles 1436; first 2021-04-26 14:00 PDT; last 2026-11-04 14:00 PST; in sealed block 0; Saturday-session 0; Sunday-session 0
-modern GBP_USD H4: candles 8618; first 2021-04-26 14:00 PDT; last 2026-11-05 18:00 PST; in sealed block 0; Saturday-session 0; Sunday-session 0
-modern GBP_USD H1: candles 34470; first 2021-04-26 14:00 PDT; last 2026-11-05 22:00 PST; in sealed block 0; Saturday-session 0; Sunday-session 0
 modern AUD_USD D: candles 1436; first 2021-04-26 14:00 PDT; last 2026-11-04 14:00 PST; in sealed block 0; Saturday-session 0; Sunday-session 0
 modern AUD_USD H4: candles 8618; first 2021-04-26 14:00 PDT; last 2026-11-05 18:00 PST; in sealed block 0; Saturday-session 0; Sunday-session 0
 modern AUD_USD H1: candles 34470; first 2021-04-26 14:00 PDT; last 2026-11-05 22:00 PST; in sealed block 0; Saturday-session 0; Sunday-session 0
@@ -95,9 +92,6 @@ requests: 2064
 
 ### assemble
 ```
-GBP_USD_D.csv: rows 3778; STUDY 2343; USED 1395; FORWARD 40; dropped {'boundary_embargo': 1}
-GBP_USD_H4.csv: rows 22638; STUDY 14028; USED 8370; FORWARD 240; dropped {'boundary_embargo': 6, 'after_last_cross_session': 2}
-GBP_USD_H1.csv: rows 90505; STUDY 56068; USED 33477; FORWARD 960; dropped {'boundary_embargo': 24, 'after_last_cross_session': 9}
 AUD_USD_D.csv: rows 3778; STUDY 2343; USED 1395; FORWARD 40; dropped {'boundary_embargo': 1}
 AUD_USD_H4.csv: rows 22637; STUDY 14027; USED 8370; FORWARD 240; dropped {'boundary_embargo': 6, 'after_last_cross_session': 2}
 AUD_USD_H1.csv: rows 90507; STUDY 56070; USED 33477; FORWARD 960; dropped {'boundary_embargo': 24, 'after_last_cross_session': 9}
@@ -115,27 +109,12 @@ FORWARD aligned to the cross archive's last session 2026-11-05; manifest written
 AUD_USD_D.csv: hash OK; rows 3778 (manifest 3778); span label mismatches 0; in sealed block 0; in boundary embargo 0; weekend-session 0; reserved labels 0
 AUD_USD_H1.csv: hash OK; rows 90507 (manifest 90507); span label mismatches 0; in sealed block 0; in boundary embargo 0; weekend-session 0; reserved labels 0
 AUD_USD_H4.csv: hash OK; rows 22637 (manifest 22637); span label mismatches 0; in sealed block 0; in boundary embargo 0; weekend-session 0; reserved labels 0
-GBP_USD_D.csv: hash OK; rows 3778 (manifest 3778); span label mismatches 0; in sealed block 0; in boundary embargo 0; weekend-session 0; reserved labels 0
-GBP_USD_H1.csv: hash OK; rows 90505 (manifest 90505); span label mismatches 0; in sealed block 0; in boundary embargo 0; weekend-session 0; reserved labels 0
-GBP_USD_H4.csv: hash OK; rows 22638 (manifest 22638); span label mismatches 0; in sealed block 0; in boundary embargo 0; weekend-session 0; reserved labels 0
 USD_JPY_D.csv: hash OK; rows 3778 (manifest 3778); span label mismatches 0; in sealed block 0; in boundary embargo 0; weekend-session 0; reserved labels 0
 USD_JPY_H1.csv: hash OK; rows 90503 (manifest 90503); span label mismatches 0; in sealed block 0; in boundary embargo 0; weekend-session 0; reserved labels 0
 USD_JPY_H4.csv: hash OK; rows 22635 (manifest 22635); span label mismatches 0; in sealed block 0; in boundary embargo 0; weekend-session 0; reserved labels 0
 XAU_USD_D.csv: hash OK; rows 3453 (manifest 3453); span label mismatches 0; in sealed block 0; in boundary embargo 0; weekend-session 0; reserved labels 0
 XAU_USD_H1.csv: hash OK; rows 80725 (manifest 80725); span label mismatches 0; in sealed block 0; in boundary embargo 0; weekend-session 0; reserved labels 0
 XAU_USD_H4.csv: hash OK; rows 20672 (manifest 20672); span label mismatches 0; in sealed block 0; in boundary embargo 0; weekend-session 0; reserved labels 0
-
-## GBP_USD
-STUDY: H1->H4 compared 14028, exact 14028, H1-only buckets 0, H4 with no H1 0 | D1 vs its H4: 2343 sessions, high/low within 0.5 pip 2343, open+close exact 2343, D1 with no H4 0 | H1 gap runs 16 (236 h), runs of 3 h or more 12
-USED: H1->H4 compared 8370, exact 8370, H1-only buckets 0, H4 with no H1 0 | D1 vs its H4: 1395 sessions, high/low within 0.5 pip 1395, open+close exact 1395, D1 with no H4 0 | H1 gap runs 9 (171 h), runs of 3 h or more 7
-    gap 2022-12-25 14:00 PST -> 2022-12-26 14:00 PST  24 h
-    gap 2023-12-24 14:00 PST -> 2023-12-25 14:00 PST  24 h
-    gap 2023-12-31 14:00 PST -> 2024-01-01 14:00 PST  24 h
-    gap 2024-12-24 14:00 PST -> 2024-12-25 14:00 PST  24 h
-    gap 2024-12-31 14:00 PST -> 2025-01-01 14:00 PST  24 h
-    gap 2025-12-24 14:00 PST -> 2025-12-25 14:00 PST  24 h
-    gap 2025-12-31 14:00 PST -> 2026-01-01 14:00 PST  24 h
-FORWARD: H1->H4 compared 240, exact 240, H1-only buckets 0, H4 with no H1 0 | D1 vs its H4: 40 sessions, high/low within 0.5 pip 40, open+close exact 40, D1 with no H4 0 | H1 gap runs 0 (0 h), runs of 3 h or more 0
 
 ## AUD_USD
 STUDY: H1->H4 compared 14027, exact 14027, H1-only buckets 0, H4 with no H1 0 | D1 vs its H4: 2343 sessions, high/low within 0.5 pip 2343, open+close exact 2343, D1 with no H4 0 | H1 gap runs 19 (234 h), runs of 3 h or more 14

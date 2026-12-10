@@ -1,4 +1,4 @@
-"""BRK-1 data fetch guards (studies/brk1_data.py; gold_breakout_drivers_spec.md §2)."""
+"""BRK-1 data fetch guards (studies/brk1_data.py; gold_breakout_drivers_v2_spec.md §2)."""
 import os
 import sys
 from datetime import date
