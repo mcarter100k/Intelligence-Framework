@@ -147,6 +147,13 @@ READ_SIDE_NO_CADENCE = [
                    "LEVEL BREAK rows; with none it says those alerts are not "
                    "live yet, never that none were sent "
                    "(configuration_detector_spec.md §14.1, §14.2)."),
+    ("release_actuals_log.csv",
+                   "event-driven — rows only after a calendar release (a "
+                   "handful a week, none in a quiet week). release_actuals.py "
+                   "reads its own rows to decide what is still due. A dead "
+                   "job shows as a release with no row; the job's own failure "
+                   "notification and the day log are the control "
+                   "(release_actuals_spec.md D4)."),
 ]
 
 # N7: a trade call recorded in the regime log must have its trade-signal row.
