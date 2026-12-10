@@ -1,11 +1,51 @@
-# Spec BRK-1: what is around gold's breakouts, and does it change whether they hold? (descriptive pre-registration)
+# Spec BRK-1b: what is around gold's breakouts, and does it change whether they hold? (descriptive pre-registration; BRK-1 with a three-pair dollar basket)
 
-> 2026-12-10, owner ruling (gold only): background lines about the earlier currency-pair studies were removed. No rule, number, cell or verdict changed. The spec as frozen and run is in git history at 9e97244 (sha256 cac9a1b120fb99f1…).
+**Status: FROZEN, Thu 10 Dec 2026.** The sha256 of this file is pinned in
+`studies/gold_breakout_drivers_v2_study.py`, which runs once. The counts step
+and the detection floor have run (§9.1, §5); no held share by tag had been
+computed for BRK-1b at the freeze.
 
-**Status: FROZEN rev 1, Wed 9 Dec 2026.** Owner sign-off: "approve rev 1,
-then build the breakout study". The full step is built and tested (§12); the
-sha256 of this file is pinned in the runner, which runs once. The counts step
-has run (§9.1); no held share by tag had been computed at the freeze.
+## 0. What BRK-1b is, and what it is not
+
+- **One change from BRK-1 rev 1.** BRK-1 (frozen Wed 9 Dec 2026, run once,
+  R60) measured the dollar with four currency pairs. On 2026-12-10 the owner
+  ruled the repo gold only and asked for the fourth pair, the last non-gold
+  market left in it, to go as well (the exact request and the pair are in the
+  validation_log entry for this change and in git at 5cb485c). Offered a
+  choice between deleting BRK-1 and re-running it, the owner chose "Re-run
+  without it": a new pre-registered study with a three-pair dollar basket.
+  T2's basket is now `(r_USDJPY − r_EURUSD − r_AUDUSD) / 3`. Every other rule, threshold, span,
+  seed, cell, test and reading rule is BRK-1 rev 1's, unchanged.
+- **Not a blind test.** BRK-1's result was read before this spec was
+  written: no tag SUPPORTED; the dollar cell +1.7 points [−3.9, +7.5], not
+  beating its placebo. The change was made for a reason unrelated to that
+  result, and nothing else changed, so no choice here was tuned to it.
+  BRK-1b replaces R60 as the record of this question. It re-asks the same
+  question on almost the same measure; it does not independently confirm
+  BRK-1.
+- **The T2 threshold stays at 0.5.** An average of three pairs need not
+  cross 0.5 on the same bars as an average of four. Changing the threshold
+  after seeing R60 would be a choice made with the answer in view, so it
+  stays. (§9.1: T2 tags 271 of 740 STUDY 4-hour breaks; BRK-1 tagged 276.)
+  The EUR/USD-only sensitivity never used the fourth pair and is unchanged.
+- **Where BRK-1 went.** Its spec, runner, tests and mutants were moved to
+  the BRK-1b files with `git mv`, so their history follows. Its result file
+  was removed. All of it is in git at 5cb485c. The fourth pair's price files
+  were deleted from the archive on 2026-12-10 (owner ruling), so BRK-1
+  cannot be re-run from disk.
+- **What the sections below hold.** §1–§8 are BRK-1 rev 1's method with
+  the basket changed. §9.1, §11 and §12 keep BRK-1's design record, which
+  BRK-1b inherits. Wherever a number depends on the basket, BRK-1b's own
+  figure is given and labelled.
+- **Review.** There is no new independent review. The method is BRK-1 rev
+  1's, which had one (§11), and the code change is the one line listing the
+  pairs. The mutation set was rerun on the BRK-1b code before the freeze
+  (§12).
+
+**BRK-1's status and revisions (rev 1, frozen Wed 9 Dec 2026).** Owner
+sign-off: "approve rev 1, then build the breakout study". Its full step was
+built and tested (§12), its spec's sha256 was pinned in its runner, and it
+ran once (R60).
 - **Rev 1 (independent review, §11):** the review asked for changes. Applied:
   - the primary statistic is now a difference **within direction and size
     band**, because upside breaks dominate T3 and hold differently (§5);
@@ -24,8 +64,6 @@ has run (§9.1); no held share by tag had been computed at the freeze.
   - real yields from FRED are in (T7);
   - EUR/USD was fetched and joins the dollar basket (§2);
   - the 4-hour failure window is 3 days, 18 bars (§3).
-- **Next steps:** a counts step, an independent review, owner sign-off,
-  freeze, then one run (§9).
 - **Owner request, Wed 9 Dec 2026:** "We want to understand how this pair is
   moving, what is driving these moves. When we're having breakouts, is it
   news that's affecting this? Is it just market structure? Did something
@@ -92,9 +130,9 @@ has run (§9.1); no held share by tag had been computed at the freeze.
     that archive's rows, span by span, and prints the result.
   - The raw STUDY files hold weekend-session candles: gold D 14.4%, H4 5.9%,
     H1 2.7%. The USED files hold none.
-- **The dollar:** USD/JPY, GBP/USD and AUD/USD, at the same timeframes and in
-  the same folders. All three files are on disk for both spans; I checked the
-  file names but have not read the bars.
+- **The dollar (BRK-1b):** USD/JPY, EUR/USD and AUD/USD, at the same
+  timeframes, in `leg_data/{study,modern}/`. BRK-1 also used a fourth pair;
+  BRK-1b does not, and its files are no longer on disk (§0).
   - **EUR/USD (added rev 0.1):** fetched Wed 9 Dec 2026 2:50 PM PT by
     `studies/brk1_data.py eurusd`, into
     `leg_data/{study,modern}/EUR_USD_{D,H4,H1}.csv`.
@@ -163,7 +201,7 @@ signal one).
 | Tag | Definition | When known |
 |---|---|---|
 | **T1 Scheduled release** (descriptive from rev 1) | 4-hour: an NFP, CPI or FOMC time inside the break bar, or in the hour before its open. Daily: a release on the break's session. Also split by event type, and by inside the bar vs the hour before it. | ahead |
-| **T2 The dollar moved with it** | The dollar basket's move on the same bar, `(r_USDJPY − r_EURUSD − r_GBPUSD − r_AUDUSD) / 4`, equal weights. Each r is that pair's close-to-close change on the bar, divided by its own ATR14. The tag is set when the basket moves **≥ 0.5** against the break's direction (the dollar down for an upside gold break). Sensitivities 0.25 and 1.0, and **EUR/USD alone** at 0.5 (rev 1: AUD/USD and USD/JPY also move with gold for reasons other than the dollar). Each leg's own share of tagged breaks is printed, and so is the number of breaks where T2 could not be computed. | same time |
+| **T2 The dollar moved with it** | The dollar basket's move on the same bar, `(r_USDJPY − r_EURUSD − r_AUDUSD) / 3`, equal weights (BRK-1b; BRK-1 had a fourth pair, §0). Each r is that pair's close-to-close change on the bar, divided by its own ATR14. The tag is set when the basket moves **≥ 0.5** against the break's direction (the dollar down for an upside gold break). Sensitivities 0.25 and 1.0, and **EUR/USD alone** at 0.5 (rev 1: AUD/USD and USD/JPY also move with gold for reasons other than the dollar). Each leg's own share of tagged breaks is printed, and so is the number of breaks where T2 could not be computed. | same time |
 | **T3 With the big trend** | The break's direction matches the sign of gold's close minus its close 13 weeks earlier (65 daily bars; 390 4-hour bars). This is R45's untested hypothesis. | ahead |
 | **T4 Quiet before** | The range of the 20 bars before the break, divided by ATR14, is in the lowest third of that timeframe and span. | ahead, except the cut: the thirds come from the whole span, a mild look-ahead (rev 1). Descriptive only |
 | **T5 Session of the break** | The PT opening hour of the first 1-hour bar that closes beyond the level (§3): 3–11 PM PT Asia; midnight–4:59 AM London; 5 AM–1:59 PM New York. 2:00–2:59 PM PT is the daily break and gets no session. | ahead (the clock) |
@@ -183,7 +221,7 @@ signal one).
     rate on bars with the same weekday and New York opening time in weeks with
     no release on that weekday. This is R57's own method.
   - **T2, T4 and T6, shuffled-return null:** gold's bar returns, together with
-    the four dollar legs' returns on the same bar, are shuffled jointly across
+    the three dollar legs' returns on the same bar, are shuffled jointly across
     bars, so each bar keeps its cross-section of moves. Prices are rebuilt, and
     the breaks and tags are recomputed. 200 shuffles, seed 20261209. The report
     prints the median null ratio and its 5th–95th percentile range. The same
@@ -285,13 +323,14 @@ T2 × T6.
   and the stratification, which both widen it. Smallest difference
   detectable at 80% power, as a single test at 10% / at Holm's first step
   with m = 2 (5%):
-  - T2, dollar (276 with / 464 without): 9 / 10 points;
+  - T2, dollar (BRK-1b counts: 271 with / 469 without): 9 / 10 points;
   - T3, big trend (438 / 302): 9 / 10 points.
   - **The detection floor (entered before the freeze, §12):** the standard
     deviation of each primary cell's shifted-tag placebo distribution on
     STUDY 4-hour, which needs no real statistic. Detectable at 80% power, at
     10% / at Holm's first step (5%):
-    - **T2, dollar: SD 5.2 points; 12.9 / 14.5 points;**
+    - **T2, dollar: SD 5.3 points; 13.1 / 14.8 points** (BRK-1b's floor run,
+      §12; BRK-1's was SD 5.2, 12.9 / 14.5);
     - **T3, big trend: SD 3.9 points; 9.7 / 11.0 points.**
     - T2's floor is wider than the binomial figure above. That fits the
       review's point (H2) that persistent tags and drifting held shares widen
@@ -310,7 +349,7 @@ T2 × T6.
   daylight saving is handled.
 - **T2:**
   - the basket's signs: the dollar is up when USD/JPY rises and when
-    EUR/USD, GBP/USD and AUD/USD fall;
+    EUR/USD and AUD/USD fall, and the sum is divided by three (BRK-1b);
   - each pair is divided by its own ATR;
   - the bars are matched on time, and a missing bar for any pair leaves T2
     unset and counted.
@@ -340,7 +379,7 @@ T2 × T6.
     daylight-saving change.
 - **Baselines (rev 1):** the clock-matched T1 base uses only same-weekday,
   same-clock bars in weeks with no release that weekday; the joint shuffle
-  keeps every bar's five returns together.
+  keeps every bar's four returns together.
 - **Data:**
   - the sealed block is refused;
   - forward bars are skipped and counted;
@@ -406,7 +445,36 @@ T2 × T6.
    `studies/gold_breakout_drivers_result.md` and to the validation_log with a
    finding number, whatever it says.
 
-### 9.1 Counts (Wed 9 Dec 2026; no held share by tag)
+**BRK-1b (Thu 10 Dec 2026):** the counts step (§9.1), the detection floor
+(§5), the mutation rerun (§12), then the freeze. Then one full run: the
+output goes verbatim to `studies/gold_breakout_drivers_v2_result.md` and to
+the validation_log as finding **R61**, replacing R60, whatever it says.
+
+### 9.1 Counts (no held share by tag)
+
+**BRK-1b counts (Thu 10 Dec 2026, three-pair basket):**
+`reality_run.py --no-env --code <worktree> script … counts
+~/intel_study_archives`. Exit 0, stderr empty, project UNCHANGED by hash.
+- **Gold's bars and breaks are identical to BRK-1's** (they do not use the
+  dollar):
+  - converted gold bars identical to `research_archive_legs`: True for D,
+    H4 and H1, on STUDY and USED;
+  - daily graded breaks: STUDY 82 + 69 = 151, USED 59 + 37 = 96;
+  - 4-hour graded breaks: STUDY up 412, down 328 (740); USED 289 + 230
+    (519);
+  - 4-hour STUDY tags other than T2: T1 54, T3 438, T4 381, T6 288, T5 Asia
+    131, London 178, New York 426, none 5; T3 not computable on 18. All
+    equal BRK-1's figures below.
+- **Only T2 changes:**
+  - graded 4-hour STUDY breaks with T2: up 150 + down 121 = 271 (BRK-1:
+    276); USED 134 + 116 = 250;
+  - base share over all STUDY 4-hour bars: 11.7% (up) / 11.5% (down)
+    (BRK-1: 12.1% / 11.7%);
+  - the dollar legs matched: STUDY USD/JPY 12,135, EUR/USD 12,133,
+    AUD/USD 12,137 4-hour bars after the weekend rule.
+
+**BRK-1's counts (Wed 9 Dec 2026), as recorded at its freeze.** Its T2
+figures used the four-pair basket.
 
 - **First run, rev 0.1 (superseded):**
   - It read the raw STUDY files without the weekend rule: exit 0, project
@@ -460,7 +528,7 @@ T2 × T6.
   - The review should weigh whether T1 belongs in the primary family, or
     whether daily breaks plus 4-hour breaks within ±1 hour of a release would
     give it more.
-- **Counts-step mutants** (`studies/gold_breakout_drivers_mutants.py`,
+- **Counts-step mutants** (`studies/gold_breakout_drivers_v2_mutants.py`,
   scratch copies, `PYTHONDONTWRITEBYTECODE=1`): 22 named.
   - 17 of the first 21 were caught at first. Three survivors were gaps, now
     each covered by a test:
@@ -550,7 +618,7 @@ the freeze:
     covers every descriptive cell that is not INSUFFICIENT.
 
 **Tests:**
-- `tests/test_gold_breakout_drivers_full.py`: 34 tests. Together with the 17
+- `tests/test_gold_breakout_drivers_v2_full.py` (BRK-1's, moved): 34 tests. Together with the 17
   counts-step tests, 51 pass.
 - An end-to-end run on a synthetic random-walk market (no effect planted)
   produces every report section and reads "no tag is SUPPORTED".
@@ -560,7 +628,7 @@ the freeze:
   - the shuffle count fixed when the function was defined, which kept a test
     from shortening it.
 
-**Mutation record** (`studies/gold_breakout_drivers_mutants.py`, scratch
+**Mutation record** (`studies/gold_breakout_drivers_v2_mutants.py`, scratch
 copies, `PYTHONDONTWRITEBYTECODE=1`, both test files):
 - **57 mutants:** 22 for the counts step (C1–C22; C9 updated for the T2
   change) and 35 for the full step (F1–F35).
@@ -575,3 +643,27 @@ copies, `PYTHONDONTWRITEBYTECODE=1`, both test files):
 floor ~/intel_study_archives`. Exit 0, stderr empty, project UNCHANGED by
 hash. Both primary cells keep all four size bands in both directions. No
 stratum was left out in any of the 200 shifts. Figures in §5.
+
+### 12.1 BRK-1b before the freeze (Thu 10 Dec 2026)
+
+- **Code change:** `LEGS` lists three pairs, and the docstrings, file names
+  and report titles say BRK-1b. Every calculation goes through `len(LEGS)`,
+  so the basket divides by three. `SPEC_SHA` is pinned to this file.
+- **Tests:** the BRK-1 tests, moved to `tests/test_gold_breakout_drivers_v2.py`
+  and `tests/test_gold_breakout_drivers_v2_full.py`, with the basket fixtures
+  on three pairs. One assertion is added: a single pair moving 1 ATR moves
+  the basket 1/3. 51 pass.
+- **Detection floor run:** `reality_run.py --no-env --code <worktree> script
+  … floor ~/intel_study_archives`. Exit 0, stderr empty, project UNCHANGED by
+  hash. Both primary cells keep all four size bands in both directions; no
+  stratum was left out in any of the 200 shifts.
+  - T2: SD 5.3 points; 13.1 / 14.8 points detectable.
+  - T3: SD 3.9; 9.7 / 11.0, the same as BRK-1's (T3 does not use the
+    dollar).
+- **Mutation rerun** (`studies/gold_breakout_drivers_v2_mutants.py`, scratch
+  copies, both test files): **59 mutants**, BRK-1's 57 plus two for the
+  basket:
+  - C23: the basket divided by four;
+  - C24: a fourth pair in the basket.
+  - **58 of 59 caught**, both new ones included. The survivor is C2, the
+    known equivalent mutant (§9.1).

@@ -1,4 +1,4 @@
-"""brk1_data.py — the two data sets BRK-1 adds (docs/specs/gold_breakout_drivers_spec.md §2;
+"""brk1_data.py — the two data sets BRK-1 added, which BRK-1b uses (docs/specs/gold_breakout_drivers_v2_spec.md §2;
 owner approval Wed 9 Dec 2026: "yes to all three").
 
 usage:

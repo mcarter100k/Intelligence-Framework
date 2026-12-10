@@ -103,7 +103,7 @@ gold's price and mood (2.26% of price on 2026-11-16, 1.63× the 2021–26 median
 Every step here is **UNTESTED** unless a finding is named.
 
 1. **Only in the direction of the bigger structure.** On gold, the 13-week
-   trend did not change how often 4-hour breaks hold (R60); as an entry
+   trend did not change how often 4-hour breaks hold (R61); as an entry
    filter it is untested.
 2. **Wait for the timeframe below to turn** (a higher low, then a close back
    above its last lower high) rather than resting a limit order at the line.

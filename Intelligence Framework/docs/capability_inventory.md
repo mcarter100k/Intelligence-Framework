@@ -46,7 +46,7 @@ rulings are open).
 | Reaction to US releases (CPI, jobs, Fed) | TESTED, descriptive (2026-12-09) | R57, `studies/gold_release_window_result.md`: 5-minute ranges stay elevated from the release to about +35 min for jobs (both eras) and +30 min for CPI (2021–2026 only; none in 2006–2013); for the Fed from 5 min before to at least +175 min. The spread is 2.7–4× normal on the last quote before the release. No sign the first move's direction carries on. Not used by the live path; forward check pending (first look about July 2027) |
 | Round numbers ($10 / $50 / $100) | TESTED, descriptive (2026-12-09) | R56, `studies/gold_round_levels_result.md`, 2021–2026: price bounces off a round level about as often as off an arbitrary price $3–7 away (55.5% vs 55.0%, interval spans zero); gate to a trading test closed |
 | Fibonacci levels (do pullbacks hold at 23.6–78.6%?) | TESTED, descriptive (2026-12-09) | R58, R59 (`studies/gold_fib_holds_result.md`): no Fibonacci level held more often than the ratios next to it, weekly to 5-minute; the answer stands with the weekend rule applied |
-| What is around a breakout (release, dollar, trend, quiet range, session) | TESTED, descriptive (2026-12-09) | R60: no tag SUPPORTED; descriptive leads only: a quiet range before, and breaks on a release bar |
+| What is around a breakout (release, dollar, trend, quiet range, session) | TESTED, descriptive (2026-12-10) | R61 (BRK-1b, replacing R60): no tag SUPPORTED; descriptive leads only: a quiet range before, and breaks on a release bar |
 | Falls vs rallies (does gold drop differently from how it climbs?) | MISSING | Matters for trading both directions; 2006–2013 holds both a long climb and the 2011–2013 fall |
 | Weekend gaps and the daily 5–6 PM New York break | PARTIAL | The break is pinned in the session study; gap size and how often a gap jumps a typical stop are unmeasured |
 
@@ -55,7 +55,7 @@ rulings are open).
 | Area | Status | What we have / what's missing |
 |---|---|---|
 | US real interest rates | MISSING | Widely reported as the main driver, with a reported break in 2022–2024. A free public series exists (FRED); not fetched |
-| US dollar | PARTIAL | USD pairs are on the account with history. BRK-1 (R60) tagged gold's breaks by the dollar basket's same-bar move: no tag SUPPORTED. No standing gold-vs-dollar measure |
+| US dollar | PARTIAL | USD pairs are on the account with history. BRK-1b (R61) tagged gold's breaks by the dollar basket's same-bar move: no tag SUPPORTED. No standing gold-vs-dollar measure |
 | Fed expectations | MISSING | |
 | Central-bank and ETF buying | MISSING | Slow, monthly; context for the monthly and weekly read only |
 | Positioning (futures traders) | MISSING | Weekly public report (CFTC); not fetched |

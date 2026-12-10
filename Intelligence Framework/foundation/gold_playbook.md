@@ -81,18 +81,18 @@ Labels: **TESTED** (pre-registered rule, honest N, verdict), **DESCRIPTIVE**
 - **The big trend and the dollar do not change whether a 4-hour break
   holds**, once you compare breaks of the same direction and size. With
   the 13-week trend: +1.1 points (90% interval −5.0 to +7.3). With the
-  dollar moving the same way on the break bar: +1.7 (−3.9 to +7.5); the raw
-  +9.0 is just that big dollar moves come with bigger breaks. Neither beat
-  its placebo (740 breaks, 2006–2013; it could detect about 10 and 13
-  points). DESCRIPTIVE, R60 (BRK-1). This answers the old "breaks against
+  dollar moving the same way on the break bar: −1.3 (−6.9 to +4.3); the raw
+  +4.8 shrinks to that once breaks of the same direction and size are
+  compared. Neither beat its placebo (740 breaks, 2006–2013; it could detect
+  about 10 and 13 points). DESCRIPTIVE, R61 (BRK-1b). This answers the old "breaks against
   the big trend fail more" hypothesis (gold_plan §0): no difference seen.
 - **Breaks after a quiet stretch held more**, in all four places looked
   (both eras, daily and 4-hour): +4.9 to +22.6 points after the size
   control. But "quiet" was judged against the whole period, which uses
-  hindsight. DESCRIPTIVE, R60; a lead, being drafted as its own test.
+  hindsight. DESCRIPTIVE, R61; a lead, being drafted as its own test.
 - **Breaks on a release bar held more in 2006–2013** (+15.5 points,
   +1.6 to +29.6; jobs days +26.6 on 22 breaks), but not clearly in
-  2021–2026 (+5.5, spans zero). DESCRIPTIVE, R60.
+  2021–2026 (+5.5, spans zero). DESCRIPTIVE, R61.
 - **Buying the break lost.** On gold over 90 days, every row of
   follow-the-break entries lost about 0.25–0.29R a trade. HINDSIGHT, 90-day
   review.
@@ -211,7 +211,7 @@ Labels: **TESTED** (pre-registered rule, honest N, verdict), **DESCRIPTIVE**
   release (90% interval 1.09 to 1.60; 2021–2026: 1.97). Without the clock
   match it read 2.27, so much of the "news" effect is time of day. The Fed
   can't be judged for 2006–2013: only 14 of 78 Fed entries there carry a
-  time. DESCRIPTIVE, R60 (BRK-1).
+  time. DESCRIPTIVE, R61 (BRK-1b).
 - **What news does to gold's direction, by event type and surprise, is
   unmeasured.** There are no actual-vs-forecast values in the data.
 
@@ -220,7 +220,7 @@ Labels: **TESTED** (pre-registered rule, honest N, verdict), **DESCRIPTIVE**
 - **Whether quiet comes before big moves is not measured on gold.** Treat
   it as UNTESTED.
 - **What quiet does to a break that has already happened is a separate
-  question.** R60 saw breaks after a quiet range hold more often (§4), with
+  question.** R61 saw breaks after a quiet range hold more often (§4), with
   a hindsight cut. That is a lead, not a finding.
 
 ## 10. What moves gold (all UNTESTED by us)
@@ -229,8 +229,8 @@ US real interest rates (widely cited as the main driver, with a reported
 break in 2022–24), the US dollar, Fed expectations, central-bank and ETF
 buying, futures positioning. **Two are now fetched for research:** US 10-year
 real yields (FRED DFII10, daily) and EUR/USD (OANDA), used with the other
-dollar legs in BRK-1. Measured so far only at breakouts: the dollar's move
-on the break bar did not change whether it held (R60, §4); the daily
+dollar legs in BRK-1b. Measured so far only at breakouts: the dollar's move
+on the break bar did not change whether it held (R61, §4); the daily
 real-yield tag was descriptive only. No driver is a live input.
 `docs/capability_inventory.md`, Gold section.
 
@@ -250,7 +250,7 @@ real-yield tag was descriptive only. No driver is a live input.
 | Candle patterns as signals | Penny-driven or no better than drift | R50, R51 |
 | Round numbers as barriers | Bounce rate equal to arbitrary prices; gate to a trading test closed | R56 |
 | Fibonacci levels as barriers (hold more than the prices next to them) | No level held more, weekly to 5-minute; confirmed after the weekend fix | R58, R59 |
-| The dollar or the 13-week trend as a filter on 4-hour breaks | No difference once direction and size are allowed for; neither beat its placebo | R60 |
+| The dollar or the 13-week trend as a filter on 4-hour breaks | No difference once direction and size are allowed for; neither beat its placebo | R61 |
 
 ## 12. Open, in priority order
 
@@ -262,9 +262,9 @@ real-yield tag was descriptive only. No driver is a live input.
 2. **A venue** (Phase E). Without one, no gold verdict can be acted on.
 3. **News reactions** (GNC-1; R57 now gives the stand-aside window and
    the spread spike) and **falls vs rallies**.
-4. **Drivers** (real yields, dollar) as context lines, not signals. R60
+4. **Drivers** (real yields, dollar) as context lines, not signals. R61
    measured the dollar at breakouts only (no effect on holding).
-5. **A quiet range before a break** (R60's lead), re-cut so "quiet" uses
+5. **A quiet range before a break** (R61's lead), re-cut so "quiet" uses
    only the past: drafted after this merge as its own test.
 6. **Reps:** weekly markups and forward calls (`markups/`), scored when
    each call's window ends and reviewed every Friday (`markups/README.md`
