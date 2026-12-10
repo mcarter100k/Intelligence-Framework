@@ -10319,3 +10319,67 @@ Owner sign-off Wed 9 Dec 2026: "approve the fib spec". Frozen as rev 2 in `43e9e
 
 - 5 tests (`tests/test_gold_fib_holds_v2.py`). Full suite before the commit: 1,937 passed, 10 skipped, 3 deselected, 16 xfailed.
 - 10 mutants (`studies/gold_fib_holds_v2_mutants.py`, scratch copies, `PYTHONDONTWRITEBYTECODE=1`): the weekend rule skipped; daily, 15-minute and 5-minute left unconverted; weekly built from the unconverted daily; each run-once guard removed (spec sha, GFH-1 runner sha, existing report); the sealed check, the forward skip and the before-span refusal removed. **10 of 10 caught** before the pin, and again after it.
+
+## 2026-12-09 — BRK-1 RESULT (R60): neither the dollar nor the big trend changes whether gold's 4-hour breaks hold, once direction and size are allowed for
+
+- **What ran:** BRK-1 (`docs/specs/gold_breakout_drivers_spec.md`, frozen rev 1, sha `cac9a1b1…`, commit 99a093e). Owner: "approve rev 1, then build the breakout study". One run, Wed 9 Dec 2026 4:06 PM PT, through `scripts/reality_run.py --no-env --code <worktree> script … full ~/intel_study_archives …/gold_breakout_drivers_result.md`. Exit 0; project files UNCHANGED by hash. The report is in `studies/gold_breakout_drivers_result.md`, verbatim.
+- **Data check printed by the run:** gold D, 4-hour and 1-hour, converted by the weekend rule, identical to `research_archive_legs` on both spans (True × 6). 4-hour graded breaks: STUDY 740 (412 up, 328 down), USED 519. Daily: 151 and 96, matching R45.
+
+### Primary (STUDY 4-hour, 2 cells, Holm m = 2 at 10%, shifted-tag placebo)
+
+| tag | stratified difference [90%] | p | placebo (beats of 200; needed 190) | raw pooled | USED stratified | SUPPORTED |
+|---|---|---|---|---|---|---|
+| T2 the dollar moved with it (0.5) | +1.7 [−3.9, +7.5] | 0.615 | 42 | +9.0 | +8.8 [+2.3, +15.1] | no |
+| T3 with the 13-week trend | +1.1 [−5.0, +7.3] | 0.796 | 38 | +3.3 | +0.4 [−7.6, +8.3] | no |
+
+(Held share with the tag minus without, within direction × break-size band, in points. Held = no close back inside within 18 four-hour bars; overall held share 33.5%.)
+
+- **No tag is SUPPORTED.** Neither passes Holm or the placebo. The detection floor set before the freeze was 12.9 points for T2 and 9.7 for T3 (80% power at 10%); both estimates are far below it.
+- **The dollar's raw +9.0 points is break size:** dollar-tagged breaks are bigger breaks, and bigger breaks hold more (R45). Within size bands it falls to +1.7.
+- **USED (2021–2026) T2 is +8.8 [+2.3, +15.1]:** learning data only. It may reflect a different era, as the spec warned. It is not evidence for STUDY.
+
+### Descriptive (not evidence; 17 of 79 descriptive intervals exclude zero, against about 8 expected by chance)
+
+- **"Is it news?" — baselined:**
+  - Breaks happen 1.34× [1.09, 1.60] as often on release bars as on the same weekday and clock slot in weeks with no release (STUDY 4-hour); 1.97× [1.58, 2.38] in USED. The raw 2.27 overstated it, as the review predicted; part is the clock.
+  - Daily: 1.07 [0.71, 1.48], no clear tilt.
+- **Release-bar breaks held more in STUDY:** +15.5 [+1.6, +29.6] (54 breaks; it beats 95 of 98 week-shifted placebos). By type: NFP +26.6 (22 breaks); release in the hour before the bar +25.5 (22). USED: +5.5 [−7.3, +18.6].
+  - STUDY has only 14 FOMC statements with a time on record (the 2005–2013 table has 78 FOMC rows, most without a time), so FOMC is INSUFFICIENT in STUDY.
+- **A quiet range before the break held more, in all four cells, after the size control:** STUDY 4-hour +6.0 [+1.0, +10.9]; STUDY daily +19.4 [+9.5, +30.0]; USED daily +22.6 [+11.9, +34.5]; USED 4-hour +4.9 [−0.9, +10.8].
+  - The cut for "quiet" uses the whole span (a mild look-ahead, as the spec labels it), and these are descriptive cells.
+  - It is the most consistent pattern in the report, and a candidate for its own pre-registered test with a trailing cut.
+  - R6 (GBP pairs: a quiet range does not single out big moves) asked a different question: whether a move happens, not whether a break holds.
+- **Q1 against the shuffled null:**
+  - The quiet-range share at breaks (1.54) equals its null (1.50). So does the dollar's in STUDY (3.13 vs 3.05).
+  - Big moves with no scheduled news sit above their null: 5.76 vs 4.52 STUDY, 5.25 vs 4.50 USED.
+- **Held share against the shuffled null:** STUDY 4-hour 33.5% vs 28.6% (5th–95th 25.9–31.8%); USED 29.5% vs 28.5%.
+- **Plain split (STUDY 4-hour):**
+
+  | bucket | share of breaks | held |
+  |---|---|---|
+  | scheduled release | 7.3% | 54% |
+  | dollar moved with it | 32.3% | 36% |
+  | big move, no scheduled news | 21.2% | 43% |
+  | trend after a quiet range | 13.0% | 27% |
+  | none of these | 26.2% | 21% |
+
+### Reading
+
+- DESCRIPTIVE: on gold's 4-hour swing breaks, the dollar and the 13-week trend do not change how often the break holds, once direction and size are allowed for.
+- Breaks are somewhat more common on release bars than at the same clock time on other days.
+- Two descriptive patterns, release-bar breaks and breaks after a quiet range holding more, are leads only. Each would need its own frozen spec, and the quiet-range one needs a trailing cut.
+
+### Tests and mutation record
+
+- 51 tests (17 counts step, 34 full step). Full suite before the freeze commit: 1,971 passed, 10 skipped, 3 deselected, 16 xfailed.
+- **57 mutants, rerun after the pin: 56 caught.** C2, the known equivalent, survives. The first full run caught 55: F7, resample weights by tagged breaks only, survived until a test with unequal tagged shares was added.
+- Writing the tests found three bugs before the run, all fixed:
+  - a floating-point Holm threshold;
+  - Q1 needing every tag's data to compute one tag;
+  - a shuffle count fixed when the function was defined.
+
+### Note on GFH-1 and GFH-2 (R58, R59): the same floating-point Holm threshold
+
+- The frozen GFH-1 runner, which GFH-2 imports, computes Holm's alpha as `1 − 0.90` = 0.0999…, so a p value exactly on a threshold would wrongly fail.
+- **It did not affect either verdict.** Holm stops at its first failure; the first-step threshold is 0.10 / 12 ≈ 0.0083, and the smallest p values were 0.074 (R58) and 0.085 (R59).
+- Both runners are frozen and are not edited. BRK-1 uses alpha = 0.10 exactly, and a test pins the boundary.
