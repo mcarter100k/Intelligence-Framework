@@ -10459,3 +10459,56 @@ Owner sign-off Wed 9 Dec 2026: "approve the fib spec". Frozen as rev 2 in `43e9e
       ForexFactory's event names match the table in release_actuals.py.
       If they don't, the rows are recorded NOT COVERED, which is visible
       in the ledger.
+
+## 2026-12-10 — GBP REMOVAL: GBP/AUD and GBP/JPY code, tests and docs deleted from the tree; gold only (owner: "go ahead with all three")
+
+Branch `feat/gold-only`. The classified list (buckets 1–6) was reviewed by
+the owner before anything was deleted. **Not merged to `main` at the time of
+this entry.**
+
+- **Scope:** 228 files changed against `main` (188 deleted, 2 added, 38
+  edited). Deleted files live on in git history. No evidence ledger was
+  touched: the GBP CSV ledgers and `logs/` sit outside git and are a
+  separate owner decision (bucket 3).
+- **Added:** `market_basics.py` holds the price helpers that the gold path
+  imported from the GBP `regime_detection.py` and `entry_confirmation.py`,
+  copied verbatim (`compute_atr_series`, `_detect_structure`,
+  `is_trading_day`, `_market_status`, `_detect_engulfing`).
+  `tests/_plain_english.py` now holds the banned-token floor (`BANNED`,
+  `BANNED_RAW`, verbatim).
+- **Equivalence:** the moved helpers were compared with the originals on
+  10,520 random inputs. All were equal, and a planted mutation was caught.
+- **Held, not deleted (bucket 4 pending):** `trade_management.py`,
+  `risk_config.py`, `session_guard.py`, `exclusions.py`,
+  `excluded_rows.csv`, `scripts/daily_digest.py` and their tests.
+- **Reduced, not deleted:**
+  - `news_gate.py`: only `covered_through` is kept. The gating functions
+    had no live caller.
+  - `scripts/run_count.py`: only the shared clock and plist helpers are
+    kept.
+  - `scripts/artifact_freshness.py`: cadences are now the calendar and the
+    storylines file only.
+  - `scripts/weekly_heartbeat.sh`: the GBP sections are gone.
+- **Floor change (owner-authorized with the removal):** the stand-down
+  matrix (`test_regime_detection_p1.py` T34–T41) went with
+  `regime_detection.py` and `apply_filter`. The plain-English floor is
+  unchanged in content: the same regexes, imported from
+  `tests/_plain_english.py`.
+- **Merged `main` in:** RAF-1 (release actuals) arrived on `main` during
+  the work. `release_actuals.py` is byte-identical to `main` and joins the
+  protected list.
+- **Gate 1:** full suite on the branch with `main` merged, Thu 10 Dec 2026:
+  **1109 passed, 4 skipped, 0 failed**. The 4 skips are header checks on
+  ledgers absent from the worktree.
+- **Gate 2:** `scripts/reality_run.py script gold_briefing.py --code
+  <worktree>` against live OANDA, Thu 10 Dec 2026 9:38 AM PT.
+  - Exit 0; project UNCHANGED by hash.
+  - The briefing (price $3,716.28, ATR $116.04, levels, calendar, clock)
+    was **byte-identical** to `main`'s run in the same minute.
+  - The diff was shown to catch a one-character change.
+
+### Gate 3 — PENDING LIVE CONFIRMATION
+- [ ] **First scheduled BRIEFING after the merge** runs from `main` and
+      matches the pre-merge format, with no import error in the day log.
+- [ ] **First Sunday HEARTBEAT after the merge** reports gold jobs only and
+      raises no GBP-related attention line.
