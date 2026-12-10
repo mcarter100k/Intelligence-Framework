@@ -27,7 +27,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from _paths import ROOT
-from test_brief_display import BANNED, BANNED_RAW
+from _plain_english import BANNED, BANNED_RAW
 from test_owner_clock import CLOCK_24
 
 sys.path.insert(0, os.path.join(ROOT, "scripts"))

@@ -24,7 +24,7 @@ import pytest
 from _paths import ROOT
 from display_time import to_display
 
-for _d in ("scripts", "studies"):                 # latest_view, artifact_freshness, the replay
+for _d in ("scripts", "studies"):                 # the gold alert replay renderer
     if os.path.join(ROOT, _d) not in sys.path:
         sys.path.insert(0, os.path.join(ROOT, _d))
 
@@ -110,92 +110,10 @@ def _swept(render):
     return shown
 
 
-def test_sweep_news_gate_stand_aside_reason():
-    from no_trade_filter import apply_filter
-
-    def render(t):
-        regime = {"regime_d1": "TRENDING_UP", "regime_h4": "TRENDING_UP",
-                  "adx_h4": 28.0, "atr_vs_avg": 1.0, "atr_compression": False,
-                  "timeframe_conflict": False, "conflict_type": "",
-                  "structure": "UPTREND", "weekly_context": "ESTABLISHED_UPTREND",
-                  "lt_trend": "UPTREND", "st_trend": "UPTREND",
-                  "execution_mode": "CONTINUATION", "size_mult": 1.0,
-                  "confidence": "HIGH",
-                  "news_gate": {"active": True, "gating": True, "event": "UK GDP",
-                                "currency": "GBP", "minutes_until": 90,
-                                "event_time_utc": t.strftime("%Y-%m-%dT%H:%M:%SZ"),
-                                "note": ""}}
-        return apply_filter(regime).reason
-    _swept(render)
-
-
-def test_sweep_setup_check_clock_line():
-    from test_setup_check import _stack, _regime
-    _swept(lambda t: _stack(regime=_regime(news_gate={
-        "active": True, "gating": True, "event": "UK GDP", "minutes_until": 100,
-        "event_time_utc": t.strftime("%Y-%m-%dT%H:%M:%SZ")}))["clock"])
-
-
-def test_sweep_brief_us_events_line(tmp_path):
-    import csv
-    import decision_brief as db
-    now = datetime(2026, 11, 4, 7, 0, tzinfo=timezone.utc)    # Tue 11:00 PM PT
-
-    def render(t):
-        path = tmp_path / "calendar.csv"
-        with open(path, "w", newline="") as f:
-            w = csv.writer(f)
-            w.writerow(["time", "currency", "event", "actual", "forecast", "previous", "impact"])
-            w.writerow([(now - timedelta(hours=1)).strftime("%Y-%m-%d %H:%M"), "GBP", "own", "", "", "", "High"])
-            w.writerow([t.strftime("%Y-%m-%d %H:%M"), "USD", "CPI m/m", "", "", "", "High"])
-        return db._us_events_line(now=now, calendar_path=str(path))
-    _swept(render)
-
-
 def test_market_closed_note():
-    from regime_detection import _market_status
+    from market_basics import _market_status
     note = _market_status(_now=datetime(2026, 11, 14, 23, 0, tzinfo=timezone.utc))["note"]
     assert note.endswith("Next open Sun 2:00 PM PT.") and not clock_24(note), note
-
-
-def test_sweep_freshness_stale_line(tmp_path):
-    import artifact_freshness as af
-
-    def render(t):
-        epoch = t.timestamp()
-        with open(tmp_path / "regime_classification_log.csv", "w") as f:
-            f.write("timestamp,instrument,stand_down,logic_version\n"
-                    f"{t:%Y-%m-%dT%H:%M:%SZ},GBP_JPY,False,p5-2026-09-30\n")
-        with open(tmp_path / "trade_signal_log.csv", "w") as f:
-            f.write("signal_id,timestamp,instrument\n")
-        line = af.agreement_lines(now=epoch + 3600, proj=str(tmp_path))[0]
-        assert line.startswith("STALE:"), line
-        return line
-    _swept(render)
-
-
-def test_sweep_latest_view():
-    import latest_view as v
-
-    def render(t):
-        loc = t.astimezone(LA)
-        hdr = f"===== {loc:%Y-%m-%d %H:%M:%S} {loc:%Z} ====="
-        view = v.build_view([(hdr, f"{hdr}\nbody\n", "brief_x.log")], ["brief_x.log"],
-                            f"{loc:%Y-%m-%d}")
-        assert "=====" not in view, view                 # the log header is not repeated
-        return view
-    shown = _swept(render)
-    assert shown[13].startswith("LATEST RUN — Wed 04 Nov 2026 1:00 PM PT\n"), shown[13]
-
-
-def test_latest_view_today_so_far_lines():
-    import latest_view as v
-    blocks = [("===== 2026-11-17 02:33:55 PST =====",
-               "===== 2026-11-17 02:33:55 PST =====\nx\n", "b.log"),
-              ("===== 2026-11-17 13:30:05 PST =====",
-               "===== 2026-11-17 13:30:05 PST =====\ny\n", "b.log")]
-    view = v.build_view(blocks, ["b.log"], "2026-11-17")
-    assert "\n2:33 AM PT  " in view and not clock_24(view), view
 
 
 def test_sweep_gold_alert_replay_renderer():

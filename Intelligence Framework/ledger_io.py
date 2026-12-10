@@ -22,8 +22,6 @@ Primitives (stdlib only, Python 3.9+, macOS/Linux):
   append_row(path, fieldnames, row)
                                 locked append; writes the header when the
                                 file is new or empty.
-  atomic_write_text(path, text) the same guarantee for a non-CSV file
-                                (e.g. logs/health_state.json).
 """
 from __future__ import annotations
 
@@ -187,12 +185,3 @@ def migrate_header(path: str, fieldnames: List[str]) -> bool:
         return True
 
 
-def atomic_write_text(path: str, text: str, lock: bool = True) -> None:
-    """Replace a non-CSV file atomically, under its lock. `lock=False` is
-    for an operational file whose lock could not be had (health_state's
-    fallback); the replace itself is still atomic."""
-    if not lock:
-        _replace_atomically(path, lambda f: f.write(text))
-        return
-    with locked(path):
-        _replace_atomically(path, lambda f: f.write(text))

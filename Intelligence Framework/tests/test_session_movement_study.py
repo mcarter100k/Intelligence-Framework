@@ -2,7 +2,7 @@
 docs/specs/session_movement_study_spec.md: block tiling, hour index, the
 earliest-bar tie rule, block shares, the Q4 thresholds, the fold-bar set,
 the boundary-step and evenness readings, and the ATR copy against the live
-regime_detection.compute_atr_series. Synthetic data only; no files, no network."""
+market_basics.compute_atr_series. Synthetic data only; no files, no network."""
 import os
 import random
 import sys
@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "studies"))
 import session_movement_study as M  # noqa: E402
 import history_study_convert as C  # noqa: E402
-from regime_detection import compute_atr_series  # noqa: E402
+from market_basics import compute_atr_series  # noqa: E402
 
 UTC = timezone.utc
 

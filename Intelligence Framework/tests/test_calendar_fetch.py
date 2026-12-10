@@ -57,13 +57,13 @@ def test_happy_path_writes_news_gate_schema(tmp_path):
     assert rows[0]["event"] == "UK CPI y/y"
     assert rows[0]["impact"] == "High"
     assert rows[0]["actual"] == ""                                   # feed has no actuals
-    # schema is exactly what news_gate reads
+    # schema is exactly what the gold BRIEFING and week-ahead plan read
     assert list(rows[0].keys()) == ["time", "currency", "event", "actual",
                                     "forecast", "previous", "impact"]
-    # and news_gate itself accepts the file
-    from news_gate import check_news_gate
-    r = check_news_gate("GBP_AUD", now=NOW, calendar_path=str(p))
-    assert r["active"] is True
+    # and the gold BRIEFING itself reads the file
+    import gold_briefing
+    got, problem = gold_briefing.read_calendar(str(p))
+    assert problem == "" and len(got) == len(rows)
 
 
 def test_malformed_feed_preserves_old_file(tmp_path, capsys):

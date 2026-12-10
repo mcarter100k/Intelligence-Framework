@@ -21,7 +21,7 @@ import statistics
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 
-from regime_detection import compute_atr_series
+from market_basics import compute_atr_series
 
 NY = ZoneInfo("America/New_York")
 

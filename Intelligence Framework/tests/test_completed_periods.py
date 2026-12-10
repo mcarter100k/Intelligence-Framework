@@ -30,8 +30,6 @@ import requests
 sys.path.insert(0, _ROOT)
 sys.path.insert(0, os.path.join(_ROOT, "studies"))
 
-import intraday_context
-import levels_context
 import oanda_feed
 import ccd1_arrival_calibration as A
 
@@ -41,36 +39,13 @@ import ccd1_arrival_calibration as A
 REGISTRY = [
     ("every bar series", "oanda_feed._get_bars",
      "the forming candle (complete=False) is dropped", "test_feed_drops_the_forming_candle"),
-    ("prev_day_high / prev_day_low", "levels_context.get_key_levels",
-     "the last bar of the feed's daily series, which is the last completed day",
-     "test_prev_day_is_the_last_completed_day"),
-    ("prev_week_high / prev_week_low", "levels_context.get_key_levels",
-     "the last bar of the feed's weekly series",
-     "tests/test_level_source_repair.py::TestDefect3WeeklySemantics::test_prev_week_is_the_last_closed_week"),
-    ("current_week_high / current_week_low", "levels_context.get_key_levels",
-     "this week's completed daily bars only; the forming day is the session fields' job",
-     "tests/test_level_source_repair.py::TestDefect3WeeklySemantics::test_current_week_is_this_week_to_date"),
-    ("asian_high / asian_low", "intraday_context._get_asian_range",
-     "the most recent completed 22:00-07:00 UTC session, never the one in progress",
-     "test_asian_range_never_uses_the_session_in_progress"),
-    ("ATR, ADX, structure, slope (daily, 4-hour, weekly)", "regime_detection.get_regime",
-     "computed from the feed's series, so the forming candle never enters (rests on the feed test)",
-     "test_feed_drops_the_forming_candle"),
     ("prior session, prior week, simple 14-day ATR, daily swings, 4-hour swings, range edges",
      "studies/ccd1_arrival_calibration.level_sets (the gold alert path)",
      "session_index places an hour past the last daily bar in a session not yet listed; "
      "4-hour bars count only once closed",
      "test_gold_levels_are_the_same_from_live_and_archive_shaped_data"),
-    ("session_high / session_low", "levels_context.get_key_levels",
-     "the current session to date from the feed's closed hourly bars: the forming hour never enters",
-     "test_feed_drops_the_forming_candle"),
-    ("prior_sh / prior_sl (and latest_sh / latest_sl)", "regime_detection._detect_structure",
+    ("prior_sh / prior_sl (and latest_sh / latest_sl)", "market_basics._detect_structure",
      "swings confirmed by closes of the feed's closed bars only", "test_feed_drops_the_forming_candle"),
-    ("last_closed_bar_age_hours", "regime_detection.get_regime",
-     "age of the feed's last closed daily bar", "test_feed_drops_the_forming_candle"),
-    ("prior_close (price basis)", "regime_detection.get_regime",
-     "the last completed daily close, shown labelled only when the live price fails (the I8 repair)",
-     "tests/test_data_at_source.py::test_p1_no_live_price_falls_back_to_the_close_labelled_and_reported"),
     ("prior session index", "studies/ccd1_arrival_calibration.session_index",
      "an hour past the last bar's 24-hour span is the session in progress",
      "tests/test_ccd1_arrival.py::test_session_index_treats_an_hour_past_the_last_daily_bar_as_a_new_session"),
@@ -80,15 +55,13 @@ REGISTRY = [
 # period. A new key matching these, in a scanned file, needs a REGISTRY entry.
 MARKERS = re.compile(r'["\'](prev_\w+|prior_\w+|previous_\w+|yesterday_\w+|last_(?:closed|completed)_\w+|'
                      r'current_(?:week|month|day|session)_\w+|(?:asian|session)_(?:high|low)|PDAY|PWEEK)["\']')
-SCANNED = ["levels_context.py", "intraday_context.py", "regime_detection.py", "decision_brief.py",
-           "entry_confirmation.py", "session_memory.py", "setup_check.py",
-           "studies/ccd1_arrival_calibration.py", "studies/ccd1_prototype.py"]
-COVERED_NAMES = {"prev_day_high", "prev_day_low", "prev_week_high", "prev_week_low",
-                 "current_week_high", "current_week_low", "asian_high", "asian_low",
-                 "session_high", "session_low", "prior_sh", "prior_sl",
-                 "last_closed_bar_age_hours", "prior_close", "PDAY", "PWEEK"}
+SCANNED = ["market_basics.py", "studies/ccd1_arrival_calibration.py", "studies/ccd1_prototype.py"]
+# (2026-12-10: the GBP files this scan covered — levels_context, intraday_context,
+# regime_detection, decision_brief, entry_confirmation, session_memory,
+# setup_check — were removed with the GBP framework, and their entries with them.)
+COVERED_NAMES = {"prior_sh", "prior_sl", "PDAY", "PWEEK"}
 # Names the scanner matches that are not market periods (name: reason).
-NOT_A_PERIOD = {"prior_timestamp": "session_memory: when the previous run's reading was taken, not a market period"}
+NOT_A_PERIOD = {}
 
 
 def test_every_completed_period_field_is_registered():
@@ -140,48 +113,6 @@ def test_feed_drops_the_forming_candle(monkeypatch):
     monkeypatch.setattr(oanda_feed.requests, "get", lambda *a, **k: _Resp(payload))
     df = oanda_feed.get_daily_bars("XAU_USD", count=2)
     assert list(df["Close"]) == [3849.21]
-
-
-# ── levels_context ────────────────────────────────────────────────────────────
-def test_prev_day_is_the_last_completed_day(monkeypatch):
-    idx = pd.to_datetime(["2026-11-13 22:00", "2026-11-15 22:00", "2026-11-16 22:00"], utc=True)
-    daily = pd.DataFrame({"Open": [1, 2, 3], "High": [3884.0, 3901.37, 3891.07],
-                          "Low": [3860.0, 3832.46, 3836.96], "Close": [1, 2, 3], "Volume": [1, 1, 1]}, index=idx)
-    monkeypatch.setattr(levels_context, "get_daily_bars", lambda *a, **k: daily)
-    monkeypatch.setattr(levels_context, "get_weekly_bars", lambda *a, **k: None)
-    monkeypatch.setattr(levels_context, "get_hourly_bars", lambda *a, **k: None)
-    monkeypatch.setattr(intraday_context, "get_intraday_context", lambda pair="GBPAUD": {})
-    lv = levels_context.get_key_levels("XAU_USD")
-    # the feed's last daily bar IS the last completed day (the forming one is dropped)
-    assert (lv["prev_day_high"], lv["prev_day_low"]) == (3891.07, 3836.96)
-
-
-# ── intraday_context ──────────────────────────────────────────────────────────
-def _hourly(start, hours, high_of):
-    idx = pd.date_range(start, periods=hours, freq="h", tz="UTC")
-    hi = [high_of(t) for t in idx]
-    return pd.DataFrame({"Open": hi, "High": hi, "Low": [h - 1 for h in hi], "Close": hi,
-                         "Volume": [1] * hours}, index=idx)
-
-
-def test_asian_range_never_uses_the_session_in_progress():
-    # Sessions 22:00-07:00 UTC. Mark each session's bars with its own level.
-    def level(t):
-        h = t.hour
-        if h >= 22 or h < 7:
-            day = (t + timedelta(hours=2)).date()          # session named by the day it ends
-            return {17: 100.0, 18: 200.0}.get(day.day, 50.0)
-        return 10.0
-    df = _hourly("2026-11-15 00:00", 4 * 24, level)
-    # 23:00 UTC on the 17th: the session ending on the 18th is in progress -> the 17th's (100)
-    hi, _, _ = intraday_context._get_asian_range(df, datetime(2026, 11, 17, 23, 0, tzinfo=timezone.utc))
-    assert hi == 100.0
-    # 03:00 UTC on the 18th: still in progress -> still the 17th's
-    hi, _, _ = intraday_context._get_asian_range(df, datetime(2026, 11, 18, 3, 0, tzinfo=timezone.utc))
-    assert hi == 100.0
-    # 08:00 UTC on the 18th: the session that ended at 07:00 is complete -> 200
-    hi, _, _ = intraday_context._get_asian_range(df, datetime(2026, 11, 18, 8, 0, tzinfo=timezone.utc))
-    assert hi == 200.0
 
 
 # ── the gold alert path: live-shaped and archive-shaped data must agree ───────

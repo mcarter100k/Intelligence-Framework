@@ -13,7 +13,7 @@ import math
 
 import pytest
 
-from regime_detection import _detect_structure
+from market_basics import _detect_structure
 
 _VALID_STRUCTURE = {"UPTREND", "DOWNTREND", "TRANSITIONAL"}
 
