@@ -38,12 +38,12 @@
 
 | Item | Value | Why |
 |---|---|---|
-| Instruments | **gold (XAU_USD) only** | Ruling M1, 2026-11-17: every GBP/AUD and GBP/JPY job, alert and candidate logging is stopped. This supersedes brief A4's "keep the GBP pairs in the detector" |
+| Instruments | **gold (XAU_USD) only** | Ruling M1, 2026-11-17: gold only. This supersedes brief A4's request to keep the other instruments in the detector |
 | Bars | OANDA mid candles, closed bars only, through `oanda_feed` | The feed the live brief already uses; Part 0 showed it serves gold unchanged |
 | Hourly bars fetched | the last 200 closed | 72 for the hourly trend + up to 120 for the range + 3 for swing confirmation, with room to spare |
-| 4-hour bars fetched | the last 120 closed | The window `regime_detection.get_regime` already uses for the 4-hour structure |
-| Daily bars fetched | the last 220 closed | The window `get_regime` already uses for the daily read |
-| ATR | daily ATR(14), `regime_detection.compute_atr_series` on closed daily bars, taken from the last daily bar closed before the event bar | Every threshold below is in daily ATR, the unit of every R45/R50 figure the alert prints. One unit throughout, no dollars |
+| 4-hour bars fetched | the last 120 closed | The window the live regime reader used for the 4-hour structure (that reader was retired 2026-12-10) |
+| Daily bars fetched | the last 220 closed | The window that regime reader used for the daily read |
+| ATR | daily ATR(14), `market_basics.compute_atr_series` on closed daily bars, taken from the last daily bar closed before the event bar | Every threshold below is in daily ATR, the unit of every R45/R50 figure the alert prints. One unit throughout, no dollars |
 
 ## 2. Swings
 
@@ -51,7 +51,7 @@ A **swing high** is an hourly (or 4-hour, or daily) bar whose high is the
 highest of the 3 bars on each side, ties counting. It is **confirmed** once
 a later close falls below it. Swing lows mirror this.
 
-This is the rule in `regime_detection._detect_structure` (n = 3), and the
+This is the rule in `market_basics._detect_structure` (n = 3), and the
 k = 3 of R45. One swing rule runs everywhere the owner reads a trend.
 
 ## 3. The trend (described for a downtrend; an uptrend mirrors every line)
@@ -61,7 +61,7 @@ k = 3 of R45. One swing rule runs everywhere the owner reads a trend.
   swing high is below the one before it, AND the latest confirmed swing low
   is below the one before it.
 - **Hourly:** the same test on the 72 closed hourly bars that end at the
-  bar **before** the event bar. 72 is the window `entry_confirmation` uses.
+  bar **before** the event bar. 72 is the window the retired entry-confirmation module used.
 
 **"Established" means real swings only:**
 - At least 2 confirmed swing highs and 2 confirmed swing lows on that
@@ -76,9 +76,8 @@ slope or a trend-strength reading):**
    trend word in the brief, and it adds no new parameter.
 2. **It can be checked by eye** on the owner's own chart.
 3. **A measured filter would add tuned numbers to a tool that claims
-   nothing.** On GBP/AUD daily level breaks, the trend filter was
-   associated with worse results, not better (R44). There is no evidence
-   that a fancier filter would detect "established" better.
+   nothing.** There is no evidence that a fancier filter would detect
+   "established" better.
 
 **Why the hourly window stops before the event bar:** the trend must exist
 before the break, not be created by it.
@@ -159,14 +158,11 @@ close lower are not new detections.
 
 ## 7. What every alert states (owner brief A2)
 
-**Prices:**
-- gold to the cent;
-- GBP/AUD to 5 decimals;
-- GBP/JPY to 3 decimals.
+**Prices:** gold to the cent.
 
 **Times:** Pacific, via `display_time`.
 
-**Instrument name:** written in plain words ("gold", "GBP/AUD"), never as
+**Instrument name:** written in plain words ("gold"), never as
 an internal identifier.
 
 1. **The bar.** The hourly bar that closed below, with its open and close
@@ -183,7 +179,7 @@ an internal identifier.
 5. **The trend.** For each timeframe, the four swing prices behind it: the
    last two highs and the last two lows on the 4-hour and the hourly
    charts.
-6. **Stops, in dollars (or pips) and as a price, at the current daily ATR:**
+6. **Stops, in dollars and as a price, at the current daily ATR:**
 
    | Hold | Rule | Basis |
    |---|---|---|
@@ -194,11 +190,11 @@ an internal identifier.
    stops about half of the winners by construction. These are floors, not
    recommendations."*
 7. **The invalidation.** An hourly close back above the range low (back
-   inside the range) means the break failed. This is R45's and R43's
+   inside the range) means the break failed. This is R45's
    definition of a failed break, and its price is printed.
 8. **The next level below.** The nearest confirmed swing low below the
    close, on the 4-hour (last 120 bars) or daily (last 220 bars) chart. It
-   is given in dollars (or pips) and in daily ATR, with which chart and
+   is given in dollars and in daily ATR, with which chart and
    which bar set it.
    - If there is none: *"no confirmed 4-hour or daily low below this price
      in the bars checked"*.
@@ -211,11 +207,6 @@ an internal identifier.
        (R45)."
      - Then: "That was measured on daily swings. This level is hourly,
        which has not been measured on gold."
-   - **GBP/AUD:** "A first hourly close beyond a confirmed hourly swing was
-     followed by a close back inside on the next hour 30.7% of the time,
-     2005–2013 (R43)." R43 used hourly swings with 5 bars each side, not 3,
-     and the alert says so.
-   - **GBP/JPY:** "No break base rate has been measured for GBP/JPY."
 10. **The two fixed sentences, verbatim, in every alert:**
     - *"This configuration being present is not evidence that it pays.
       Whether it does is an open question (Track B)."*
@@ -246,7 +237,7 @@ never phrased as an expected win rate.
   (CCD-2).
 - **A definition tuned to one chart** is a hand-picked configuration. It
   may still serve Track A, which claims nothing. It must be disclosed as
-  such wherever Track B uses it (AGENTS rule 3; R44's scope note).
+  such wherever Track B uses it (AGENTS rule 3).
 
 ## 10. How it runs and notifies (owner brief A5)
 
@@ -259,15 +250,14 @@ never phrased as an expected win rate.
 | `scripts/scheduled_detector.sh` | **New** wrapper: runs the detector on gold and sends one notification per new detection through `scripts/notify.sh` | Free zone |
 | `scripts/launchd/com.quis.intelligence.detector.plist` | **New**: every hour at minute 2, Pacific time | Free zone |
 | `scripts/notify.sh` | New subtitles `BRIEFING`, `ARRIVAL`, `RELEASE` and `BREAK`. **Exempt from `ALERTS_MUTED`** (ruling M4, owner ruling L2): every other category stays muted, and the switch is not removed. Each exempt send is still logged and recorded in `notification_log.csv`. A test pins that exactly these four are exempt | Free zone |
-| `decision_brief.py` | **Not changed by this spec.** Showing the latest detection inside the gold brief belongs to GDB-1's spec | Protected; untouched |
 
 **When a detection may reach the owner.** All of these must hold, each with
 its own should-it-reach-the-owner test (AGENTS rule 12):
 1. **The mute switch does not apply to this alert** (ruling M4). Every
    other category stays muted while `ALERTS_MUTED` exists.
 2. **The instrument's market is open.**
-   - Pairs: `regime_detection._market_status`.
-   - Gold: the same weekend rule, plus closed during its daily break,
+   - Gold: the weekend rule (`market_basics._market_status`), plus closed
+     during its daily break,
      17:00–18:00 New York time (14:00–15:00 PT). Part 0 observed the last
      tick at 13:59:05 PT and live ticks again by 15:05:58 PT.
 3. **The event bar is fresh.** It is the latest closed hourly bar, and it
@@ -331,12 +321,11 @@ instrument, and next level present or absent.
 **Resolutions:**
 - Item 1, the mute: ruling M4. These four alert types are exempt; there is
   no global unmute.
-  - The mute's reason was the owner's switch to gold and the GBP hold
-    ("hold off on GBP/AUD and GBP/JPY, cut all alerts off, focus on gold",
-    validation_log 2026-11-16).
+  - The mute's reason was the owner's switch to gold ("cut all alerts off,
+    focus on gold", validation_log 2026-11-16).
   - It was not the fire rate, which the addendum had stated. Correction
     accepted by the owner (M4).
-- Item 2, GBP alerts: ruling M1, gold only.
+- Item 2, alerts for the other instruments: ruling M1, gold only.
 - Item 3, thresholds: ruling L1, signed as written.
 - Item 4, the stop ATR: the simple 14-day ATR (§13.2; addendum A7).
 - Item 5, tonight's miss: ruling L1, signed as written. It does not catch
@@ -350,10 +339,9 @@ The text below is kept as it was raised.
      notification reaches the owner.
    - The choices are to unmute, or to exempt BREAK from the mute (a
      `notify.sh` change that this spec does not make).
-2. **GBP alerts.** GDB-1 Part 4.1 says stop the GBP pairs alerting; A4 says
-   keep them in the detector. This spec sends BREAK alerts for GBP/AUD and
-   GBP/JPY, reading A4 as the later and more specific instruction. Confirm
-   or reverse.
+2. **Alerts for the other instruments then covered.** (Removed 2026-12-10
+   with those instruments; resolved by ruling M1, gold only. The text as
+   raised is in git history at 9e97244.)
 3. **Every threshold in §3–§6:**
    - the 3-bar swing;
    - the 120 / 72 bar windows;
@@ -449,8 +437,7 @@ in.
 ### 13.4 What every ARRIVAL alert states
 
 1. **The level.**
-   - Gold to the cent; pairs to 5 decimals (GBP/AUD) and 3 decimals
-     (GBP/JPY).
+   - Gold to the cent.
    - Its type, and the bar or session that set it, with the time in
      Pacific.
 2. **Its history.**
@@ -463,7 +450,7 @@ in.
    - The distance to the nearest qualifying level on the other side of
      price.
    - The distance to the next qualifying level beyond this one.
-   - Both in dollars (or pips) and in ATR.
+   - Both in dollars and in ATR.
    - *Why both:* printing only the far side implies the level will hold;
      printing only the level beyond implies it will break. Either one alone
      is a direction (A9).
@@ -474,8 +461,6 @@ in.
 5. **The base rate, only where one was measured:**
    - **Gold daily swing (R45, 2021–2026):** a wick beyond failed 66% of the
      time; a daily close beyond came back inside 45% of the time.
-   - **GBP/AUD daily swing (R45 benchmark, 2021–2026):** wick 69%, close
-     46%.
    - **Every other type:** *"No break base rate has been measured for this
      kind of level."*
 6. **The next scheduled release.**
@@ -489,8 +474,7 @@ in.
    - The simple ATR as a share of price, and its percentile against the
      trailing 250 days.
    - The tercile by R50's cut points, 1.206% and 1.480%.
-   - Gold only. The cut points were measured on gold, and the pairs print
-     "not measured for this pair".
+   - Gold only. The cut points were measured on gold.
 9. **The two fixed sentences of §7.10.**
 
 ## 14. BRIEFING and RELEASE warnings (A8, split by ruling M2)
@@ -695,7 +679,7 @@ ended more than 30 minutes before the run, the line says how old the price
 is and that gold may not be trading (a holiday the weekend rule does not
 know). It never prints an old price as current.
 
-**The market gate (§10 gate 2).** `regime_detection._market_status` (the
+**The market gate (§10 gate 2).** `market_basics._market_status` (the
 weekend and Dec 25 / Jan 1), plus gold's daily break, 5:00–6:00 PM New York
 time. At 3:45 AM PT the break never applies; it is implemented and tested so
 that a manual run inside it stays silent too. A closed market writes one log
@@ -853,7 +837,7 @@ relying on it.
 
 - **Reloaded 2026-11-30 about 3:06 AM PT on the owner's word.** Only the
   BRIEFING plist, never `install.sh`: that script loads every plist with
-  `load -w` and would re-enable the stopped GBP jobs.
+  `load -w` and would re-enable the stopped jobs.
 - **The keep-awake does not hold a dark wake on battery.**
   - `caffeinate -i` creates a PreventUserIdleSystemSleep assertion
     (`pmset -g assertions`, observed).
@@ -890,8 +874,7 @@ stale date is itself the "it didn't run" signal.
 
 **Before this:** the BRIEFING existed only in day logs
 (`logs/briefing_<date>.log`). A day with no run has no file, so nothing
-showed staleness. The GBP brief's `logs/latest_brief.log` does not cover
-gold.
+showed staleness.
 
 **The view** (`scripts/briefing_view.py`, reading only the day logs, which
 stay the one record):

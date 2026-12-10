@@ -99,8 +99,7 @@ in the first 30 minutes, and hold until 1:00 PM PT the next session.**
 - **The jobs report is the hypothesis (C-NFP).** CPI and Fed decisions are
   their own cells so the best-looking one isn't chosen after the fact.
 - **A reason it might hold, untested:** a big surprise changes expected rates
-  for days. **A reason it might not:** about half of release moves on the GBP
-  pairs gave themselves back within 3 days (R25).
+  for days. **A reason it might not:** untested on gold.
 
 ## 2. Data
 
@@ -136,8 +135,8 @@ in the first 30 minutes, and hold until 1:00 PM PT the next session.**
   from its four M15 bars: open of the first, high and low across the four,
   close of the last.
 - **Tolerance:** $0.05 on each of open, high, low and close. OANDA prints gold
-  to 3 decimals; GBP/AUD's 0.5-pip tolerance in `m15_study_data.compare` does
-  not apply to gold and is not used.
+  to 3 decimals; the 0.5-pip tolerance in `m15_study_data.compare` (written
+  for currency pairs) does not apply to gold and is not used.
 - **Pass:** at least 99% of comparable hours within tolerance, and every
   mismatch listed with its explanation (weekend fold, partial hour, missing
   bar). **Below 99%, the study stops** and nothing is computed.

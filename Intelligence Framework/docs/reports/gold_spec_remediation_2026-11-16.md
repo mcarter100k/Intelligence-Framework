@@ -6,7 +6,12 @@
 2021-04-25) data was fetched, loaded or read.** Every computation below is one
 of: a unit test; OANDA 2026 candles (live, read-only, through
 `scripts/reality_run.py`); or the existing archives already used by committed
-studies (GBP 2005–2013 STUDY, gold 2021–2026 USED).
+studies (gold 2021–2026 USED, and STUDY data of the retired currency pairs).
+
+> **2026-12-10:** the parts of this report about the retired currency-pair
+> framework (its results, re-costing and timing figures) were removed (owner
+> ruling: the repo is gold only). Gold items, numbers and labels are
+> unchanged. The original is in git history at 9e97244.
 
 Evidence labels: VERIFIED (observed, and the check was shown able to fail);
 OBSERVED (observed, ability to fail not shown); INFERRED; PENDING (needs the
@@ -15,22 +20,14 @@ run the brief forbids, or the owner); NOT CHECKED.
 ## Conflicts that need the owner's ruling (AGENTS.md rule 5)
 
 1. **Part 1.1: the shared financing helper was not changed in place.**
-   `studies/shadow_cost_regrade.rollover_nights` charges an exit landing on
-   17:00 New York by design: its docstring says so, committed self-tests pin it
-   (`shadow_cost_regrade.py` selftest: an exit at exactly 21:00Z on 2026-10-05
-   is charged 1 night; `first_pullback_study.py:523`), and the first-pullback
-   spec pre-registered it ("at or before the exit"). Changing it would break
-   those tests and silently re-cost the committed results that use it: R37,
-   R38 (`first_pullback_study.py`), R43 (`breakout_confirmation_study.py`), R44
-   (`htf_breakout_study.py`), R46 (`m15_entry_study.py`) and the shadow-cost
-   regrade. **Done instead:** a new function `studies/gold_rule_costs.held_nights`
-   with the corrected boundary, used by every gold spec. **For the owner:**
-   R37's 38.2% cell is REFUTED with a 90% upper bound of +0.140R against the
-   +0.15R bar (research_findings R37, "marginal"); its timed exits close on H4
-   slot boundaries, one in six of which is 17:00 New York. Whether the
-   boundary charge moved that bound is NOT CHECKED (financing can add or
-   subtract R by side). A declared re-costing of those studies would settle
-   it; it was not run.
+   The older helper, `studies/shadow_cost_regrade.rollover_nights`, charges an
+   exit landing on 17:00 New York by design; committed self-tests and the
+   pre-registered results of the retired currency-pair studies depend on it,
+   so changing it would silently re-cost them. **Done instead:** a new
+   function `studies/gold_rule_costs.held_nights` with the corrected boundary,
+   used by every gold spec. (The owner question this raised, about re-costing
+   one of those retired results, was answered by ruling R1; both were removed
+   on 2026-12-10.)
 2. **Part 2.1: there is no "finding" to mark REFUTED in research_findings.md.**
    The 67% statistic is not a numbered entry there. It lives in
    `studies/gold_session_report.md`, the capability inventory and the specs
@@ -75,17 +72,16 @@ run the brief forbids, or the owner); NOT CHECKED.
 | 1.4 power | B, C, PRC-1: power at SD 1.2 / 2.0 / 3.0R at α 0.0073 | B: smallest edge +0.090R (SD 1.2) to +0.226R (SD 3.0) at N 1,900; C: +0.411R to +1.027R at N 92; C-FOMC +0.904R to +2.260R at N 19; PRC-1: +0.42R to +1.06R at N 87 (`power_check`) | OBSERVED (arithmetic); empirical SD PENDING |
 | 2.1 67% | arithmetic recorded beside the claim; removed from B's reasons | (2/π)·asin(√(17/23)) = **65.87%**; vol-shaped chance 66.2%; observed 67.0%; +0.6 SE. 17 of 23 confirmed from the code: study day 21:00→21:00 UTC minus gold's break hour, cutoff 15:00 UTC | VERIFIED (recomputed observed equals the report's 67.0%) |
 | 2.1 REFUTED label | not applied | see conflict 2 | PENDING (owner) |
-| 2.2 sweep | `studies/timing_claims_sweep.py`, `docs/reports/timing_claims_sweep.md` | within 2 SE of chance: gold "high set by 7 AM PST"; GBP "lows by 03:00 UTC" (both), "by 09:00 UTC" (GBP/AUD); 6 of 20 GBP block-extreme cells; GBP/JPY Sydney and Tokyo block shares. Busy hours, block shares, gold's London/NY share and extremes, gold's "low by 7 AM", GBP's "high by 15:00 UTC" are beyond chance | OBSERVED (every recomputed observed figure equals its published value; the baseline simulation was not itself mutation-tested) |
+| 2.2 sweep | `studies/timing_claims_sweep.py`, `docs/reports/timing_claims_sweep.md` | within 2 SE of chance: gold "high set by 7 AM PST". Busy hours, gold's London/NY share and extremes, gold's "low by 7 AM" are beyond chance. (Figures for the retired currency pairs removed 2026-12-10.) | OBSERVED (every recomputed observed figure equals its published value; the baseline simulation was not itself mutation-tested) |
 | 3.1 Šidák | B §4.1, C §5, PRC-1 §6: α = 1 − 0.95^(1/7) = 0.0073 | was Bonferroni within each spec | VERIFIED (spec text; arithmetic shown) |
 | 3.2 single line | B §4.2: m = +0.05R for both verdicts | N 1,900, SD 1.2: SUPPORTED if mean > +0.117R, REFUTED if < +0.015R; table at SD 2.0 and 3.0 in the spec. Also applied to C and PRC-1 for consistency (owner to confirm) | VERIFIED (spec text) |
 | 3.3 exam rule | B §4.3, C §5, PRC-1 | if more than one passes, GMW-1 goes to the sealed exam | VERIFIED (spec text) |
 | 4.1 shelve A | GTP-1 status SHELVED with the arithmetic | 45 rally legs, 32 reached 38.2% (R48); realistic 12–20 long episodes → INSUFFICIENT | VERIFIED (R48 counts); the 12–20 is INFERRED |
-| 4.2 R37 | corrected in GTP-1 (header amendment and §1) | "INCONCLUSIVE" → **REFUTED** (38.2% cell; R38 cells INCONCLUSIVE). Searched docs, foundation, studies, markups and validation_log: no other document repeats it; the specs index already says REFUTED | VERIFIED |
 | 4.2 78.6% | corrected in GTP-1 (amendment and §1) | conditional on reaching 38.2%: STUDY rallies 13 ÷ 32 = **40.6%**, falls 24 ÷ 51 = **47.1%**; USED rallies 9 ÷ 25 = 36.0%, falls 15 ÷ 36 = 41.7% (C3 output counts). The unconditional statements in the C3 report and chart_reading_method are correct as unconditional and unchanged | VERIFIED |
 | 5.1 leakage | B's news-day side check removed | — | VERIFIED (spec text) |
 | 5.2 same stop | B §3.3: d = window range + 0.05 ATR for both cells | days traded before/after | spec VERIFIED; counts PENDING |
 | 5.3 caps | B, C: capped headline, uncapped required side result with shares removed | — | spec VERIFIED; numbers PENDING |
-| 5.4 floors | B, C: 0.15 and 0.30 ATR both run; 0.30 binding if they disagree; the owner's management as a side result | `MIN_STOP_ATR_MULTIPLE = 0.3` at `setup_check.py:58` | VERIFIED (spec text) |
+| 5.4 floors | B, C: 0.15 and 0.30 ATR both run; 0.30 binding if they disagree; the owner's management as a side result | `MIN_STOP_ATR_MULTIPLE = 0.3` in the pre-trade check of the time (retired 2026-12-10) | VERIFIED (spec text) |
 | 5.5 FOMC times | `studies/fomc_statement_times_2006_2013.csv`, 69 rows (63 scheduled, 6 unscheduled), one source per row | 13 SOURCED (the archive's Fed pages), 3 DERIVED (2011 notice: 12:30 + 1h45), 1 SOURCED_SECONDARY (NPR, 2012-06-20), 4 POSTED_TIME (Fed 2012 press-conference pages: 12:20–12:35 posting times), **48 UNSOURCED (44 scheduled)**, listed in the file | OBSERVED |
 | 5.6 2026 counts | reproduced: `studies/gold_2026_release_reactions.py` + `studies/us_events_2026.csv` (each date sourced) | FOMC 6/7, CPI 6/11, NFP 8/10, all 20/28; the 2026-04-03 jobs report (Good Friday) has no candle | VERIFIED (same counts as the earlier measurement; reproduced by a committed script) |
 | 5.7 decisions | B §8, C §8, PRC-1 §9 tables, named mutation sets | within-bar order, pooling, ATR, missing bars, holidays, the M15 check ($0.05, 99%, otherwise stop), same-day releases | VERIFIED (spec text) |
@@ -96,8 +92,6 @@ run the brief forbids, or the owner); NOT CHECKED.
 - Per-trade numbers (items 1.1, 1.3, 1.4, 5.2, 5.3): PENDING the counts stage
   and the run after sign-off.
 - REFUTED label for the 67% statistic: owner's ruling (conflict 2).
-- Re-costing R37/R38/R43/R44/R46 under the corrected boundary: owner's ruling
-  (conflict 1).
 - 44 scheduled FOMC meetings have no sourced statement time.
 - The owner's PRC-1 origin figures: owner's computation needed (conflict 3).
 - Prerequisite P2 (US policy-rate table) and GNC-1's M15 fetch: not started.
@@ -110,97 +104,8 @@ run the brief forbids, or the owner); NOT CHECKED.
 ```
 Baselines: REPS 5, STEPS 20, seed 7, bootstrap 500
 
-## STUDY 2005-2013: GBP_AUD
-
-Complete days scored: 2325 (simulated days per baseline: 11625, 11625)
-
-### Hourly range profile (claims about busy and quiet hours)
-- all hours mean 45.88; busiest hour 14:00 UTC mean 60.21 (se 1.09); quietest 04:00 UTC mean 34.09 (se 0.61); ratio 1.77
-- chance baseline (no time-of-day effect): every hour equals the all-hours mean, ratio 1.00
-- busiest hour minus all-hours mean: 13.2 se
-- 12:00-15:00 UTC (04:00-07:00 PST) mean 56.97 vs other hours 44.28: difference 12.70 = 21.0 se (hours within a day are not independent; se is optimistic)
-- hour means: 00 46.7, 01 46.3, 02 35.2, 03 35.5, 04 34.1, 05 37.4, 06 46.3, 07 53.0, 08 55.5, 09 54.0, 10 49.3, 11 48.1, 12 54.7, 13 56.0, 14 60.2, 15 57.5, 16 48.3, 17 42.4, 18 42.7, 19 42.0, 20 38.6, 21 37.8, 22 38.4, 23 39.2
-
-### When the day's high and low are already set (Q4)
-- high set by 03:00 UTC (19:00 PST / 20:00 PDT): observed 34.2%; uniform 33.3%; vol-shaped 29.1%; se 1.0 pts; observed minus vol-shaped +5.1 pts (+5.2 se) -> beyond 2 SE
-- high set by 09:00 UTC (01:00 PST / 02:00 PDT): observed 50.9%; uniform 49.9%; vol-shaped 44.4%; se 1.0 pts; observed minus vol-shaped +6.5 pts (+6.3 se) -> beyond 2 SE
-- high set by 15:00 UTC (07:00 PST / 08:00 PDT): observed 71.9%; uniform 67.0%; vol-shaped 66.0%; se 0.9 pts; observed minus vol-shaped +5.8 pts (+6.3 se) -> beyond 2 SE
-- low set by 03:00 UTC (19:00 PST / 20:00 PDT): observed 27.7%; uniform 32.5%; vol-shaped 29.0%; se 0.9 pts; observed minus vol-shaped -1.3 pts (-1.4 se) -> WITHIN 2 SE OF CHANCE
-- low set by 09:00 UTC (01:00 PST / 02:00 PDT): observed 44.1%; uniform 49.0%; vol-shaped 44.7%; se 1.0 pts; observed minus vol-shaped -0.7 pts (-0.6 se) -> WITHIN 2 SE OF CHANCE
-- low set by 15:00 UTC (07:00 PST / 08:00 PDT): observed 69.0%; uniform 65.7%; vol-shaped 66.0%; se 1.0 pts; observed minus vol-shaped +3.0 pts (+3.1 se) -> beyond 2 SE
-
-### Where the day's high and low form, by block (Q3)
-- high in SYDNEY: observed 20.7%; uniform 22.9%; vol-shaped 19.0%; se 0.8 pts; +2.1 se -> beyond 2 SE
-- high in TOKYO: observed 22.4%; uniform 21.6%; vol-shaped 19.0%; se 0.9 pts; +3.9 se -> beyond 2 SE
-- high in LONDON: observed 16.7%; uniform 13.8%; vol-shaped 15.9%; se 0.8 pts; +1.1 se -> WITHIN 2 SE OF CHANCE
-- high in LDN_NY: observed 17.5%; uniform 11.7%; vol-shaped 16.7%; se 0.8 pts; +1.0 se -> WITHIN 2 SE OF CHANCE
-- high in NY_PM: observed 22.7%; uniform 30.0%; vol-shaped 29.5%; se 0.9 pts; -7.8 se -> beyond 2 SE
-- low in SYDNEY: observed 18.0%; uniform 22.2%; vol-shaped 19.1%; se 0.8 pts; -1.4 se -> WITHIN 2 SE OF CHANCE
-- low in TOKYO: observed 16.9%; uniform 21.4%; vol-shaped 19.1%; se 0.8 pts; -2.9 se -> beyond 2 SE
-- low in LONDON: observed 19.9%; uniform 13.2%; vol-shaped 15.5%; se 0.8 pts; +5.2 se -> beyond 2 SE
-- low in LDN_NY: observed 20.0%; uniform 12.2%; vol-shaped 16.7%; se 0.8 pts; +4.0 se -> beyond 2 SE
-- low in NY_PM: observed 25.2%; uniform 31.0%; vol-shaped 29.6%; se 0.9 pts; -4.8 se -> beyond 2 SE
-- high and low in the same block: observed 3.6%; uniform 1.6%; vol-shaped 1.4%; +5.8 se -> beyond 2 SE
-
-### Block range as a share of the day's range, medians (Q2)
-- SYDNEY: observed median 0.297; uniform 0.328; vol-shaped 0.274; se 0.004; +5.1 se -> beyond 2 SE
-- TOKYO: observed median 0.483; uniform 0.536; vol-shaped 0.468; se 0.004; +3.7 se -> beyond 2 SE
-- LONDON: observed median 0.531; uniform 0.447; vol-shaped 0.488; se 0.005; +9.3 se -> beyond 2 SE
-- LDN_NY: observed median 0.522; uniform 0.393; vol-shaped 0.484; se 0.006; +6.8 se -> beyond 2 SE
-- NY_PM: observed median 0.394; uniform 0.448; vol-shaped 0.431; se 0.005; -8.0 se -> beyond 2 SE
-
-### Monday's day-start block holds the high (Q3 by weekday)
-- Mon: high in SYDNEY 29.7% (N 465); vol-shaped all-days 19.0%; +5.0 se -> beyond 2 SE
-- Tue: high in SYDNEY 17.5% (N 463); vol-shaped all-days 19.0%; -0.9 se -> WITHIN 2 SE OF CHANCE
-- Wed: high in SYDNEY 18.5% (N 465); vol-shaped all-days 19.0%; -0.3 se -> WITHIN 2 SE OF CHANCE
-- Thu: high in SYDNEY 20.0% (N 466); vol-shaped all-days 19.0%; +0.5 se -> WITHIN 2 SE OF CHANCE
-- Fri: high in SYDNEY 18.0% (N 466); vol-shaped all-days 19.0%; -0.5 se -> WITHIN 2 SE OF CHANCE
-
-## STUDY 2005-2013: GBP_JPY
-
-Complete days scored: 2327 (simulated days per baseline: 11635, 11635)
-
-### Hourly range profile (claims about busy and quiet hours)
-- all hours mean 39.57; busiest hour 14:00 UTC mean 53.54 (se 0.75); quietest 21:00 UTC mean 27.89 (se 0.57); ratio 1.92
-- chance baseline (no time-of-day effect): every hour equals the all-hours mean, ratio 1.00
-- busiest hour minus all-hours mean: 18.5 se
-- 12:00-15:00 UTC (04:00-07:00 PST) mean 51.19 vs other hours 37.89: difference 13.29 = 30.3 se (hours within a day are not independent; se is optimistic)
-- hour means: 00 41.3, 01 36.5, 02 30.2, 03 28.7, 04 29.2, 05 32.9, 06 41.8, 07 50.4, 08 52.7, 09 48.8, 10 43.6, 11 42.0, 12 49.5, 13 50.5, 14 53.5, 15 49.9, 16 40.6, 17 36.1, 18 35.2, 19 33.4, 20 29.2, 21 27.9, 22 29.7, 23 33.3
-
-### When the day's high and low are already set (Q4)
-- high set by 03:00 UTC (19:00 PST / 20:00 PDT): observed 30.3%; uniform 33.1%; vol-shaped 28.0%; se 1.0 pts; observed minus vol-shaped +2.3 pts (+2.4 se) -> beyond 2 SE
-- high set by 09:00 UTC (01:00 PST / 02:00 PDT): observed 48.2%; uniform 49.7%; vol-shaped 45.5%; se 1.0 pts; observed minus vol-shaped +2.7 pts (+2.6 se) -> beyond 2 SE
-- high set by 15:00 UTC (07:00 PST / 08:00 PDT): observed 72.4%; uniform 66.9%; vol-shaped 66.9%; se 0.9 pts; observed minus vol-shaped +5.5 pts (+5.9 se) -> beyond 2 SE
-- low set by 03:00 UTC (19:00 PST / 20:00 PDT): observed 29.0%; uniform 32.6%; vol-shaped 27.4%; se 0.9 pts; observed minus vol-shaped +1.6 pts (+1.7 se) -> WITHIN 2 SE OF CHANCE
-- low set by 09:00 UTC (01:00 PST / 02:00 PDT): observed 49.1%; uniform 49.6%; vol-shaped 45.0%; se 1.0 pts; observed minus vol-shaped +4.1 pts (+4.0 se) -> beyond 2 SE
-- low set by 15:00 UTC (07:00 PST / 08:00 PDT): observed 74.6%; uniform 66.4%; vol-shaped 67.3%; se 0.9 pts; observed minus vol-shaped +7.3 pts (+8.0 se) -> beyond 2 SE
-
-### Where the day's high and low form, by block (Q3)
-- high in SYDNEY: observed 19.6%; uniform 22.8%; vol-shaped 18.0%; se 0.8 pts; +1.9 se -> WITHIN 2 SE OF CHANCE
-- high in TOKYO: observed 19.5%; uniform 21.8%; vol-shaped 19.4%; se 0.8 pts; +0.1 se -> WITHIN 2 SE OF CHANCE
-- high in LONDON: observed 19.2%; uniform 13.1%; vol-shaped 17.0%; se 0.8 pts; +2.7 se -> beyond 2 SE
-- high in LDN_NY: observed 18.7%; uniform 12.3%; vol-shaped 17.0%; se 0.8 pts; +2.1 se -> beyond 2 SE
-- high in NY_PM: observed 23.0%; uniform 29.9%; vol-shaped 28.6%; se 0.9 pts; -6.4 se -> beyond 2 SE
-- low in SYDNEY: observed 17.2%; uniform 22.5%; vol-shaped 18.0%; se 0.8 pts; -1.0 se -> WITHIN 2 SE OF CHANCE
-- low in TOKYO: observed 20.6%; uniform 21.6%; vol-shaped 18.6%; se 0.8 pts; +2.4 se -> beyond 2 SE
-- low in LONDON: observed 22.5%; uniform 13.4%; vol-shaped 17.7%; se 0.9 pts; +5.5 se -> beyond 2 SE
-- low in LDN_NY: observed 20.7%; uniform 12.2%; vol-shaped 17.4%; se 0.8 pts; +3.9 se -> beyond 2 SE
-- low in NY_PM: observed 19.0%; uniform 30.3%; vol-shaped 28.3%; se 0.8 pts; -11.4 se -> beyond 2 SE
-- high and low in the same block: observed 4.7%; uniform 1.7%; vol-shaped 1.5%; +7.2 se -> beyond 2 SE
-
-### Block range as a share of the day's range, medians (Q2)
-- SYDNEY: observed median 0.260; uniform 0.331; vol-shaped 0.252; se 0.004; +2.0 se -> WITHIN 2 SE OF CHANCE
-- TOKYO: observed median 0.460; uniform 0.536; vol-shaped 0.465; se 0.005; -1.1 se -> WITHIN 2 SE OF CHANCE
-- LONDON: observed median 0.571; uniform 0.446; vol-shaped 0.511; se 0.005; +12.8 se -> beyond 2 SE
-- LDN_NY: observed median 0.535; uniform 0.396; vol-shaped 0.488; se 0.006; +7.6 se -> beyond 2 SE
-- NY_PM: observed median 0.364; uniform 0.445; vol-shaped 0.409; se 0.004; -10.2 se -> beyond 2 SE
-
-### Monday's day-start block holds the high (Q3 by weekday)
-- Mon: high in SYDNEY 32.4% (N 466); vol-shaped all-days 18.0%; +6.6 se -> beyond 2 SE
-- Tue: high in SYDNEY 18.1% (N 463); vol-shaped all-days 18.0%; +0.1 se -> WITHIN 2 SE OF CHANCE
-- Wed: high in SYDNEY 16.1% (N 466); vol-shaped all-days 18.0%; -1.1 se -> WITHIN 2 SE OF CHANCE
-- Thu: high in SYDNEY 15.5% (N 466); vol-shaped all-days 18.0%; -1.5 se -> WITHIN 2 SE OF CHANCE
-- Fri: high in SYDNEY 15.9% (N 466); vol-shaped all-days 18.0%; -1.3 se -> WITHIN 2 SE OF CHANCE
+(The STUDY 2005-2013 sections of this output, about the retired currency
+pairs, were removed on 2026-12-10; the gold section is unchanged.)
 
 ## USED 2021-04-27 -> 2026-09-09: XAU_USD
 
@@ -343,9 +248,8 @@ hour 23 PT: n 540 median 0.460
 
 | Ruling | What was done | Result | Label |
 |---|---|---|---|
-| R1 R37 re-cost | `studies/first_pullback_recost_r37.py`: the frozen runner's code, with timed exits that close exactly on the 17:00 New York roll no longer charged that night (stopped trades keep the original count: the stop is hit inside the bar, after the roll at its open). Positive control: the original costing reproduces R37 exactly (MATCH, both cells) or the script stops | 38.2%: 6 of 36 episodes' nights fell; upper bound **+0.140R** (unchanged to 3 dp), mean −0.011R, median −0.082 → −0.081R: **still REFUTED**. 50%: 3 of 30 changed; still INCONCLUSIVE. Dated amendment added to R37's row; original figures kept | VERIFIED (control matched; the change applied to 9 episodes) |
-| R1 distances | R38, R43, R44, R46 checked against their thresholds (table below) | nearest is R38 38.2% at 0.116R from the +0.15R bar; none within 0.03R, so none re-costed | OBSERVED (from the committed figures) |
-| R2 UNINFORMATIVE | label added to `foundation/research_findings.md` (definition and a table of the ten claims with baselines), `foundation/README.md`, the skill source; applied beside each claim in `studies/gold_session_report.md`, `studies/session_movement_report.md`, the inventory and the sweep | gold high-by-7 AM; GBP 03:00 lows (both pairs); GBP/AUD 09:00 lows; 6 of 20 block cells. The GBP/JPY Sydney and Tokyo block-share medians, also within chance, are output figures rather than report claims; labelled in the sweep only | VERIFIED (text) |
+| R1 | re-costing results of the retired currency-pair studies | removed 2026-12-10 (owner ruling: gold only); in git history at 9e97244 | — |
+| R2 UNINFORMATIVE | label added to `foundation/research_findings.md` (definition and a table of the claims with baselines), `foundation/README.md`, the skill source; applied beside each claim in `studies/gold_session_report.md`, the inventory and the sweep | gold high-by-7 AM (the other claims labelled were about the retired currency pairs, removed 2026-12-10) | VERIFIED (text) |
 | R3 withdrawn | PRC-1 §1: the owner's figures marked withdrawn, with the cause | **Cause checked:** pricing Fed entries at the 30-minute price on the 2026 candles gives same-week +$34.73 (t 1.71), all +$20.46 (t 1.37), Fed 58.9% of the same-week total, matching the withdrawn figures. Origin now from candles only | VERIFIED |
 | R4 Fed entry | PRC-1 §4: Fed entry at the 1:00 PM PT hourly close on decision day, exit 1:00 PM PT next session; no other spec used the 2:00 PM entry (GNC-1 enters 30 minutes after the release; GMW-1 has no Fed trades) | see conflict (c) below on "one financing night" | VERIFIED (text) |
 | R5 regime | PRC-1 §2 and this report: −10.2% YTD, −30.7% from the high, 2.21% median daily range; two regimes | the rise into late January measured **+25.2%** to the highest close (Jan 28) and +29.5% to the intraday high (Jan 29), not "roughly 23%"; the measured figures are used | OBSERVED (OANDA daily candles) |
@@ -354,23 +258,6 @@ hour 23 PT: n 540 median 0.460
 | R8 | no change | — | — |
 | R9 | 2a07814 kept; the branch is to be squashed on merge | merged (see the note below) | done |
 | R10 | candidate question recorded in the sweep and `docs/gold_plan.md` §0; not specced | see conflict (b) | VERIFIED (text) |
-
-**Distance from threshold (R1):**
-
-| Cell | Verdict | Lower | Upper (90%) | Upper − 0.15 | 0 − lower | Nearest | Re-cost? |
-|---|---|---|---|---|---|---|---|
-| R38 38.2% | INCONCLUSIVE | −0.250 | +0.266 | +0.116 | 0.250 | 0.116 | no |
-| R38 50% | INCONCLUSIVE | −0.361 | +0.383 | +0.233 | 0.361 | 0.233 | no |
-| R43 A | REFUTED | | −0.114 | −0.264 | — | 0.264 | no |
-| R43 B | REFUTED | | −0.058 | −0.208 | — | 0.208 | no |
-| R43 C | REFUTED | | −0.020 | −0.170 | — | 0.170 | no |
-| R44 B-1.5 | REFUTED | | −0.184 | −0.334 | — | 0.334 | no |
-| R44 B-2.5 | REFUTED | | −0.171 | −0.321 | — | 0.321 | no |
-| R44 C-1.5 | REFUTED | | −0.113 | −0.263 | — | 0.263 | no |
-| R44 C-2.5 | REFUTED | | −0.096 | −0.246 | — | 0.246 | no |
-| R46 H1 | REFUTED | | −0.056 | −0.206 | — | 0.206 | no |
-| R46 HTF-1.5 | REFUTED | | −0.215 | −0.365 | — | 0.365 | no |
-| R46 HTF-2.5 | REFUTED | | −0.128 | −0.278 | — | 0.278 | no |
 
 **Conflicts found while applying the rulings (reported, not resolved):**
 - (a) **R7's sentence and the verdict set.** "This test can return REFUTED or
@@ -392,27 +279,10 @@ hour 23 PT: n 540 median 0.460
 - (d) **R5's "roughly 23%".** Measured +25.2% (close) / +29.5% (high); the
   measured figures are used.
 
-### Appendix E: R37 re-costing output (verbatim)
+### Appendix E: R37 re-costing output
 
-```
-# R37 re-costing (owner ruling R1, 2026-11-16)
-
-## GBP/AUD 38.2%
-- original costing (positive control): N 36; mean -0.011R; median -0.082R; lower -0.269R; upper (90%) +0.140R; without best -0.057R; verdict REFUTED
-  control vs committed R37 {'n': 36, 'mean': -0.011, 'median': -0.082, 'lower': -0.269, 'upper': 0.14}: MATCH
-## GBP/AUD 50.0%
-- original costing (positive control): N 30; mean +0.017R; median -0.220R; lower -0.384R; upper (90%) +0.276R; without best -0.088R; verdict INCONCLUSIVE
-  control vs committed R37 {'n': 30, 'mean': 0.017, 'median': -0.22, 'lower': -0.384, 'upper': 0.276}: MATCH
-
-## GBP/AUD 38.2%, corrected boundary
-- re-costed: N 36; mean -0.011R; median -0.081R; lower -0.269R; upper (90%) +0.140R; without best -0.056R; verdict REFUTED
-  episodes whose night count changed: 6 of 36; 2006-11-29 10->7, 2007-05-09 10->7, 2008-07-07 8->7, 2009-06-05 8->7, 2009-11-12 8->7, 2011-08-09 8->7
-
-## GBP/AUD 50.0%, corrected boundary
-- re-costed: N 30; mean +0.017R; median -0.221R; lower -0.384R; upper (90%) +0.276R; without best -0.087R; verdict INCONCLUSIVE
-  episodes whose night count changed: 3 of 30; 2006-11-23 8->7, 2008-09-02 8->7, 2009-02-10 8->7
-```
-
+Removed on 2026-12-10: it re-costed a result on the retired currency-pair
+data (owner ruling: the repo is gold only). In git history at 9e97244.
 
 ## Addendum 2: round-2 rulings applied (2026-11-16)
 
@@ -540,8 +410,8 @@ in validation_log, not in `main`'s history.
 - The upper bound already carries the sampling uncertainty that a factor
   greater than 1 would stand in for. "MDE above U" means even the optimistic
   end of the current evidence is out of the test's reach.
-- It matches how the project already decides (R37 on a 90% upper bound
-  against a threshold; ruling B3's own test).
+- It matches how the project already decides (a 90% upper bound against a
+  threshold; ruling B3's own test).
 - If a point-estimate form is preferred instead: "MDE greater than 3 × the
   point estimate, or the estimate ≤ 0". With small estimates this shelves
   nearly everything, which is why the upper-bound form is proposed.
@@ -554,7 +424,7 @@ in validation_log, not in `main`'s history.
 | GMW-1 | none measured for this rule | does not apply |
 | GNC-1 | none in its own R (the 2026 counts are directions, not R; an estimate under its 30-minute stop could be computed from the 2026 candles and was not) | does not apply as things stand |
 | GTP-1 | already shelved | — |
-| R37–R46 (committed) | the condition is a pre-run gate; none had a qualifying pre-run estimate (R37's came from one chart) | nothing shelved retroactively |
+| Earlier committed results | the condition is a pre-run gate; none had a qualifying pre-run estimate | nothing shelved retroactively |
 
 ### B5: what GMW-1 needs before it can run
 
@@ -620,7 +490,7 @@ exit 1:00 PM PT next session | all | after $1 spread: N 25 mean -0.042 SD 1.481 
 | Ruling | Done | Label |
 |---|---|---|
 | C1 | PRC-1 SHELVED with the owner's reasons a–d and the §12 arithmetic at the top of the spec; index updated | VERIFIED (text) |
-| C2 | Futility condition 2 adopted as methodology principle **M41**, with both amendments (estimate from a pre-registered group only; under 20 observations a spec may not cite its bound as evidence it is not futile). The shadow-candidate checkpoint in `futility_rule_spec.md` is unchanged | VERIFIED (text) |
+| C2 | Futility condition 2 adopted as methodology principle **M41**, with both amendments (estimate from a pre-registered group only; under 20 observations a spec may not cite its bound as evidence it is not futile). The futility checkpoint for the shadow candidates of the time was unchanged (those candidates and their spec were removed 2026-12-10) | VERIFIED (text) |
 | C3 | No HRU refute bar; recorded in PRC-1 as shelving reason e | VERIFIED (text) |
 | C4, C5, C6 | GMW-1: floor B owns every verdict (floor A a side result); both cells passing is a test defect; +0.19–0.22R kept | VERIFIED (text) |
 | C7 | GMW-1: release day = NFP or CPI session in `us_events_2005_2013.csv`: **186 days, 9.19% of 2,024 STUDY sessions, 1,838 without** (counted from the file; the ruling's "about 1,834" is the same order). SUPPORTED must also hold on non-release days, else INCONCLUSIVE pending GNC-1; release-day side result restored, outside GNC-1's family; PPI, retail sales, GDP and jobless claims noted as uncontrolled | VERIFIED (text and counts) |

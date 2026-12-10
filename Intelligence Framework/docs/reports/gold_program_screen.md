@@ -3,7 +3,7 @@
 **What this is:** the screen the owner asked for before any program plan or
 spec. For every proposed rule: its episode count on gold's 2006–2013 STUDY bars
 (counts only; no outcome was looked at), its smallest detectable effect, and the
-90% upper bound of its GBP result where one exists. Under methodology M41, a rule
+90% upper bound of its earlier result where one exists. Under methodology M41, a rule
 whose smallest detectable effect exceeds the best available estimate's upper
 bound is shelved before it is specced. Plus the horizon check (E7).
 
@@ -14,13 +14,13 @@ Full output in the appendix.
 
 ## 1. Episode counts (E2: real bar index, episodes not sessions)
 
-- GBP replications reuse the original detectors unchanged: first pullback
+- Replications of earlier rules reuse the original detectors unchanged: first pullback
   (`first_pullback_study.find_entries`, 13-week trend, 30-bar episodes), hourly
   breakout (`breakout_confirmation_study.find_events` and `retest_fill`, 24-bar
   episodes), daily/weekly breaks (`htf_breakout_study` levels, trend and events,
   120-bar episodes).
-- R44's count is an **upper bound**: it is taken before R44's obstacle and
-  stop-width filters.
+- The daily/weekly breaks count is an **upper bound**: it is taken before that
+  rule's obstacle and stop-width filters.
 - Never-tested patterns use **provisional definitions**, written in the script,
   that exist only to count: H4 bars, the markup's swing rule (k = 4), 30-bar
   episodes. A spec would fix each definition before any outcome is seen.
@@ -28,17 +28,17 @@ Full output in the appendix.
 
 ## 2. The screen (provisional threshold for 24 tests, SD 1.2R)
 
-| Rule | Gold episodes | Smallest detectable effect (K = 24) | GBP 90% upper bound | M41 reading |
+| Rule | Gold episodes | Smallest detectable effect (K = 24) | Earlier result's 90% upper bound | M41 reading |
 |---|---|---|---|---|
-| R37/R38 first pullback, 38.2% | 25 | +0.888R | +0.140R (GBP/AUD), +0.266R (GBP/JPY) | **Shelved:** out of reach |
-| R37/R38 first pullback, 50% | 22 | +0.946R | +0.276R, +0.383R | **Shelved** |
-| R43 hourly breakout, A | 1,287 | +0.124R | −0.114R | **Shelved:** bound below zero |
-| R43 hourly breakout, B | 1,168 | +0.130R | −0.058R | **Shelved** |
-| R43 hourly breakout, C | 877 | +0.150R | −0.020R | **Shelved** |
-| R44 daily/weekly breaks, B | ≤ 50 | +0.628R | −0.184R, −0.171R | **Shelved** |
-| R44 daily/weekly breaks, C | ≤ 31 | +0.797R | −0.113R, −0.096R | **Shelved** |
-| R46 15-minute entries | not counted (no gold 15-minute data) | — | −0.056R, −0.215R, −0.128R | **Shelved:** bound below zero whatever N |
-| R14 level fade | not counted (its detector is tied to the live framework's structure code and 2023–2026 data) | — | none: R14 predates episode-based bounds (median −1R, win 50%, overlapping rows) | M41 cannot apply |
+| First pullback, 38.2% | 25 | +0.888R | removed † | **Shelved:** out of reach |
+| First pullback, 50% | 22 | +0.946R | removed † | **Shelved** |
+| Hourly breakout (two-close rule), A | 1,287 | +0.124R | removed † | **Shelved:** bound below zero |
+| Hourly breakout (two-close rule), B | 1,168 | +0.130R | removed † | **Shelved** |
+| Hourly breakout (two-close rule), C | 877 | +0.150R | removed † | **Shelved** |
+| Daily/weekly level breaks, B | ≤ 50 | +0.628R | removed † | **Shelved** |
+| Daily/weekly level breaks, C | ≤ 31 | +0.797R | removed † | **Shelved** |
+| 15-minute retest entries | not counted (no gold 15-minute data) | — | removed † | **Shelved:** bound below zero whatever N |
+| Level fade | not counted (its detector was tied to the retired framework's structure code and 2023–2026 data) | — | none: that result predates episode-based bounds | M41 cannot apply |
 | Double bottom/top: neckline break | 178 | +0.333R | none | M41 cannot apply |
 | Double bottom/top: neckline retest | 136 | +0.381R | none | M41 cannot apply |
 | Head and shoulders: neckline break | 38 | +0.720R | none | M41 cannot apply |
@@ -49,14 +49,19 @@ Full output in the appendix.
 | Trendline break | 300 | +0.256R | none | M41 cannot apply |
 | Trendline bounce | 243 | +0.285R | none | M41 cannot apply |
 
-**Caveat on the GBP bounds:** using a GBP result as gold's estimate assumes it
-transfers to gold. That is the screen's weakest assumption, and the owner asked
+† The earlier results behind these bounds were measured on the retired
+currency-pair data. Their figures were removed on 2026-12-10 (owner ruling:
+the repo is gold only) and are in git history at 9e97244. The M41 readings
+they produced are unchanged.
+
+**Caveat on the earlier bounds:** using another instrument's result as gold's
+estimate assumes it transfers to gold. That is the screen's weakest assumption, and the owner asked
 for it.
 
 ## 3. What the screen leaves (E8)
 
-**Read strictly, M41 shelves every GBP replication and passes no rule.** The
-nine never-tested pattern cells and R14 are not shelved only because no
+**Read strictly, M41 shelves every replicated rule and passes no rule.** The
+nine never-tested pattern cells and the level fade are not shelved only because no
 estimate exists for M41 to compare against.
 
 **Their reach, honestly:**
@@ -64,7 +69,8 @@ estimate exists for M41 to compare against.
   the smallest family (K = 2). At SD 0.8R instead of 1.2R, the best two
   (trendline break, 300 episodes; engulfing anywhere, 284) reach about +0.13R.
 - The largest gross effect any price-action rule has shown in this framework is
-  **+0.10R** before costs (R43 cell C, GBP/AUD), and gold's GMW-1 showed +0.027R.
+  **+0.10R** before costs (hourly breakout cell C, on the retired data), and
+  gold's GMW-1 showed +0.027R.
 - So every surviving rule needs an edge **2 to 30 times larger than anything
   this framework has ever measured** before the test could see it.
 
@@ -74,7 +80,7 @@ own. On that reading **nothing survives**. That is a finding about the search
 space, not a failure: **gold's 2006–2013 history cannot resolve a price-action
 edge of plausible size (below about +0.15R) for any rule rarer than about 500
 episodes, and the only rules frequent enough (hourly breakouts) already failed
-on GBP.**
+when tested before.**
 
 **Levers that would change this, each the owner's or team's decision:**
 - **Add 2021–2026 (USED) as verdict data for gold.** Roughly 1.7× the episodes,
@@ -87,7 +93,7 @@ on GBP.**
 - **Open 2014–2021 (the sealed exam) for discovery.** That would spend the
   exam, so no; listed only to say why not.
 - **Higher-frequency definitions** (hourly patterns): more episodes, but the
-  hourly breakouts were the clearest GBP failures.
+  hourly breakouts were the clearest earlier failures.
 
 ## 4. Horizon (E7)
 
@@ -130,6 +136,10 @@ used)**, 1,151 days. R is per GMW-1's stop distance d.
   rather than the past.**
 
 ## Appendix: screen output (verbatim)
+
+Its R-numbers (R37, R38, R43, R44) name rules first tested on the retired
+currency-pair data; those rows were removed from `foundation/research_findings.md`
+on 2026-12-10 and are in git history at 9e97244. The counts are gold's.
 
 ```
 # Part 1: episode counts, gold 2006-03-21 -> 2013-12-30 (STUDY); no outcomes

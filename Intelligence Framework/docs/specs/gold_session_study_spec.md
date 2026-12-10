@@ -4,12 +4,16 @@
 run the session study first"). Committed before the wrapper exists and
 before any gold session statistic is computed.
 
+> **2026-12-10:** comparisons with the retired currency-pair data were
+> removed (owner ruling: the repo is gold only); the original is in git
+> history at 9e97244.
+
 **Free zone:** studies, tests and data outside the repo. No protected module,
 no ledger, no SEALED EXAM bar.
 - Gold is **not tradeable** on the OANDA account (probe 2026-11-10); this is
   for a practice markup only.
-- Gold is outside the data map's partition (which covers GBP/AUD and GBP/JPY
-  only); its 2014–2021 data has never been fetched. **This study uses no
+- Gold is outside the data map's partition; its 2014–2021 data has never
+  been fetched. **This study uses no
   2014–2021 bar and proves nothing.** The USED span is learning only.
 
 ## 1. Question
@@ -30,8 +34,7 @@ span, hourly bars rebuild every 4-hour bar exactly and daily bars match):
 | XAU_USD_H4.csv | `4b47947d319735a068560e2e20411426cbeb286fdb751e2e5e57a10c39a96892` |
 | XAU_USD_D.csv | `3f78111011d647aa223e51984249e805534747cdf9ecfe12c0fd74f4e0493f0a` |
 
-**Window:** study days from 2021-04-27 to 2026-09-09, the same as the GBP
-replication.
+**Window:** study days from 2021-04-27 to 2026-09-09.
 
 ## 3. Method: the unmodified runner, driven by a wrapper
 
@@ -45,8 +48,8 @@ As in the replication (`session_movement_replication_spec.md` §3):
 | Instrument list | `("XAU_USD",)` | the one instrument studied |
 | Unit | `{"XAU_USD": 1.0}` | every figure the runner labels "pips" is **US dollars** for gold |
 | Hash table | the three gold files above | the data pins |
-| Day window | 2021-04-27 → 2026-09-09 | the same as the GBP replication |
-| `session_movement_data.expected_hours` | the FX window minus every hour opening at **17:00 New York** | Gold has a daily one-hour trading break (5–6 PM New York). Checked 2026-11-10: 0 gold H1 bars open at 17:00 New York, against 1,435 for GBP/AUD over the same years. Without this change no gold day would ever count as complete. |
+| Day window | 2021-04-27 → 2026-09-09 | the USED span |
+| `session_movement_data.expected_hours` | the FX window minus every hour opening at **17:00 New York** | Gold has a daily one-hour trading break (5–6 PM New York). Checked 2026-11-10: 0 gold H1 bars open at 17:00 New York. Without this change no gold day would ever count as complete. |
 
 - Everything else is the same as the original spec: the five questions, the
   fixed UTC blocks, the definitions and the two reading rules (§5 DST steps,
@@ -58,9 +61,7 @@ As in the replication (`session_movement_replication_spec.md` §3):
 ## 4. Reported
 
 - The runner's own output, verbatim.
-- A plain-English summary in Pacific time. It is set beside the published
-  GBP/AUD 2021–2026 profile **descriptively only**; nothing is tested between
-  the two.
+- A plain-English summary in Pacific time.
 - Anything else noticed is recorded as a hypothesis, not computed.
 
 ## 5. Limits

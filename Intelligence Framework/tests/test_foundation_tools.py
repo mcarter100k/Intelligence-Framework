@@ -91,7 +91,7 @@ def test_bootstrap_present_at_20_and_labelled_percentile(capsys):
     assert "percentile bootstrap, under-covers on skewed R" in out
 
 
-# ── power_check: the upper bound (docs/specs/futility_rule_spec.md) ─────────
+# ── power_check: the upper bound (the futility checkpoint, methodology M41) ─
 
 UPPER_BOUND = "90% one-sided upper bound"
 LOSER20 = [-1.0] * 14 + [-0.5, -0.3, 0.2, 0.5, 1.0, 1.5]     # mean -0.48R
@@ -250,7 +250,7 @@ def _power_cli(*args):
 
 
 def test_family_wise_rate_six_cells_is_26_percent():
-    # Three candidates x two pairs at one-sided alpha 0.05 per cell.
+    # Six cells tested together at one-sided alpha 0.05 per cell.
     assert round(pc.family_wise_rate(0.05, 6), 4) == 0.2649
 
 

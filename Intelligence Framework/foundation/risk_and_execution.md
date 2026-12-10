@@ -1,69 +1,48 @@
 # Risk and execution rules
 
-Exact values, where they live, and their status. Sound rules, but **unexercised**: no real trade has run through them yet.
+Exact values and their status. Sound rules, but **unexercised**: no real trade has run through them yet.
 
-> Citations: `VL:n` = `validation_log.md` line n; `AUDIT §n` = `docs/audit_2026-09-29.md`; other paths are repo files. Line numbers are as of the 2026-09-29 audit (commit efd293e) — search by content if they have drifted.
+> Citations: `VL:n` = `validation_log.md` line n; `AUDIT §n` = the 2026-09-29 audit (`docs/audit_2026-09-29.md`, in git history). Line numbers are as of the 2026-09-29 audit (commit efd293e) — search by content if they have drifted.
 
-> **Audit status:** `risk_config.py` and `session_guard.py` have **no live caller**. They are imported only by tests and quarantined files (VL:2573-2581; AUDIT §4). No real trade has ever run through them. The rules are sound for a trader; they are unexercised.
+> **Status (2026-12-10, owner ruling: gold only):** the code that held these rules was written for the framework's earlier, removed instruments and was removed with them. **Nothing in the repo enforces any rule below.** They are the owner's written rules, INFORMED PRIORS, to apply by hand. Never describe a limit as active. The removed scoring heuristics, the shared-currency-leg rule, the pip-based spread assumption and the instrument-specific rows are in git history.
+>
+> **Gold:** gold is not tradeable on the OANDA account (team ruling J5), so no rule here has a live gold venue yet. Express every distance in daily ATR or percent of price, not dollars (R47); gold's measured spreads are in `market_data_facts.md` §2g.
 
-## 4a. Grade → risk (`risk_config.py:6-11,59-102,184-193`)
+## 4a. Grade → risk
 
-| Grade | Risk % of account | Adjusted score + quality | Stated frequency |
-|---|---|---|---|
-| A+ | **1.5%** | ≥85 and HIGH | "1–2x per week maximum" |
-| A | **1.0%** | ≥70 and HIGH | "3–4x per week on good weeks" |
-| B+ | **0.5%** (base) | ≥55 and ≥MEDIUM | "Most common tradeable setup" |
-| B | **0.25%** | ≥40 and ≥MEDIUM | "Take only when B+ conditions are close" |
-| C | **0.0%, NO TRADE** | otherwise | "Never trade these" |
+| Grade | Risk % of account | Stated frequency |
+|---|---|---|
+| A+ | **1.5%** | "1–2x per week maximum" |
+| A | **1.0%** | "3–4x per week on good weeks" |
+| B+ | **0.5%** (base) | "Most common tradeable setup" |
+| B | **0.25%** | "Take only when B+ conditions are close" |
+| C | **0.0%, NO TRADE** | "Never trade these" |
 
-**Score adjustments.** All are unvalidated heuristics from the quarantined stack (`risk_config.py:127-165`).
-
-| Adjustment | Points |
-|---|---|
-| fakeout confirmed | +7 |
-| sweep confirmed | +8 |
-| value-aligned | +5 |
-| London or NY session | +5 |
-| London/NY overlap | +8 |
-| counter-trend | −10 |
-| HTF conflict | −8 |
-
-- **Tokyo** caps alignment at 69 (B+ max).
-- **Swing trades** with structural score <60 are capped at 55.
-- **Event risk** or quality "DO NOT TRADE" means an immediate C.
-
-**Contradiction (audit):** the live brief shows grade C with "75% size", while risk_config defines C as NO TRADE (AUDIT §1).
+The grades are a judgement of setup quality. The point scores that once assigned them were unvalidated heuristics and are gone; no grading rule has been tested.
 
 ## 4b. Hard limits and risk rules
 
-| Rule | Value | Where |
+| Rule | Value | Note |
 |---|---|---|
-| Max daily loss (R) | **2.0R**, peak-to-trough of today's realized R curve → HALTED | `session_guard.py:50`; `risk_config.py:32` |
-| Max daily loss (%) | **2.0%** (enforced when `return_pct` exists) | `session_guard.py:51` |
-| Trades per session | **2** (leg-grouped positions) → SESSION_CLOSED | `session_guard.py:52` |
-| Shared currency leg | Positions opened the same UTC day that share a leg count as **ONE** (connected components: A+B, B+C ⇒ one). "Long GBP/AUD + short GBP/JPY is one pound bet wearing two hats" | `risk_config.py:51-56`; `session_guard.py:155`; `circuit_breaker_promotion_spec.md:50-58` |
-| Realized R | `sign·(close−open)/\|open−stop\|` per CLOSE row. UTC day boundary. PAPER rows count | `session_guard.py:24-26`; `circuit_breaker_promotion_spec.md:28-47` |
-| Fail mode | Absent/empty ledger → ACTIVE. Corrupt or wrong columns → **HALTED (fail-closed)**. "A broken circuit breaker must stop trading, not permit it" | `session_guard.py:28-32` |
-| Min R:R after spread | **1.5**. Effective = (reward − spread) / (risk + spread) | `risk_config.py:34`; `trade_management.py:32,106-121` |
-| Spread assumption | **4.0 pips** (execution), vs 3.0 in studies | `risk_config.py:35`; `trade_management.py:31` |
-| Max open risk | **2.0%** | `risk_config.py:43` |
-| Min alignment to trade | 45; min quality MEDIUM | `risk_config.py:45-46` |
-| Event lockout | **2.0h before, 0.5h after** | `risk_config.py:47-48` |
-| News gate (live) | HIGH-impact events in the pair's **own** currencies within **120 min** → hard stand-down. USD out of scope (v1 boundary). Calendar >**7 days** old → gate INACTIVE with an honest note ("stale data never gates and never pretends coverage") | `news_gate.py:28-40`; VL:1307-1319. Audit: staleness is judged by the newest event, not coverage (fail-open, AUDIT §2 #14) |
-| Context expiry | Discard framework output older than **4h** | `risk_config.py:36` |
-| No swing in Tokyo | True | `risk_config.py:49` |
-| Stop ATR multiplier (default) | **1.5×ATR** | `risk_config.py:50` |
-| Max stop width | **1.5× daily ATR** (MAX_STOP_ATR_MULTIPLE; wider = oversized: "size down or find closer structure") | `trade_management.py:29`; `setup_check.py:420-434` |
-| Min stop width (noise flag) | **0.3× daily ATR** (MIN_STOP_ATR_MULTIPLE, INFORMED PRIOR from Episode 1). Closer = "hit by accident, not by being wrong"; a flattering R:R warning follows | `setup_check.py:53-59,422-445` |
+| Max daily loss (R) | **2.0R**, peak-to-trough of today's realized R curve → stop for the day | |
+| Max daily loss (%) | **2.0%** | |
+| Trades per session | **2** | |
+| Realized R | `sign·(close−open)/\|open−stop\|` per closed trade. UTC day boundary. Paper trades count | |
+| Fail mode | If the day's record is unreadable, stop trading: "A broken circuit breaker must stop trading, not permit it" | |
+| Min R:R after spread | **1.5**. Effective = (reward − spread) / (risk + spread) | |
+| Max open risk | **2.0%** | |
+| Event lockout | **2.0h before, 0.5h after** a high-impact release | For gold, R57 measured the disturbed window: jobs and CPI to about +30–35 min, the Fed from −5 to at least +175 min (`gold_playbook.md` §8) |
+| News gate (live code) | `news_gate.py` stands aside within **120 min** of a HIGH-impact event in the gated currencies; a calendar more than **7 days** old makes the gate INACTIVE with an honest note ("stale data never gates and never pretends coverage") | VL:1307-1319. Audit: staleness is judged by the newest event, not coverage (fail-open, AUDIT §2 #14) |
+| Context expiry | Discard framework output older than **4h** | |
+| Stop ATR multiplier (default) | **1.5×ATR** | |
+| Max stop width | **1.5× daily ATR** (wider = oversized: "size down or find closer structure") | |
+| Min stop width (noise flag) | **0.3× daily ATR** (INFORMED PRIOR). Closer = "hit by accident, not by being wrong"; a flattering R:R follows | On gold, 84–88% of 5-minute structure stops were under it (R50) |
 | Extreme ATR spike | ratio **≥2.0x** → hard block | VL:586-591 |
-| Counter-trend override | Needs all 5 conditions; **size 0.35x**, conviction capped at **45**, confidence LOW. Status: UNVALIDATED, and lost 2026-05-15 | VL:593-602, VL:743; `no_trade_filter.py:64` |
-| Range trading | `RANGE_TRADING_ENABLED = False`. Precondition before enabling: a first-class EXHAUSTION regime | `official_decision.py:30`; AGENTS.md:58-68 |
-| JPY 1.0–1.2x ATR | −20 conviction on JPY trend trades (from R4, N=16) | VL:794-796 |
+| Counter-trend override | Needs all 5 conditions; **size 0.35x**, conviction capped at **45**, confidence LOW. Status: UNVALIDATED; it met all five, fired 2026-05-15, and lost on a 280-pip rally | VL:593-602, VL:743 |
 | Targets | "The framework does not generate targets. Set your own; it must pay ≥1.5x after the spread" | VL:2141-2144 |
-| Lot size | lots = (balance × risk%) / ((stop_pips + spread) × pip_value). Spread is added to the stop. Min lot warning <0.01 | `risk_config.py:260-324` |
-| Storyline freshness | >**8 days** = stale (can't count as evidence) | `setup_check.py:51` |
+| Position size | size = (balance × risk%) / ((stop distance + spread) × value per unit of price). The spread is added to the stop. Warn when the size is below the broker's minimum | |
 
-## 4c. In-trade management (`trade_management.py:10-37`)
+## 4c. In-trade management
 
 | Step | Trigger | Action |
 |---|---|---|
@@ -74,17 +53,11 @@ Exact values, where they live, and their status. Sound rules, but **unexercised*
 
 - A+/A grades: consider skipping the Step-1 partial.
 - B+/B grades: always take it.
-- A plan is refused if the geometry is incoherent: stop on the wrong side, target on the wrong side, zero risk, or effective R:R <1.5 (`:84-132`).
-- The audit lists `check_management_action` and `PARTIAL_R` as unreferenced (AUDIT §4).
+- Refuse a plan whose geometry is incoherent: stop on the wrong side, target on the wrong side, zero risk, or effective R:R <1.5.
 
-## 4d. Pre-trade discipline (`setup_check.py`)
+## 4d. Pre-trade discipline
 
-The pre-trade stack has six lines: BIAS, REGIME, PLAY, CLOCK, FUEL, RISK.
-
-- **PLAY must be nameable:** coil-break, base-break, first-pullback or retest-fade. Otherwise: "If you can't name it, it's a feeling, not a trade."
-- **Soft gate:** every check is logged to `pre_trade_journal.csv`. Overrides capture the human's read. Trading against the framework is FLAGGED, not blocked.
-- **VERDICT:** blanks, a stop in noise, or a storyline conflict produce "Nothing here says NOW."
-
-Sources: `setup_check.py:1-35,159-200,252-297`; VL:1916-1954.
+- **The play must be nameable** (for example coil-break, base-break, first-pullback or retest-fade). Otherwise: "If you can't name it, it's a feeling, not a trade."
+- **The verdict:** blanks or a stop in noise mean "Nothing here says NOW."
 
 ---

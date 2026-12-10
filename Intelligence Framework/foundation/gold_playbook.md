@@ -41,8 +41,7 @@ Labels: **TESTED** (pre-registered rule, honest N, verdict), **DESCRIPTIVE**
 - **4–7 AM PT is gold's day.** The 5 AM hour is the busiest ($14.4 a bar,
   2021–26 average). The 4–8 AM overlap carries a median **67%** of the day's
   range. There is a second bump at 5 PM PT (Asia open). The quietest hours
-  are 1 PM and 8 PM. London's open matters much less for gold than for the
-  GBP pairs. DESCRIPTIVE, `studies/gold_session_report.md`.
+  are 1 PM and 8 PM. DESCRIPTIVE, `studies/gold_session_report.md`.
 - **"The day's low is in by 7 AM PT" (73%)** is beyond chance (+6.0 SE), but
   it may be the uptrend's drift. **"The high is in by 7 AM" (67%) equals
   chance.** UNINFORMATIVE, timing claims sweep.
@@ -52,10 +51,8 @@ Labels: **TESTED** (pre-registered rule, honest N, verdict), **DESCRIPTIVE**
 
 ## 3. Levels: where, not when
 
-- **Turns happen at levels, but a touch is not a signal.** On GBP/AUD, about
-  90% of big turns came at an existing level, yet fading the touch won half
-  the time with a median of −1R (R15, R14). On gold, fading the live ARRIVAL
-  levels roughly broke even over 90 days. HINDSIGHT, 90-day review.
+- **A touch is not a signal.** On gold, fading the live ARRIVAL levels
+  roughly broke even over 90 days. HINDSIGHT, 90-day review.
 - **Use levels for stops, targets and where to watch.** UNTESTED as a gold
   rule. `foundation/chart_reading_method.md` §4.
 - **Round numbers ($10 / $50 / $100) are not barriers.** Price bounced back
@@ -98,8 +95,7 @@ Labels: **TESTED** (pre-registered rule, honest N, verdict), **DESCRIPTIVE**
   2021–2026 (+5.5, spans zero). DESCRIPTIVE, R60.
 - **Buying the break lost.** On gold over 90 days, every row of
   follow-the-break entries lost about 0.25–0.29R a trade. HINDSIGHT, 90-day
-  review. On GBP/AUD, confirmed breaks, retest entries and 15-minute entries
-  all lost after costs. TESTED, R43, R44, R46.
+  review.
 
 ## 5. Pullback or reversal?
 
@@ -107,15 +103,14 @@ Labels: **TESTED** (pre-registered rule, honest N, verdict), **DESCRIPTIVE**
   extreme): 38.2% is reached by 71–78% of rally pullbacks and 82–90% of fall
   bounces. 50% is about even in rallies and 68–75% in falls. 61.8% is a coin
   flip. About **1 move in 5 is given back entirely** within 10 sessions.
-  These figures are stable across both eras, and gold behaves like the GBP
-  pairs here. DESCRIPTIVE, R48.
+  These figures are stable across both eras. DESCRIPTIVE, R48.
 - **Once a pullback reaches a level, the trend continued** (beyond the old
   extreme) 56% of the time from 38.2%, 43% from 50% and 32% from 61.8%
   (4-hour legs, 2021–26). **Nothing measured separates a pullback that
   continues from one that reverses**: neither speed, nor 15-minute
   structure, nor candle patterns. DESCRIPTIVE, R50.
-- **Reaching a level is not holding it.** Buying the first touch of 38.2% or
-  50% showed no edge on the GBP pairs. TESTED, R37, R38.
+- **Reaching a level is not holding it.** A pullback holds at a Fibonacci
+  line no more often than at the prices beside it (R58, §3).
 - **The owner's pullback trade, taken every time, came out about even** on
   2006–2013 gold: after a 4-hour break, a Fibonacci from the bottom of the
   move, a stop just beyond 50% and a target just before −0.27. An order
@@ -222,10 +217,8 @@ Labels: **TESTED** (pre-registered rule, honest N, verdict), **DESCRIPTIVE**
 
 ## 9. Consolidation and quiet markets
 
-- **Whether quiet comes before big moves is not measured on gold.** On
-  GBP/AUD, "compression precedes big moves" was REFUTED as a predictor
-  (R6), and box breakouts did not explain the big moves (R9). Treat any
-  gold version as UNTESTED.
+- **Whether quiet comes before big moves is not measured on gold.** Treat
+  it as UNTESTED.
 - **What quiet does to a break that has already happened is a separate
   question.** R60 saw breaks after a quiet range hold more often (§4), with
   a hindsight cut. That is a lead, not a finding.
@@ -246,10 +239,10 @@ real-yield tag was descriptive only. No driver is a live input.
 | Idea | Result | Source |
 |---|---|---|
 | Follow or fade the 4–7 AM PT move | REFUTED, both directions | R49 |
-| Follow level breaks (hourly, daily/weekly, retest, 15-minute) | REFUTED (GBP/AUD), lost on gold in hindsight | R43, R44, R46, 90-day review |
-| Fade level touches | No edge (GBP), break-even on gold in hindsight | R14, 90-day review |
-| First touch of 38.2% / 50% | REFUTED / INCONCLUSIVE (GBP); shelved for gold (too few episodes) | R37, R38, GTP-1 |
-| Lower-timeframe entries and tight stops | No improvement; winners stopped out | R46, R50 |
+| Follow level breaks | Lost on gold in hindsight | 90-day review |
+| Fade level touches | Break-even on gold in hindsight | 90-day review |
+| First touch of 38.2% with a trend filter and a close-back trigger | Shelved for gold (too few episodes) | GTP-1 |
+| Lower-timeframe entries and tight stops | No improvement; winners stopped out | R50 |
 | Break and retest with Fibonacci −0.27 / −0.618 targets, 1:3+ (owner's method) | INCONCLUSIVE both cells; worse than random same-direction entries | R52 |
 | Pullback into 38.2% with a 15-minute entry (owner's method), stop beyond 50%, target −0.27 | INCONCLUSIVE both signals; 15-minute confirmation added nothing over a resting order | R53 |
 | The same, entry signal on the 5-minute, 30-minute or 1-hour chart | 5-minute A REFUTED as an improvement; the rest INCONCLUSIVE or too few; no chart beat the resting order | R54 |
@@ -273,6 +266,8 @@ real-yield tag was descriptive only. No driver is a live input.
    measured the dollar at breakouts only (no effect on holding).
 5. **A quiet range before a break** (R60's lead), re-cut so "quiet" uses
    only the past: drafted after this merge as its own test.
-6. **Reps:** weekly markups plus the idea log (`scripts/trader_review.py`),
-   graded every Friday. This is the fastest honest path to getting sharp,
-   because it grades your own reading week in and week out.
+6. **Reps:** weekly markups and forward calls (`markups/`), scored when
+   each call's window ends and reviewed every Friday (`markups/README.md`
+   §1). This is the fastest honest path to getting sharp, because it
+   grades your own reading week in and week out. (The idea-log script was
+   removed 2026-12-10 by owner ruling.)

@@ -1,6 +1,12 @@
 # GLS-1: gold lower-timeframe structure, a descriptive catalogue
 
 **Status: v5, signed by rulings H1–H4 and amended by J1–J5 (2026-11-17). No outcome has been measured.**
+
+> **2026-12-10:** references to the retired currency-pair framework were
+> removed or made generic (owner ruling: the repo is gold only). No rule,
+> number or definition changed; v5 as signed and run is commit af63c76. The
+> original is in git history at 9e97244.
+
 Every definition below is fixed before any 30/15/5-minute gold outcome is
 looked at (team addition 4, 2026-11-17). Committing this file is the
 pre-registration timestamp. A change after a measurement starts gets a new id
@@ -44,7 +50,7 @@ pre-registration timestamp. A change after a measurement starts gets a new id
 
 **What this is:** descriptive work under owner ruling E4. It uses no family
 slots and M41 does not apply. Every output is stamped **DESCRIPTIVE, not
-tradeable**, as R39 and R48 are. Reaching a level is not holding it, and a
+tradeable**, as R48 is. Reaching a level is not holding it, and a
 pattern appearing is not a pattern paying.
 
 **What this is not:** a signal, a classifier, or an input to any decision. The
@@ -312,8 +318,8 @@ unchanged by hash, plus OANDA's public pages read 2026-11-17.
 |---|---|---|
 | A broker rate for gold | **None exists here.** The account's instruments endpoint lists 68 instruments, all currencies; asked for XAU_USD it answers HTTP 404 `INSTRUMENT_NOT_TRADEABLE` (2026-11-17, confirming validation_log 2026-11-05). There is no broker for gold in this framework to verify against | **Cannot be settled**: gold is practice only |
 | Day count | OANDA's US financing page: "Financing cost or credit = position value x applicable funding rate x1/365" | **Matches the 365 placeholder** (OANDA's documented rule, not a gold rate) |
-| Which nights | Same page: no charge Saturday or Sunday; a position held over Wednesday's 5 p.m. close is charged "typically three times". The API's own schedule today: GBP/AUD and EUR/USD Wednesday 3, Friday 1; GBP/JPY Wednesday 4, Friday 0 | **Matches `held_nights`** (Wednesday ×3) for the usual case; the API shows it can vary by instrument and week |
-| Can a short be paid? | The page: each instrument has a long and a short rate, and a position "may be a debit or credit". Today's account rates include credits on either side: EUR/USD short +0.45%, GBP/JPY long +1.87% | **At OANDA, either side can be credited.** Both-pay is therefore a conservative placeholder, not OANDA's structure; for gold the sign is unknown |
+| Which nights | Same page: no charge Saturday or Sunday; a position held over Wednesday's 5 p.m. close is charged "typically three times". The API's own schedule today: EUR/USD Wednesday 3, Friday 1; another currency pair Wednesday 4, Friday 0 | **Matches `held_nights`** (Wednesday ×3) for the usual case; the API shows it can vary by instrument and week |
+| Can a short be paid? | The page: each instrument has a long and a short rate, and a position "may be a debit or credit". Today's account rates include credits on either side: EUR/USD short +0.45%, and a long credit on another currency pair | **At OANDA, either side can be credited.** Both-pay is therefore a conservative placeholder, not OANDA's structure; for gold the sign is unknown |
 | Order permission | OANDA's developer page: a token "will grant access to all of your sub-accounts"; it says nothing on scoping or on placing orders. The account summary: 0 open trades, 0 pending orders | **Cannot be settled from documentation.** Only an order, or OANDA support, can show it |
 
 Sources: [OANDA US financing fees](https://oanda.com/us-en/trading/financing-fees);
@@ -584,7 +590,7 @@ close it first becomes known.
 
 | Structure | Definition (bullish; bearish is the mirror) | Completion bar |
 |---|---|---|
-| **Engulfing** | Exactly `entry_confirmation._detect_engulfing`: the bar closes up, its close ≥ the higher of the prior bar's open and close, and its open ≤ the lower of them. No size filter (the live definition has none) | The engulfing bar |
+| **Engulfing** | Exactly `_detect_engulfing` (then in the live entry-confirmation module; moved verbatim to `market_basics._detect_engulfing` on 2026-12-10): the bar closes up, its close ≥ the higher of the prior bar's open and close, and its open ≤ the lower of them. No size filter (the live definition has none) | The engulfing bar |
 | **Engulfing at a level** | Engulfing whose low is within 0.470 median ranges of the most recent confirmed swing low | The engulfing bar |
 | **Pin bar** | Range ≥ the median range; body ≤ 1/3 of the range; lower wick ≥ 2/3 of the range | The pin bar |
 | **Pin bar at a level** | Pin bar whose low is within 0.470 median ranges of the most recent confirmed swing low | The pin bar |
@@ -658,8 +664,8 @@ of a typical stop (§1.2). 15-minute is the middle: enough bars to have a
 structure, coarse enough that it is not mostly spread. This is a judgement on
 those measurements, not a test result.
 
-The 15-minute fetch is shared machinery: R46 (15-minute entries) and GNC-1
-(its M15 prerequisite) need the same series. This fetch covers 2021–2026
+The 15-minute fetch is shared machinery: GNC-1 (its M15 prerequisite) needs
+the same series. This fetch covers 2021–2026
 only; their 2006–2013 needs remain open.
 
 ### 6.4 Resolution, stated before measuring

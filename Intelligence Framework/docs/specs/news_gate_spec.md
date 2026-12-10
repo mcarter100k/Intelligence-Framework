@@ -1,45 +1,29 @@
-# SPEC: pre-news stand-down gate (team approved 2026-07-29)
+# SPEC: news_gate.py, the calendar coverage rule
 
-> Review record. Saved verbatim from the team's approval before building,
-> per the process rule: protected-path specs become repo artifacts first.
+> **Rewritten 2026-12-10 (owner ruling: the repo is gold only).** Until that
+> date this file was the review record of the pre-news stand-down gate for
+> the old two-pair framework (team approved 2026-07-29, commit f10611f). That
+> gate and its callers were removed with the rest of that framework; the
+> original record is in git history at f10611f. What remains of
+> `news_gate.py` is `covered_through`, and this file now carries the rule it
+> implements. The rule below comes from the coverage item of
+> the 2026-09-30 decision-logic spec (item D5, commit 549d299; that spec was
+> deleted on 2026-12-10). It is restated without the gate; the coverage
+> rule itself is unchanged.
 
-Purpose: safety infrastructure, same class as the market-closed
-gate. No edge claims, no direction prediction. The framework
-declines to present its reading as valid inside a pre-release
-window where its inputs are guaranteed to be repriced.
+## The rule: what a weekly calendar covers
 
-1. news_gate.py (live core, lean — do NOT promote or import
-   anything from shadow/): reads calendar.csv. For a given
-   instrument, returns whether a HIGH-impact event for that
-   pair's own currencies (GBP, AUD for GBP_AUD; GBP, JPY for
-   GBP_JPY — USD events deliberately out of scope, logged as a
-   known v1 boundary) is within the next 2 hours; returns event
-   name + minutes-until. Graceful degradation: calendar.csv
-   missing or older than 7 days → gate INACTIVE, return a
-   staleness note instead. Never block on bad data; never
-   pretend coverage that isn't there.
+- The calendar is ForexFactory's weekly feed, a Sunday-to-Saturday week in
+  US Eastern time (`calendar_fetch.py`).
+- A calendar covers through **23:59:59 US Eastern on the Saturday on or
+  after its newest event** (`news_gate.covered_through`, returning naive UTC).
+- When today is past that date, the calendar does not cover today. A reader
+  must then say the calendar is out of date, never claim an all-clear it
+  cannot see. A last-week file is stale on Monday even though its newest
+  event is under 7 days old.
 
-2. no_trade_filter.py wiring: when the gate fires → stand-down,
-   reason: "Major economic event ahead — <event> in <time>.
-   Markets reprice violently around releases; standing aside
-   until after." decision_brief renders it in REASON and the
-   FULL PICTURE narrative in plain English. When the calendar
-   is stale: one honest line in the brief ("news calendar stale
-   — event risk unchecked") WITHOUT gating.
+## Who uses it
 
-3. Refresh path: scheduled_brief.sh runs update_calendar.py
-   before the brief when calendar.csv is older than 24h;
-   refresh failures are logged and never fatal (exit 0
-   discipline preserved).
-
-4. Shadow signals are NOT gated — candidates must be graded
-   through real news conditions. Optionally stamp the log's
-   extra field with news_window=true at fire time (context
-   only; candidate specs and triggers untouched — spec-freeze
-   rules apply).
-
-Tests (mocked calendar, pinned text): fires at 90 min; silent
-at 3 h; gates only on the pair's own currencies (a USD event
-does not gate either pair); stale calendar → note, not gate;
-missing file → safe, inactive. Banned-token and stand-down
-consistency floors untouched.
+`calendar_fetch.py` (it drops context rows dated past the feed's own week)
+and `scripts/week_ahead.py` (the gold week-ahead plan's calendar coverage).
+Tests: `tests/test_news_gate.py`.
