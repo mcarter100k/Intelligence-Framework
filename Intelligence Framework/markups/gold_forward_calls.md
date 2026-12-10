@@ -170,6 +170,48 @@ study's code (INFERRED).
 *(empty until the windows end: 1a and the lean by Fri 18 Dec 2026 2:00 PM
 PT; 1b and 1c when their own windows end)*
 
+**Status, Thu 10 Dec 2026, 7:42 AM PT** (OANDA candles via `reality_run.py`,
+project unchanged by hash; a status line, not a score):
+- **The fib end is confirmed.** `markup_swings` lists $3,854.38 as a
+  confirmed 4-hour swing high after the 6:00 AM PT close (the 4-hour highs
+  since were $3,843.08, $3,803.03, $3,786.24 and $3,831.87). The Fed low
+  $3,717.67 is confirmed as a swing low on the same candle. 1c's prices stand
+  unchanged.
+- **CPI, 5:30 AM PT.** The 5 AM PT hour spiked from $3,776.49 to $3,831.87
+  ($55.38, 0.52 of a daily range), stayed under the Wed high, and fell to
+  $3,730.84 by 7 AM PT ($101.03 off the spike). The spread at the 5 AM close
+  was $0.40 against $0.13 overnight (about 3×; R57 measured 2.7×). The actual
+  CPI figures were not checked.
+- **1a** (paper sell from $3,786.25): open. It is +$39.38 (+0.53R) at
+  $3,746.88; the high since the call was $3,831.87, under the $3,859.67 stop.
+- **1b:** no trigger. The lowest price was $3,730.84 and no 4-hour candle has
+  closed below $3,717.67. The first chance is the 10:00 AM PT close.
+- **1c:** not filled. The order is $55.84 above the low.
+- **1e:** neither price has traded.
+
+**Seen only after Call 1 was committed (a flaw in the call, recorded, not
+edited): 1b and 1c cannot both work.** 1b's stop only reaches the 0.3
+minimum if the drop goes to about $3,630, which is below 1c's stop at
+$3,635.30. So the sell becomes a legal trade only after the buy has already
+been stopped out.
+
+## Call 2: Thu 10 Dec 2026, 7:45 AM PT
+
+**Question:** which 4-hour close comes first, a close below $3,717.67 (down)
+or a close above $3,854.38 (up)? Window: to Fri 18 Dec 2026 2:00 PM PT; if
+neither happens, it scores as "neither".
+- **Random-walk baseline: about 79% down first,** using touches as the
+  stand-in for closes: from $3,746.88, the low is $29.21 away and the high
+  $107.50 away.
+- **Claude's lean: 75% down first.** That is slightly under the baseline.
+  Reasons for leaning down: the daily, weekly and monthly trends are down,
+  the CPI spike failed under Wednesday's high, and the 1-hour chart is
+  testing its last higher low ($3,756.22). The reason for shading below the
+  baseline: R60 found that 4-hour breaks hold only about a third of the
+  time whichever way the trend points, and a 4-hour close beyond a level
+  is harder to reach than a touch of it. None of these reasons is tested
+  as a predictor.
+
 ---
 
 ## Lessons (one line each, dated, with the call that taught it)
