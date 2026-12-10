@@ -1,6 +1,6 @@
 """gold_breakout_drivers_v2_study.py — BRK-1b: what is around gold's breakouts, and does it change
 whether they hold? (docs/specs/gold_breakout_drivers_v2_spec.md). Descriptive. BRK-1 rev 1 with a
-three-pair dollar basket (owner ruling 2026-12-10: gold only, GBP/USD removed); nothing else changed.
+three-pair dollar basket (owner ruling 2026-12-10: gold only, the fourth pair removed); nothing else changed.
 
 usage:
   python3 -I gold_breakout_drivers_v2_study.py counts <archive_dir>
