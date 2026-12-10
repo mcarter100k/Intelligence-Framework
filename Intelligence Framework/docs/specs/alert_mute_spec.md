@@ -1,8 +1,9 @@
 # Alert mute switch (owner request, 2026-11-16)
 
-**Owner, 2026-11-16:** "i think i want to hold off on GA and GJ right now -
-can we cut all alerts off for that? i want to now only focus on gold for
-right now".
+**Owner, 2026-11-16:** asked to cut all alerts off and "only focus on gold
+for right now". (The parts of this spec about the retired currency-pair
+framework were removed on 2026-12-10, owner ruling: the repo is gold only;
+the original, with the full quote, is in git history at 9e97244.)
 
 **Zone:** free zone (`scripts/notify.sh`, its test, docs). No protected
 module is touched, and no ledger is written by hand.
@@ -20,11 +21,9 @@ module is touched, and no ledger is written by hand.
   hidden, only not pushed to the screen.
 - **A muted alert gets no `notification_log.csv` row.** That ledger records
   notifications actually sent.
-- **The scheduled jobs keep running.** The brief, the nightly grader, the
-  calendar and the heartbeat still run and write their ledgers, so the
-  shadow candidates keep collecting forward evidence. Forward data missed
-  while a job is off can never be recovered; a muted alert can be read in
-  the log at any time.
+- **The scheduled jobs keep running** and write their ledgers. Forward data
+  missed while a job is off can never be recovered; a muted alert can be
+  read in the log at any time.
 
 ## Scope: all categories
 
@@ -35,14 +34,6 @@ all muted. The owner asked for all alerts off.
 off `main` reaches nobody. The evidence is still in the day logs
 (`UNHEALTHY`, `ALERT`, `MUTED` lines), but no one is told. Unmute, or read
 the Sunday heartbeat log, to check health.
-
-## After unmuting
-
-- Decision state (`alert_state.py`) keeps updating while muted, so unmuting
-  does not replay old decisions; only the next change notifies.
-- The first DIGEST after unmuting lists every shadow signal since the last
-  digest actually sent (`daily_digest.shadow_clause` reads
-  `notification_log.csv`), so nothing from the muted period is skipped.
 
 ## Tests (AGENTS.md rule 12: whether it should reach the owner)
 

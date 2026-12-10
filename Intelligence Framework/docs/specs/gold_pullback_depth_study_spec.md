@@ -18,9 +18,7 @@ rallies and bounces in falls separately, per era.
 
 - **The decision it informs:** where the owner draws zones on a gold
   Fibonacci, and where a stop is safe from an ordinary pullback
-  (`foundation/chart_reading_method.md` §3). The only figures we have are
-  GBP's (R39: 38.2% reached by 81–90% of first pullbacks, 50% by 66–74%,
-  2005–2013). Nothing says gold behaves the same.
+  (`foundation/chart_reading_method.md` §3). No gold figures existed.
 - **Why rallies and falls apart:** gold rose for most of both eras, so a
   pooled figure would mostly describe rallies (gold plan §1 rule 4). How a
   fall's bounce behaves is what a short needs.
@@ -47,10 +45,11 @@ rallies and bounces in falls separately, per era.
 - STUDY bars are already converted by the archive (Sunday sessions folded
   into Monday); USED bars are OANDA's modern candles. Nothing is re-converted.
 
-## 3. The leg and the touch (R39's definition, reused unchanged)
+## 3. The leg and the touch (the first-pullback leg detector, reused unchanged)
 
 The detector is `studies/first_pullback_study.find_entries`, imported and
-called unchanged, with `use_trend=False`, on the same parameters R39 used:
+called unchanged, with `use_trend=False`, on its original parameters
+(`first_pullback_study_spec.md` §4):
 
 - **Anchor:** an H4 bar whose low is strictly below every low of the previous
   119 bars (a new 120-bar low, about 20 sessions).
@@ -68,7 +67,8 @@ called unchanged, with `use_trend=False`, on the same parameters R39 used:
   (`first_pullback_study.mirrored`, unchanged). In a fall, "reached 38.2%"
   means the bounce climbed back 38.2% of the drop.
 - Anchors before the daily ATR and the 13-week direction exist are warm-up
-  and skipped, exactly as in R39 (the direction itself is not used).
+  and skipped, exactly as in the detector's original study (the direction
+  itself is not used).
 
 **Depths:** 23.6%, 38.2%, 50%, 61.8% (the question), plus 78.6% and 100%
 (the whole move given back) as secondaries. Each depth runs its own detector,
@@ -91,9 +91,9 @@ Also:
 5. A check that the shares never rise with depth (a leg that reaches 50% has
    reached 38.2%). A failure is printed loudly and the run is not used.
 6. Qualified legs per calendar year, per side.
-7. **Context, not a test:** R39's GBP figures for 38.2% and 50% (quoted from
-   `foundation/research_findings.md`, not recomputed) beside gold's STUDY
-   figures.
+7. (A context line quoting figures from the retired currency-pair data;
+   removed from this text on 2026-12-10, owner ruling: the repo is gold
+   only. The original is in git history at 9e97244.)
 
 ## 5. Reading rules (fixed before the run)
 
@@ -110,8 +110,7 @@ Also:
 6. **Shares are lower bounds for "eventually":** a leg that qualifies late in
    its 60-bar window has less time to pull back.
 7. **Nothing here is an entry rule or an edge.** Reaching a level is not
-   holding it: buying the first touch showed no edge on the GBP pairs (R37,
-   R38), and fading levels was refuted (R14).
+   holding it.
 
 ## 6. Tests before the run
 
@@ -139,4 +138,4 @@ Once, through `scripts/reality_run.py --no-env script <worktree absolute path>`
 verbatim to validation_log; written up in
 `studies/gold_pullback_depth_report.md` in plain words; a finding number in
 `foundation/research_findings.md`; the inventory row "Pullback depth" updated;
-`foundation/chart_reading_method.md` §3 gets gold's figures beside R39's.
+`foundation/chart_reading_method.md` §3 gets gold's figures.

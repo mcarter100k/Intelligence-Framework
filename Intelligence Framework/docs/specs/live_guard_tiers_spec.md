@@ -22,8 +22,7 @@
 ## Rulings
 
 - **Y1:** the guard gets its own LIVE BRANCH category, exempt from the mute.
-  The general ALERT category stays muted: it also carries the GBP trade
-  alerts.
+  The general ALERT category stays muted: it also carried trade alerts.
 - **Y2:** "git unavailable" and "not main" are different conditions, with
   different messages and different severity. A temp copy with no `.git` is
   normal; a detached live checkout is not.

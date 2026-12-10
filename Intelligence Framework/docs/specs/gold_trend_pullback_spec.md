@@ -19,9 +19,10 @@ review.
 
 **Amendments (2026-11-16):**
 - 2026-11-16: status changed from DRAFT to SHELVED, for the reason above.
-- 2026-11-16: §1 corrected: R37's 38.2% cell (the same level as this spec) was
-  **REFUTED**, not INCONCLUSIVE (`foundation/research_findings.md` R37). R38's
-  cells were INCONCLUSIVE.
+- 2026-11-16: §1 corrected: a prior result on the retired currency-pair data
+  was REFUTED, not INCONCLUSIVE (that correction's text was removed on
+  2026-12-10 with the result it was about; original in git history at
+  9e97244).
 - 2026-11-16: §1 corrected: the stop justification used the share of **all**
   qualified legs reaching 78.6%. The rule trades only legs that reached 38.2%.
   Conditional shares from R48's counts (reached 78.6% ÷ reached 38.2%):
@@ -49,21 +50,16 @@ candle closes back in the trend direction.**
   direction is a slow trend of that kind, not a chart-pattern trend.
 - **What our own gold facts add (descriptive, not outcomes of this rule):**
   - most first pullbacks reach 38.2%, and 23.6% is too shallow (R48);
-  - a touch of a level is not an entry: buying the touch showed no edge on
-    the GBP pairs (R14, R37, R38), so this rule waits for a close back in the
-    trend direction;
+  - a touch of a level is not an entry, so this rule waits for a close back
+    in the trend direction;
   - a close counts, a wick doesn't (R45);
   - 78.6% was reached by about 41% (rallies) and 47% (falls) of the first
     pullbacks that had reached 38.2% (R48's counts, 2006–2013; amended
     2026-11-16), so a stop beyond it is not beyond ordinary pullbacks.
-- **The honest prior is against it.** The closest tested cousins (R37, R38:
-  first pullback with the 13-week trend, GBP pairs) showed no edge: R37's
-  38.2% cell was REFUTED and the other three cells INCONCLUSIVE (amended
-  2026-11-16), and every other GBP entry rule tested so far failed. This spec
-  differs in three ways: gold, a 6-month trend instead of 13 weeks, and a
-  close-back trigger instead of the touch. A negative result will not be a
-  surprise; a positive one gets no benefit of the doubt.
-- **Provenance (M6):** the 38.2% and 78.6% choices come from R39/R48, which
+- **The honest prior is against it.** Every entry rule tested in this
+  framework before this spec was refuted or inconclusive. A negative result will not be a surprise; a
+  positive one gets no benefit of the doubt.
+- **Provenance (M6):** the 38.2% and 78.6% choices come from R48, which
   looked at pullback depth in both eras but never at this rule's outcome. The
   6-month horizon and the 30-bar exit are round choices made here, without a
   grid.
@@ -101,7 +97,7 @@ candle closes back in the trend direction.**
   completed before the bar being judged.
 - Longs need it > 0, shorts < 0. Zero is neither.
 
-### 3.2 The big move and the pullback (R39's detector)
+### 3.2 The big move and the pullback (the first-pullback leg detector, first_pullback_study_spec.md §4)
 
 - `studies/first_pullback_study.find_entries`, imported unchanged, with
   `use_trend=False` and level 0.382:
