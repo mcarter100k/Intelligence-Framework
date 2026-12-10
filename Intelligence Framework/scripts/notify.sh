@@ -22,7 +22,7 @@
 # hang on that dialog. A hung or failing post falls back to osascript, so a
 # notification is never silently lost. Always returns 0 (exit-0 discipline).
 # Muted while $PROJ/ALERTS_MUTED exists (docs/specs/alert_mute_spec.md),
-# except the five gold alert categories, HEARTBEAT and LIVE BRANCH below.
+# except the five gold alert categories, HEARTBEAT, LIVE BRANCH and NUMBERS below.
 # A notification sent from anywhere but the live checkout is marked TEST COPY
 # (docs/specs/live_guard_tiers_spec.md, ruling Y3; incident I35).
 
@@ -61,11 +61,12 @@ notify() {
     # L2): the gold BRIEFING, ARRIVAL, RELEASE, BREAK and LEVEL BREAK alerts,
     # the weekly HEARTBEAT (ruling V1, alert_mute_spec.md amendment
     # 2026-11-30) and the live guard's LIVE BRANCH (ruling Y1,
-    # live_guard_tiers_spec.md), matched on the subtitle's first word. They are sent while muted, and
+    # live_guard_tiers_spec.md), and the release NUMBERS (ruling D3,
+    # release_actuals_spec.md), matched on the subtitle's first word. They are sent while muted, and
     # each such send is noted in the log and recorded in the ledger as usual.
     if [ -e "$PROJ/ALERTS_MUTED" ]; then
         case "${_nt_sub%% *}" in
-            BRIEFING|ARRIVAL|RELEASE|BREAK|LEVEL|HEARTBEAT|LIVE)
+            BRIEFING|ARRIVAL|RELEASE|BREAK|LEVEL|HEARTBEAT|LIVE|NUMBERS)
                 printf 'SENT WHILE MUTED (exempt category) %s\n' "$_nt_sub" >> "$PROJ/$_nt_rec" ;;
             *)
                 printf 'MUTED (not sent; ALERTS_MUTED present) %s: %s\n' "$_nt_sub" "$_nt_text" \

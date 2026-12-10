@@ -152,3 +152,58 @@ its get the numbers. in this case the actual CPI numbers".
 - Editing calendar.csv.
 - Historical back-fill of forecasts. The feed has none; the history starts
   with this ledger.
+
+---
+
+## 10. Rev 1: owner rulings and build notes (Thu 10 Dec 2026)
+
+**Owner, after reading rev 0:** "yes to all four, build it".
+- **D1** CPI, NFP and FOMC.
+- **D2** A BLS key in `.env` as `BLS_API_KEY`. Registering it is the owner's
+  to-do; the build works without one.
+- **D3** Notify once per release, exempt from the mute.
+- **D4** Protected.
+
+**Built as above, with these choices made during the build** (none changes
+§3–§6):
+- **The notification category is `NUMBERS`.** `RELEASE` already belongs to
+  the 30-minute release warning (configuration_detector_spec.md §14).
+  `NUMBERS` is added to `notify.sh`'s mute exemptions.
+- **The ledger has one more column than §6 listed: `status`.** The values
+  are:
+  - GOT IT, WAITING, SOURCE ERROR and NOT FOUND, as described above;
+  - SOURCE GAP: the new period is out, but a figure's base month is
+    missing at the source, like BLS's absent October 2025;
+  - NOT COVERED.
+
+  Attempts are counted from the ledger itself, so there is no separate
+  state file.
+- **At most one attempt per slot of §5.** A Mac that slept through several
+  slots tries once on waking, not once per missed slot.
+- **A release is never touched more than 24 hours after its time.** A first
+  attempt more than 1 hour late is marked "LATE ·" in the notification.
+- **A failed run** (the module crashes, or calendar.csv can't be read) is
+  logged on every run and notified at most once a day. The once-a-minute
+  schedule must never become a once-a-minute alarm.
+- **The BLS request covers the two years before the release year,** so a
+  January release still has its year-ago month.
+- **Mute exemption list:** `notify.sh` now exempts BRIEFING, ARRIVAL,
+  RELEASE, BREAK, LEVEL, HEARTBEAT, LIVE and NUMBERS.
+
+**Verification, Thu 10 Dec 2026:**
+- **Gate 1:** `tests/test_release_actuals.py` (25 tests) and
+  `tests/test_release_actuals_wrapper.py` (7 tests, the real wrapper under
+  /bin/bash). **12 of 12 mutants caught.** One (an uncovered event sending a
+  notification) survived the first test version; the test was fixed and
+  the mutant re-run.
+- **Gate 2:** `reality_run.py --code <worktree>` against the live BLS API and
+  Fed feed, about 8:42 AM PT.
+  - CPI: −0.1 / 3.7 / 0.2 / 2.9%, all as forecast. FOMC: 4.25%, raised
+    12–0.
+  - Both were marked LATE (3 h and 22 h after their releases).
+  - FOMC Statement, Projections and Press Conference were recorded NOT
+    COVERED.
+  - A second run found nothing due.
+  - Project unchanged by hash.
+- **Gate 3 (PENDING):** the first release after the job is installed is
+  fetched on schedule and sent once.

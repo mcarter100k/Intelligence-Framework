@@ -14,7 +14,7 @@ Idle agents are correct behavior when the queue is empty.
 
 ## PROTECTED — team review required before any merge
 
-**The 23 live core modules** (the tradeable path, its evidence loop, and the gold alerts):
+**The 24 live core modules** (the tradeable path, its evidence loop, and the gold alerts):
 
 ```
 decision_brief.py        run_outcome_check.py     regime_detection.py
@@ -24,7 +24,7 @@ entry_confirmation.py    levels_context.py        intraday_context.py
 oanda_feed.py            news_gate.py             calendar_fetch.py
 setup_check.py           session_guard.py         risk_config.py
 display_time.py          exclusions.py            ledger_io.py
-gold_levels.py           gold_briefing.py
+gold_levels.py           gold_briefing.py         release_actuals.py
 ```
 
 (`news_gate.py` added 2026-07-30 per the team-approved spec in
@@ -42,7 +42,10 @@ standing rule; where it GATES the live path is a separate pending spec.
 the single point where times become human-readable. `gold_levels.py` and
 `gold_briefing.py` added 2026-11-19 per configuration_detector_spec.md
 §14.2: the BRIEFING reaches the owner on a schedule, and ARRIVAL and LEVEL
-BREAK will fire from the level code.)
+BREAK will fire from the level code. `release_actuals.py` added 2026-12-10
+per docs/specs/release_actuals_spec.md ruling D4: it runs every minute
+under launchd and sends the NUMBERS notification after each covered US
+release.)
 
 **Frozen candidate specs** — `shadow_signals.py` candidates (EARLY_MOMENTUM,
 THRUST_PULLBACK, MOMENTUM_JOIN) are FROZEN. Parameter changes are NEVER edited
@@ -269,7 +272,8 @@ restoring either requires team review and a concrete evidence path.
 Daily brief: `python3 decision_brief.py GBP_AUD GBP_JPY`
 Nightly grader: `python3 run_outcome_check.py`
 Automation: `scripts/scheduled_brief.sh`, `scripts/scheduled_outcome_check.sh`,
-`scripts/scheduled_calendar.sh`, `scripts/weekly_heartbeat.sh` (launchd
+`scripts/scheduled_calendar.sh`, `scripts/weekly_heartbeat.sh`,
+`scripts/scheduled_release_actuals.sh` (every minute; RAF-1) (launchd
 plists in `scripts/launchd/`; launchd runs `/bin/bash` 3.2 — see
 `test_shell_syntax.py`), plus the test suite.
 Anything not reachable from these is research (`studies/`) or a manual tool

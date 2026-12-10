@@ -47,6 +47,7 @@ LIVE_CORE = [
     "exclusions.py",          # added 2026-09-16, exclusion_registry_spec.md
     "ledger_io.py",           # protected 2026-09-30; missing here until 2026-10-18
     "gold_levels.py", "gold_briefing.py",   # protected 2026-11-19, configuration_detector_spec.md §14.2
+    "release_actuals.py",     # protected 2026-12-10, release_actuals_spec.md D4
 ]
 
 # Artifacts a live module only ever WRITES — nothing on the live path
@@ -226,6 +227,7 @@ def test_read_side_inventory_pinned():
         "trades.csv", ".env", "excluded_rows.csv", "trade_log.csv",
         "trade_signal_log.csv",     # 2026-11-15, alert_importance_spec N7
         "notification_log.csv",     # 2026-11-19, configuration_detector_spec §14.2 (gold_briefing reads it)
+        "release_actuals_log.csv",  # 2026-12-10, release_actuals_spec D4 (release_actuals reads its own rows)
     ]
 
 

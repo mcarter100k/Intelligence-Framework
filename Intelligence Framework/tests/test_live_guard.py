@@ -68,7 +68,7 @@ def test_off_main_alerts_in_log_and_notification(tmp_path, branch):
 def test_every_scheduled_wrapper_runs_the_guard():
     wrappers = glob.glob(os.path.join(ROOT, "scripts", "scheduled_*.sh")) + [
         os.path.join(ROOT, "scripts", "weekly_heartbeat.sh")]
-    assert len(wrappers) == 5      # 4 -> 5 on 2026-11-19: scheduled_briefing.sh (configuration_detector_spec §14.2)
+    assert len(wrappers) == 6      # 4 -> 5 on 2026-11-19: scheduled_briefing.sh (configuration_detector_spec §14.2); 5 -> 6 on 2026-12-10: scheduled_release_actuals.sh (release_actuals_spec D4)
     for w in wrappers:
         body = open(w).read()
         assert '. "$PROJ/scripts/live_guard.sh"' in body, w
