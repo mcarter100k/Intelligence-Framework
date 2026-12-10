@@ -1,8 +1,10 @@
 """gold_program_screen.py — owner rulings E1/E2/E7 (2026-11-17). Report-only.
 
 Part 1 (E1, E2): episode counts on gold's 2006-2013 STUDY bars for every proposed
-rule. Counts only: no outcome, no R. GBP-replication rules reuse the original
-studies' detectors unchanged; never-tested patterns use provisional mechanical
+rule. Counts only: no outcome, no R. Replication rules (R37/R38, R43, R44) reuse
+the original studies' detectors unchanged (moved verbatim into
+gold_pullback_detector, gold_hourly_break_detector and gold_level_break_detector
+on 2026-12-10); never-tested patterns use provisional mechanical
 definitions (stated in the output) that exist only to count.
 Part 2 (E7): horizon, on the USED span (2021-2026; learning data), for one
 representative rule (GMW-1 B1's direction signal): gross and net R at the
@@ -17,9 +19,9 @@ W = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, W)
 sys.path.insert(0, os.path.join(os.path.dirname(W), "foundation", "tools"))
 import gold_move_size_study as GM            # hash- and exam-checked loader
-import first_pullback_study as FP            # R37/R38 detector
-import breakout_confirmation_study as B1     # R43 detector
-import htf_breakout_study as B2              # R44 levels, trend, events
+import gold_pullback_detector as FP          # R37/R38 detector
+import gold_hourly_break_detector as B1      # R43 detector
+import gold_level_break_detector as B2       # R44 levels, trend, events
 import history_study_convert as C
 import power_check as P
 from gold_pullback_depth_study import era_bars

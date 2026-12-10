@@ -12,7 +12,7 @@ print("instruments HTTP", r.status_code)
 inst = r.json().get("instruments", [])
 print("count", len(inst), "types", dict(Counter(i.get("type") for i in inst)))
 print("metal-like names:", [i["name"] for i in inst if "XAU" in i["name"] or "XAG" in i["name"] or i.get("type") == "METAL"])
-for name in ("GBP_AUD", "GBP_JPY", "EUR_USD"):
+for name in ("EUR_USD",):
     i = next((x for x in inst if x["name"] == name), None)
     print(name, json.dumps(i.get("financing") if i else "not listed"))
 r2 = requests.get(f"{_base_url()}/v3/accounts/{acct}/instruments", headers=_headers(), params={"instruments": "XAU_USD"}, timeout=30)

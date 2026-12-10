@@ -202,8 +202,7 @@ def test_atr_series_ends_at_the_markup_atr():
 
 
 def test_report_runs_and_flags_small_cells():
-    data = {"XAU_USD": {"STUDY": scenario(HELD), "USED": scenario(CLOSE_FAIL)},
-            "GBP_AUD": {"STUDY": scenario(WICK_FAIL), "USED": scenario(LATEST)}}
+    data = {"XAU_USD": {"STUDY": scenario(HELD), "USED": scenario(CLOSE_FAIL)}}
     out = "\n".join(S.report(data))
     assert "INSUFFICIENT" in out and "Definition W" in out and "Definition C" in out
-    assert "gold minus GBP/AUD" in out and "gold up minus gold down" in out
+    assert "gold up minus gold down" in out

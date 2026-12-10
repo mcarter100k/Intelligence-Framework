@@ -3,10 +3,10 @@
 written before any count). Report-only.
 
 Counts how often the ARRIVAL alert would have fired on 2021-04-27 -> 2026-09-09
-(the USED span; no FORWARD bar, no sealed bar) for gold, GBP/AUD and GBP/JPY,
-over the §15 grid of tolerance and level list. This is not a hypothesis test:
-no outcome is computed, and nothing after an arrival bar is read except the
-closes that re-arm a level (spec §15).
+(the USED span; no FORWARD bar, no sealed bar) for gold, over the §15 grid
+of tolerance and level list. This is not a hypothesis test: no outcome is
+computed, and nothing after an arrival bar is read except the closes that
+re-arm a level (spec §15).
 
 usage: python3 ccd1_arrival_calibration.py <intel_study_archives root>
 """
@@ -35,12 +35,6 @@ FILES = {
     "XAU_USD": ("research_archive_legs", {"D": "6202a13d86459d2d3453c31ea9ddf40a3aca44243a6d4ff75bf3d0c165d0e3ca",
                                           "H4": "e101117de1af589820a10eb4b5e65b30a4f294e9ee7683ac1baf8a8c02f0011c",
                                           "H1": "eabec6652e055540b256aa743971a1a5aa5cbb459e94b4887da6f28b8e02a4be"}),
-    "GBP_AUD": ("modern_data", {"D": "3f17cd0e7d2b7ab3492d22044876dc4703423fbd60a5d77edfc202abf0530100",
-                                "H4": "623f0f5e09e2f8d39e2637eb1d307751a72be155d6214aa1fddf9deadcd77042",
-                                "H1": "7c8f899f31e4f1f4d92e6c932d202ff8d3375bd5c69eb8d684b8b3f5c3509fed"}),
-    "GBP_JPY": ("modern_data", {"D": "3635903a1d7d573f1489d61fd1f8eada21d1e3429feccb8a83e717700fdbc3d6",
-                                "H4": "3d5131f99184ef1642b5aa075e3a8dea9cadcfb918e59cd42d6c9d7af6bfcf47",
-                                "H1": "f0d2437c79778e9fbe003282a7d4f3ec5301b14b54f179f26a1c9640597e1cd3"}),
 }
 EXAM = ("2014-01-01", "2021-04-25")
 
@@ -248,20 +242,15 @@ def main(root):
     all_weeks = sorted({trading_week(t0 + timedelta(days=k)) for k in range((t1 - t0).days + 1)
                         if (t0 + timedelta(days=k)).weekday() < 5})
     print(f"span {t0:%Y-%m-%d} -> {t1:%Y-%m-%d}: {weeks:.1f} calendar weeks, {len(all_weeks)} trading weeks\n")
-    print("| Level list | Tolerance (ATR) | Gold / week | GBP/AUD / week | GBP/JPY / week | **Total / week** | Total: median week | Total: 90th-pct week |")
-    print("|---|---|---|---|---|---|---|---|")
+    print("| Level list | Tolerance (ATR) | Gold / week |")
+    print("|---|---|---|")
     for name, kinds in LISTS.items():
         for tol in TOLS:
-            per, wkc = {}, Counter()
+            per = {}
             for ins in FILES:
                 f = fires(data[ins], sets[ins], tol, kinds)
                 per[ins] = len(f) / len(all_weeks)
-                for t in f:
-                    wkc[trading_week(t)] += 1
-            counts = sorted(wkc.get(w, 0) for w in all_weeks)
-            p90 = counts[int(0.9 * (len(counts) - 1))]
-            print(f"| {name} | {tol:.2f} | {per['XAU_USD']:.1f} | {per['GBP_AUD']:.1f} | {per['GBP_JPY']:.1f} | "
-                  f"**{sum(per.values()):.1f}** | {statistics.median(counts):.0f} | {p90} |")
+            print(f"| {name} | {tol:.2f} | {per['XAU_USD']:.1f} |")
 
 
 if __name__ == "__main__":

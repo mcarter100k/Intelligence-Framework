@@ -25,11 +25,9 @@ Average high-to-low move in an hour, 2021–2026:
 | **1:00 PM** and **8:00 PM** | The quietest hours | **$5.1 – $5.2** |
 
 What this adds up to:
-- **The busiest hour moves 2.8 times the quietest,** more concentrated than
-  GBP/AUD (2.4).
+- **The busiest hour moves 2.8 times the quietest.**
 - **One window carries most of gold's day.** The London/New York overlap
-  (4–8 AM PST) covers a median **67% of the day's whole range**, against 54%
-  for GBP/AUD.
+  (4–8 AM PST) covers a median **67% of the day's whole range**.
 - **Where the extremes form:** the day's high forms in that window on 32% of
   days, and the low on 30%.
 - **By 7:00 AM PST,** the day's high is already set on **67%** of days and the
@@ -40,8 +38,8 @@ What this adds up to:
     own hourly volatility, 66.2%. The observed 67.0% is +0.6 standard errors
     from that, so it carries no information. The 73% for the low is 6.0
     standard errors above chance (65.9%).
-- **London matters much less for gold than for GBP/AUD.** Gold's London-open
-  hours are only a little busier than its Tokyo hours.
+- **London matters little for gold.** Gold's London-open hours are only a
+  little busier than its Tokyo hours.
 
 **Dollar amounts mix eras.** Gold traded from about $1,800 to over $4,000
 between 2021 and 2026, so the dollar figures are averages across very
@@ -56,7 +54,7 @@ dollars.**
   the threshold. That boundary moves an hour with daylight saving, so the
   rise is probably sharper than fixed UTC blocks show.
 - **Ignore the runner's "Phase 3 gate" line.** It is generic; the Phase 3
-  question is about GBP/AUD and doesn't apply to gold.
+  question doesn't apply to gold.
 
 ## Hypotheses (not computed)
 1. The 5:00 PM PST bump may be the Shanghai gold market's morning open

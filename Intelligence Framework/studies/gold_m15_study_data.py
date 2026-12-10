@@ -6,7 +6,7 @@ usage:
   python3 -I gold_m15_study_data.py fetch <out_dir>                (needs OANDA credentials)
   python3 -I gold_m15_study_data.py verify <out_dir> <archive_dir>
 
-fetch pulls through history_study_gate_s3.guard in 7-day windows (OANDA's
+fetch pulls through gold_fetch_guard.guard in 7-day windows (OANDA's
 5,000-candle cap), from the archive's first STUDY hour (2006-03-20 00:00Z) to
 the start of the sealed block (2013-12-30 22:00Z). The guard refuses any window
 that touches the sealed block, and a returned candle inside it aborts the run.
@@ -27,7 +27,7 @@ from datetime import datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import history_study_gate_s3 as G  # noqa: E402  guarded windows + sealed block
+import gold_fetch_guard as G  # noqa: E402  guarded windows + sealed block
 
 P = G.P
 UTC = timezone.utc

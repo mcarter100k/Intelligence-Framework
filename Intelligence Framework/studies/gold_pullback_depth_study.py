@@ -5,7 +5,7 @@ usage: python3 -I gold_pullback_depth_study.py <legs_archive_dir>
 
 <legs_archive_dir> is ~/intel_study_archives/research_archive_legs. Reads the
 gold D and H4 files (hash-pinned), per era (STUDY, USED), and runs R39's leg
-detector (first_pullback_study.find_entries, unchanged, any 13-week direction)
+detector (gold_pullback_detector.find_entries, unchanged, any 13-week direction)
 at each depth, for rallies and, mirrored, for falls. No entries, no R, no costs.
 """
 import os
@@ -14,7 +14,7 @@ from collections import Counter
 from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import first_pullback_study as FP  # noqa: E402  R39's detector and context, unchanged
+import gold_pullback_detector as FP  # noqa: E402  R39's detector and context, unchanged
 from gold_breakout_study import newcombe, wilson  # noqa: E402  (C2's tested intervals)
 from gold_move_size_study import ERAS, load  # noqa: E402  (C1's hash- and exam-checked loader)
 
@@ -26,15 +26,13 @@ FILES = {
     "H4": ("XAU_USD_H4.csv", "e101117de1af589820a10eb4b5e65b30a4f294e9ee7683ac1baf8a8c02f0011c"),
 }
 SIDES = (("rallies", 1), ("falls", -1))
-R39_GBP = {"GBP/JPY": {0.382: "89.6% (121/135)", 0.5: "74.1% (100/135)"},
-           "GBP/AUD": {0.382: "81.0% (98/121)", 0.5: "66.1% (80/121)"}}
 
 
 # ── data ─────────────────────────────────────────────────────────────────────
 
 def era_bars(d_rows, h4_rows):
-    """One era's (bars, atr, trend) for the detector: H4 bars as FP.load_pair
-    returns them, context from this era's own daily sessions only."""
+    """One era's (bars, atr, trend) for the detector: H4 bars as the detector's
+    original loader returned them, context from this era's own daily sessions only."""
     d1 = {datetime.fromisoformat(t): (o, h, l, c) for t, o, h, l, c, _ in d_rows}
     opens = [datetime.fromisoformat(r[0]) for r in h4_rows]
     bars = {"opens": opens, "O": [r[1] for r in h4_rows], "H": [r[2] for r in h4_rows],
@@ -169,10 +167,6 @@ def report(eras):
                 ok = False
                 emit(f"- {era} {s}: FAILED: cut-off counts {cut} are not 0 or 1; THIS RUN IS NOT USABLE")
     emit(f"- overall: {'ok' if ok else 'FAILED'}")
-    emit("")
-    emit("## Context, not a test: R39's GBP figures (2005-2013, quoted from research_findings)")
-    for pair, v in R39_GBP.items():
-        emit(f"- {pair}: 38.2% {v[0.382]}; 50% {v[0.5]}")
     emit("")
     emit("Legs overlap (a rally leg and a fall leg can run at once), so the intervals are")
     emit("approximate and somewhat too narrow (spec §5.5). Shares are lower bounds for")

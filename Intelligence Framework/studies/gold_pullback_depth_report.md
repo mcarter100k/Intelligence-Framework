@@ -40,9 +40,8 @@ Legs: 2006–2013, 45 rallies and 57 falls; 2021–2026, 32 rallies and 44 falls
    (19–25%).
 6. **The same in both eras.** Every reading at 23.6–61.8% matched between
    2006–2013 and 2021–2026.
-7. **Gold is about like the GBP pairs.** Pooled, 38.2% was reached 81.4% / 80.3%
-   of the time (GBP/AUD 81.0%, GBP/JPY 89.6% in R39) and 50% 69.6% / 64.5%
-   (66.1% and 74.1%). Context only; not a test.
+7. **Pooled**, 38.2% was reached 81.4% / 80.3% of the time and 50%
+   69.6% / 64.5%.
 
 **Do falls bounce deeper than rallies pull back?** Falls reached every depth
 more often than rallies in both eras (one tie, at 23.6% in 2021–2026), but
@@ -68,8 +67,7 @@ no earlier bar reached its level.
   stop is *not* safe from ordinary pullbacks. It doesn't say where a trade
   pays.
 - **Reaching a level is not holding it.** Buying the first touch of 38.2% or
-  50% showed no edge on the GBP pairs (R37, R38); it is untested on gold. This
-  study measures depth, not entries.
+  50% is untested on gold. This study measures depth, not entries.
 
 ## Limits
 

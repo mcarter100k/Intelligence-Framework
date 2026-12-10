@@ -10,7 +10,7 @@ shapes, no outcomes, no R, no edge claimed.
 usage:
   python3 -I studies/candle_pattern_occurrence.py live
       stdlib only (the framework's Python). The live rule
-      (market_basics._detect_engulfing (moved from entry_confirmation 2026-12-10), imported read-only): how many of
+      (market_basics._detect_engulfing, imported read-only): how many of
       its refusals missed the open line by less than a small amount.
   <python with TA-Lib> -I studies/candle_pattern_occurrence.py talib
       every TA-Lib pattern function, exact definitions, on gold. TA-Lib has
@@ -48,13 +48,9 @@ DATA = {
                  "3f8636bc08cbfd6e193d21cc01147066524e8ff52975ba7ea697df1f1f18a828", False, 1.0, "$"),
     "gold M15": ("gold_subhourly_used/XAU_USD_M15_USED.csv",
                  "ccc62418068d6f80fde399643b756638750fdd33c05a78bb9f1d882761ddc7f3", False, 1.0, "$"),
-    "GBP/AUD H1": ("modern_data/GBP_AUD_H1.csv",
-                   "7c8f899f31e4f1f4d92e6c932d202ff8d3375bd5c69eb8d684b8b3f5c3509fed", False, 0.0001, "pips"),
-    "GBP/JPY H1": ("modern_data/GBP_JPY_H1.csv",
-                   "f0d2437c79778e9fbe003282a7d4f3ec5301b14b54f179f26a1c9640597e1cd3", False, 0.01, "pips"),
 }
 GOLD = ("gold D", "gold H4", "gold H1", "gold M30", "gold M15")
-LIVE_TOLS = {"$": (0.10,), "pips": (0.1, 1.0)}
+LIVE_TOLS = {"$": (0.10,)}
 ABS_TOL = 0.10
 REL_FRAC, REL_N = 0.05, 5
 
