@@ -3670,3 +3670,51 @@ prior log is in git history at commit 9e97244.
       matches the pre-merge format, with no import error in the day log.
 - [ ] **First Sunday HEARTBEAT after the merge** reports gold jobs only and
       raises no attention line about the removed jobs.
+
+## 2026-12-10 — Gold only, round 2: everything left that was not gold removed (owner: "Everything in this repo should be gold only")
+
+Branch `feat/gold-only-2`, built in four worktrees (core, studies, docs, this
+log) and merged on the branch.
+
+- **Deleted (git):** `trade_management.py`, `risk_config.py`,
+  `session_guard.py`, `exclusions.py`, `excluded_rows.csv`,
+  `scripts/trader_review.py` (the idea log; gold plan A2 marked REMOVED),
+  `scripts/daily_digest.py`, `scripts/crash.sh`, `scripts/trace/`,
+  `storylines.md`, 19 retired study files and their tests, 15 specs, 3
+  proposals, 2 markups, `foundation/candidates.md` and `trader_review.md`.
+- **Moved verbatim (studies):** the helpers gold studies used from retired
+  studies now live in seven `studies/gold_*` modules. Old vs new: 155,190
+  comparisons, 0 mismatches; a planted mutant in each module was caught.
+- **Protected changes:**
+  - `calendar_fetch.py` keeps high-impact USD events only. An unreadable
+    USD row now fails closed (it was skipped while USD was display-only).
+    Tests: 10 pass; two mutants caught (skip-instead-of-fail, a second
+    currency).
+  - `oanda_feed.py`: every default instrument is `XAU_USD`. A new test fails
+    when one default is reverted.
+  - Docstrings only: `news_gate.py`, `market_basics.py`.
+- **Frozen gold specs:** five (`gold_breakout_drivers`, `gold_fib_holds`,
+  `gold_fib_retest`, `gold_morning_window`, `gold_pullback_fib`) had
+  background lines about the earlier pair studies. Those lines were removed;
+  no rule, number, cell or verdict changed. Each spec carries a dated note.
+  Each `SPEC_SHA` (and the GFH-1 runner lock in v2) records
+  old (as frozen and run, git 9e97244) -> new. The result files keep the
+  hash each study actually ran against. A one-character spec change still
+  fails its test (shown on `gold_morning_window`).
+- **Kept on purpose:** `GBP_USD` remains one of the four legs of the
+  dollar-basket measure in the BRK-1 gold drivers study (R60). It measures
+  the dollar for gold, and removing it would change a completed gold
+  result's method.
+- **Gate 1:** full suite on the branch: **1013 passed, 2 skipped, 0 failed**.
+- **Gate 2:**
+  - `reality_run.py script gold_briefing.py --code <branch>` against live
+    OANDA, Thu 10 Dec 2026 10:34 AM PT: exit 0, empty stderr, project
+    UNCHANGED by hash. The output was byte-identical to `main`'s run in the
+    same minute.
+  - The new `calendar_fetch` on the live ForexFactory feed, written to a
+    scratch path, returned 8 rows, all USD. They were identical to the 8
+    USD rows of the live `calendar.csv`.
+
+### Gate 3 — PENDING LIVE CONFIRMATION
+- [ ] **First Sunday calendar fetch after the merge** writes USD rows only,
+      and the BRIEFING's calendar lines read normally.
