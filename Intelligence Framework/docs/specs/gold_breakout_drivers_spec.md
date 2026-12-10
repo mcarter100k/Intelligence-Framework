@@ -1,7 +1,9 @@
-# Spec BRK-1: what is around gold's breakouts, and does it change whether they hold? (descriptive pre-registration draft)
+# Spec BRK-1: what is around gold's breakouts, and does it change whether they hold? (descriptive pre-registration)
 
-**Status: DRAFT rev 1, Wed 9 Dec 2026.** Not frozen. The counts step has
-run (§9.1); no held share by tag has been computed.
+**Status: FROZEN rev 1, Wed 9 Dec 2026.** Owner sign-off: "approve rev 1,
+then build the breakout study". The full step is built and tested (§12); the
+sha256 of this file is pinned in the runner, which runs once. The counts step
+has run (§9.1); no held share by tag had been computed at the freeze.
 - **Rev 1 (independent review, §11):** the review asked for changes. Applied:
   - the primary statistic is now a difference **within direction and size
     band**, because upside breaks dominate T3 and hold differently (§5);
@@ -288,9 +290,16 @@ T2 × T6.
   with m = 2 (5%):
   - T2, dollar (276 with / 464 without): 9 / 10 points;
   - T3, big trend (438 / 302): 9 / 10 points.
-  - **Before the freeze,** the built runner prints the standard deviation of
-    each primary cell's placebo distribution. That figure needs no real
-    statistic and replaces these numbers as the honest detection floor.
+  - **The detection floor (entered before the freeze, §12):** the standard
+    deviation of each primary cell's shifted-tag placebo distribution on
+    STUDY 4-hour, which needs no real statistic. Detectable at 80% power, at
+    10% / at Holm's first step (5%):
+    - **T2, dollar: SD 5.2 points; 12.9 / 14.5 points;**
+    - **T3, big trend: SD 3.9 points; 9.7 / 11.0 points.**
+    - T2's floor is wider than the binomial figure above. That fits the
+      review's point (H2) that persistent tags and drifting held shares widen
+      the honest spread. With held shares near 33%, only a large driver
+      effect is visible; a smaller one would read as DESCRIPTIVE.
 
 ## 6. Tests (written before the run)
 
@@ -503,3 +512,69 @@ gold's link to 10-year real yields weakened sharply after 2022 (RBC Wealth
 Management 2025). These support keeping T6, treating T1 descriptively, and
 reading a T2/T7 era mismatch with care. Positioning data (COT, ETF flows)
 remains off disk (§8).
+
+## 12. Build notes and mutation record (before the freeze)
+
+**Owner sign-off, Wed 9 Dec 2026 3:46 PM PT:** "approve rev 1, then build the
+breakout study".
+
+**Build notes.** Each is a detail the spec text left open, fixed here before
+the freeze:
+- **T2 is measured from gold's previous bar.** Each pair's move runs from
+  its close at gold's previous bar time to its close at the break bar's time,
+  over its ATR at the earlier time. The counts step used each pair's own
+  previous bar, which could cover a different stretch of time where gold has
+  a gap in its data. The reviewer flagged this as minor, and I told the owner
+  it would change before the sign-off.
+- **Holm uses alpha = 0.10 exactly.** Written as `1 − 0.90`, floating point
+  gives 0.0999…, so a p value exactly on a threshold (0.05 at the first step)
+  would wrongly fail. The frozen GFH-1 runner has the same expression; R58's
+  and R59's smallest p values (0.074 and 0.085, against a first-step
+  threshold of 0.0083) are nowhere near a threshold, so their verdicts
+  stand. Recorded in the validation_log.
+- **Q1 intervals** resample breaks by week block, with each tag's base share
+  over all bars held fixed (thousands of bars, so its own spread is small).
+- **The joint shuffle** uses log moves from the previous close. The dollar
+  legs start at 1.0, because every leg is measured in its own ATR, so scale
+  does not matter. A leg with no bar at a gold time, or at the previous one,
+  stays missing after the shuffle.
+- **Daily clock-matched baseline:** a daily bar's clock is always 5 PM New
+  York, so the match is the same session weekday in weeks with no release on
+  that weekday.
+- **The placebo threshold** is the ceil(0.95 × n)-th smallest placebo size:
+  the 190th of 200.
+- **Descriptive cells:**
+  - 4-hour: T1 and its splits (inside the bar, the hour before, NFP, CPI,
+    FOMC), T2 at 0.5, 0.25 and 1.0, EUR/USD alone, T3, T4, each session, T6;
+  - daily: the same without the T1 splits, plus T7;
+  - T2 and T3 on up breaks only and on down breaks only;
+  - on 4-hour, T2 and T3 by calendar year.
+  - Each has the same stratified statistic and interval. The chance count
+    covers every descriptive cell that is not INSUFFICIENT.
+
+**Tests:**
+- `tests/test_gold_breakout_drivers_full.py`: 34 tests. Together with the 17
+  counts-step tests, 51 pass.
+- An end-to-end run on a synthetic random-walk market (no effect planted)
+  produces every report section and reads "no tag is SUPPORTED".
+- Writing the tests found three bugs, now fixed:
+  - the floating-point Holm threshold;
+  - Q1 needing every tag to compute one tag's base;
+  - the shuffle count fixed when the function was defined, which kept a test
+    from shortening it.
+
+**Mutation record** (`studies/gold_breakout_drivers_mutants.py`, scratch
+copies, `PYTHONDONTWRITEBYTECODE=1`, both test files):
+- **57 mutants:** 22 for the counts step (C1–C22; C9 updated for the T2
+  change) and 35 for the full step (F1–F35).
+- **The first run caught 55 of 57:**
+  - C2 is the known equivalent mutant (§9.1);
+  - F7 survived: resample weights by tagged breaks only. My fixture happened
+    to have the same tagged share in every stratum. A new test with unequal
+    shares catches it.
+- The full rerun is recorded in the validation_log entry for the run.
+
+**Detection floor run:** `reality_run.py --no-env --code <worktree> script …
+floor ~/intel_study_archives`. Exit 0, stderr empty, project UNCHANGED by
+hash. Both primary cells keep all four size bands in both directions. No
+stratum was left out in any of the 200 shifts. Figures in §5.
