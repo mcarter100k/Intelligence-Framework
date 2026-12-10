@@ -10383,3 +10383,24 @@ Owner sign-off Wed 9 Dec 2026: "approve the fib spec". Frozen as rev 2 in `43e9e
 - The frozen GFH-1 runner, which GFH-2 imports, computes Holm's alpha as `1 − 0.90` = 0.0999…, so a p value exactly on a threshold would wrongly fail.
 - **It did not affect either verdict.** Holm stops at its first failure; the first-step threshold is 0.10 / 12 ≈ 0.0083, and the smallest p values were 0.074 (R58) and 0.085 (R59).
 - Both runners are frozen and are not edited. BRK-1 uses alpha = 0.10 exactly, and a test pins the boundary.
+
+---
+
+## 2026-12-09 — MERGE: `feat/gold-fib-holds` (R58, R59, R60) into `main` (owner: "merge, then draft the quiet-range test")
+
+- **Scope:**
+  - Studies, tests, specs and foundation docs only.
+  - The branch touches no protected module, nothing in `scripts/` and nothing outside `Intelligence Framework/` (`git diff --name-only main...feat/gold-fib-holds`, 21 files plus the two docs below). So no team review is required and no live run applies.
+  - `main` had not moved since the branch was cut (`git log feat/gold-fib-holds..main` empty), so the merged tree is the branch tree.
+- **Suite (Wed 9 Dec 2026, branch with the docs below):** 1971 passed, 10 skipped, 3 deselected, 16 xfailed.
+- **Docs updated with the merge:**
+  - `foundation/gold_playbook.md`:
+    - Fibonacci levels are not barriers (§3, R58/R59);
+    - trend and dollar don't change whether breaks hold, plus the quiet-range and release-bar leads (§4, R60);
+    - breakouts lean toward release bars, clock-matched (§8);
+    - quiet before vs after a break (§9);
+    - DFII10 and EUR/USD now fetched for research (§10);
+    - two closed-idea rows (§11);
+    - the quiet-range lead added to the open list (§12).
+  - The trading-foundation SKILL.md count goes from 57 to 60 (research_findings has rows R1–R60, no duplicates).
+  - The installed skill is rebuilt from `foundation/build_skill.sh` after the merge.
