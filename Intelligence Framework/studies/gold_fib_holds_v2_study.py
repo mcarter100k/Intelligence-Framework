@@ -30,8 +30,12 @@ import history_study_convert as C  # noqa: E402  (the approved weekend rule)
 HERE = os.path.dirname(os.path.abspath(__file__))
 SPEC = os.path.join(os.path.dirname(HERE), "docs", "specs", "gold_fib_holds_v2_spec.md")
 SPEC_SHA = "a2acefa074406b226a87568ec3f24b11a190f531808d18b0478922dbae2f7f7c"  # FROZEN rev 0, Wed 9 Dec 2026 (owner: "yes do the corrected fib re-run")
-GFH1_RUNNER_SHA = "1d3261960a7d8bbc81e25ea3c60e293803500f4b5808921a7d278e438b5b8f79"   # R58's runner
-GFH1_SPEC_SHA = "b8ff2338525ed8c0af9b4a35481b34d299376000e2b57f5d6d7e4b86fc1a6c95"
+# 2026-12-10 owner ruling (gold only): the GFH-1 runner changed only its spec lock (see there);
+# old -> new: 1d3261960a7d8bbc81e25ea3c60e293803500f4b5808921a7d278e438b5b8f79 (as run; git 9e97244) -> 39d3a439c0b4f60d6c0fc3023ef694731b8d46ec295c3dd002be457f7ebbedc6
+GFH1_RUNNER_SHA = "39d3a439c0b4f60d6c0fc3023ef694731b8d46ec295c3dd002be457f7ebbedc6"   # R58's runner
+# 2026-12-10 owner ruling (gold only): spec background lines removed, no rule changed;
+# old -> new: b8ff2338525ed8c0af9b4a35481b34d299376000e2b57f5d6d7e4b86fc1a6c95 (as frozen and run; git 9e97244) -> 30d1d64d0bdebd4b431b1352063227d270b1a9e3cf832a415aae420570bb7650
+GFH1_SPEC_SHA = "30d1d64d0bdebd4b431b1352063227d270b1a9e3cf832a415aae420570bb7650"
 INTRADAY = ("H4", "H1", "M15", "M5")
 
 

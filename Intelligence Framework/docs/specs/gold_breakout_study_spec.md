@@ -31,7 +31,6 @@ often is it back inside within a few days?** Up and down separately, per era.
 | Instrument | File (under `~/intel_study_archives/`) | sha256 |
 |---|---|---|
 | XAU_USD | `research_archive_legs/XAU_USD_D.csv` | `6202a13d86459d2d3453c31ea9ddf40a3aca44243a6d4ff75bf3d0c165d0e3ca` |
-| GBP_AUD | `research_archive/GBP_AUD_D.csv` | `24e4bbe9065a1c463464a174162fab38be6b5f583aef71e7e2306554680bf7f6` |
 
 - The hashes equal the archive manifests' entries (checked 2026-11-14). The
   runner refuses to run on any other bytes.

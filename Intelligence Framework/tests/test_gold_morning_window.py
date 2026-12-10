@@ -228,7 +228,9 @@ def test_load_skips_forward_and_refuses_the_sealed_span(tmp_path):
 
 
 def test_the_frozen_spec_and_pins():
-    assert S.sha(S.SPEC) == S.SPEC_SHA == "27d6738ccf8dbdda18417aebc8fc89373f5a8926bbdf1cca69f4ecc24d357326"
+    # 2026-12-10 owner ruling (gold only): spec background lines removed, no rule changed;
+    # old -> new: 27d6738ccf8dbdda18417aebc8fc89373f5a8926bbdf1cca69f4ecc24d357326 (as frozen and run; git 9e97244) -> a6f610061c8f715771cd8c51d3300c3dba64bfc6eac74dbb22b94b8b93d65796
+    assert S.sha(S.SPEC) == S.SPEC_SHA == "a6f610061c8f715771cd8c51d3300c3dba64bfc6eac74dbb22b94b8b93d65796"
     spec = open(S.SPEC).read()
     for name, h in S.DATA.values():
         assert name in spec and h in spec

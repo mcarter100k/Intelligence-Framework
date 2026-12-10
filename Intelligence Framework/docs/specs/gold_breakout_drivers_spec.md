@@ -1,5 +1,7 @@
 # Spec BRK-1: what is around gold's breakouts, and does it change whether they hold? (descriptive pre-registration)
 
+> 2026-12-10, owner ruling (gold only): background lines about the earlier currency-pair studies were removed. No rule, number, cell or verdict changed. The spec as frozen and run is in git history at 9e97244 (sha256 cac9a1b120fb99f1…).
+
 **Status: FROZEN rev 1, Wed 9 Dec 2026.** Owner sign-off: "approve rev 1,
 then build the breakout study". The full step is built and tested (§12); the
 sha256 of this file is pinned in the runner, which runs once. The counts step
@@ -42,11 +44,6 @@ has run (§9.1); no held share by tag had been computed at the freeze.
   - CPI: none in 2006–2013, and about +30 minutes in 2021–2026;
   - FOMC: from 5 minutes before to at least +175 minutes.
   - It did not ask whether breakouts cluster on release days.
-- **R26 (GBP/AUD):** 12% of large swings started within 2 hours of a release,
-  against 8% of all bars. That is a modest tilt, on another pair.
-- **R6, R8 (GBP pairs):** a quiet range before a move, and other structural
-  precursors, did not single out big moves. Both REFUTED there; untested on
-  gold.
 - **R58:** Fibonacci levels did not hold better than nearby prices, so
   "structure" here means swing breaks, not fib lines.
 

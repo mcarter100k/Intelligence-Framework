@@ -428,7 +428,10 @@ def test_evidence_items_are_sourced(sunday):
         assert e["status"] in allowed and e["claim"] and e["source"]
         for path in re.findall(r"[\w/.-]+\.md", e["source"]):
             assert os.path.isfile(os.path.join(ROOT, path)), path
-        for r in re.findall(r"\bR(\d+)\b", e["source"]):
+        # R-numbers cited after research_findings.md are findings; others
+        # (e.g. "owner rulings R2" in a report citation) are ruling ids.
+        cited = e["source"].split("research_findings.md", 1)[1] if "research_findings.md" in e["source"] else ""
+        for r in re.findall(r"\bR(\d+)\b", cited):
             assert f"| R{r} |" in findings, f"R{r} not in research_findings"
     assert "20 of 28" in ev[-1]["claim"]
 

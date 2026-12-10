@@ -38,9 +38,10 @@ span, hourly bars rebuild every 4-hour bar exactly and daily bars match):
 
 ## 3. Method: the unmodified runner, driven by a wrapper
 
-As in the replication (`session_movement_replication_spec.md` §3):
-- The code pins on `session_movement_study.py`, `session_movement_data.py`
-  and `history_study_convert.py` must equal their values at 2f7c68b.
+- The code pins on `gold_session_runner.py`, `gold_session_data.py` and
+  `history_study_convert.py` must equal their recorded values (the runner and
+  data module were moved verbatim from the earlier session runner on
+  2026-12-10; `studies/gold_session_study.py` CODE_PINS).
 - `studies/gold_session_study.py` rebinds only these inputs:
 
 | Input | Value | Why |
@@ -67,8 +68,7 @@ As in the replication (`session_movement_replication_spec.md` §3):
 ## 5. Limits
 
 - **Hourly values are consistent, not verified.** They agree with the
-  4-hour bars, but no second data source has checked them hour by hour
-  (`session_movement_report.md` §6).
+  4-hour bars, but no second data source has checked them hour by hour.
 - **One era:** 2021–2026.
 - **The Pacific clock shifts with daylight saving.** London and New York move
   their clocks; Tokyo does not.

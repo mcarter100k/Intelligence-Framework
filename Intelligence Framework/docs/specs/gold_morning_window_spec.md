@@ -1,5 +1,7 @@
 # Spec GMW-1: gold's 4–7 AM PT window (pre-registration draft, amended)
 
+> 2026-12-10, owner ruling (gold only): background lines about the earlier currency-pair studies were removed. No rule, number, cell or verdict changed. The spec as frozen and run is in git history at 9e97244 (sha256 27d6738ccf8dbdda…).
+
 **Status:** DRAFT, amended 2026-11-16 and 2026-11-17 after independent review
 and the owner's rulings. Not frozen and not run. Nothing in it has been computed on
 2006–2013 data. **It does not run until the owner signs off.** It freezes at
@@ -34,8 +36,7 @@ module, no ledger, no SEALED EXAM bar.
   R the cap removes.
 - 2026-11-16: §3.4 two stop floors are run: 0.15 and 0.30 daily ATR. **Binding:
   if a cell passes at 0.15 and fails at 0.30, the 0.30 result is the verdict**,
-  because 0.30 (`MIN_STOP_ATR_MULTIPLE`, `setup_check.py:58`) is the only
-  version the existing tools can trade.
+  because 0.30 daily ATR is the only version the existing tools can trade.
 - 2026-11-16: §3.5 a stop bar that opens beyond the stop fills at its open (the
   first traded price beyond the stop), not at the stop.
 - 2026-11-16: §4 the per-test threshold became the Šidák-corrected one-sided
@@ -77,8 +78,8 @@ module, no ledger, no SEALED EXAM bar.
 - 2026-11-17 (owner rulings C4, C5, C6): both [PROPOSED] passages accepted as
   written. §3.4: floor B (d ≥ 0.30 ATR) owns every verdict; floor A is a side
   result. This reverses the earlier two-floor ruling: the question is which
-  stop would actually be traded, and `setup_check.py` tells the owner a stop
-  inside 0.30 ATR "would get hit by accident, not by being wrong". §4.3: both
+  stop would actually be traded, and the owner's rule is that a stop inside
+  0.30 ATR "would get hit by accident, not by being wrong". §4.3: both
   cells passing is a test defect. §6's +0.19–0.22R accepted.
 - 2026-11-17 (owner ruling C7): releases inside the window. The 05:30 AM PT
   releases land inside B's 04:00–07:00 PT window. **Release day** = a session
@@ -152,8 +153,7 @@ module, no ledger, no SEALED EXAM bar.
 **Why this is a fair test:** the session facts come from 2021–2026; the
 verdict comes from 2006–2013, which the session study never touched.
 
-**Prior work:** no gold rule has been tested. On the GBP pairs, breakout rules
-(R43, R44, R46) and fades of levels (R14) failed.
+**Prior work:** no gold rule has been tested.
 
 **Releases inside the window (ruling C7):** the 05:30 AM PT releases (NFP,
 CPI, PPI, retail sales, GDP, weekly jobless claims) land inside the 04:00–07:00

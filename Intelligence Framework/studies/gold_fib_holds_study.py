@@ -250,7 +250,9 @@ def counts(archive):
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SPEC = os.path.join(os.path.dirname(HERE), "docs", "specs", "gold_fib_holds_spec.md")
-SPEC_SHA = "b8ff2338525ed8c0af9b4a35481b34d299376000e2b57f5d6d7e4b86fc1a6c95"  # FROZEN rev 2, Wed 9 Dec 2026 (owner: "approve the fib spec")
+# 2026-12-10 owner ruling (gold only): spec background lines removed, no rule changed;
+# old -> new: b8ff2338525ed8c0af9b4a35481b34d299376000e2b57f5d6d7e4b86fc1a6c95 (as frozen and run; git 9e97244) -> 30d1d64d0bdebd4b431b1352063227d270b1a9e3cf832a415aae420570bb7650
+SPEC_SHA = "30d1d64d0bdebd4b431b1352063227d270b1a9e3cf832a415aae420570bb7650"  # FROZEN rev 2, Wed 9 Dec 2026 (owner: "approve the fib spec")
 PT = ZoneInfo("America/Los_Angeles")
 D_BAR = 8.0                                        # the 1:1 barrier, ratio points (spec §4.2)
 PLACEBOS = (12.0, 17.0, 29.0, 44.0, 56.0, 72.0, 88.0)

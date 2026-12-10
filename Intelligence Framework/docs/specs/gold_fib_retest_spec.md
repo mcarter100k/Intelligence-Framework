@@ -1,5 +1,7 @@
 # Spec FRT-1: gold break-and-retest with Fibonacci extension targets (pre-registration draft, amended)
 
+> 2026-12-10, owner ruling (gold only): background lines about the earlier currency-pair studies were removed. No rule, number, cell or verdict changed. The spec as frozen and run is in git history at 9e97244 (sha256 7e9f46d9fa7b0da8…).
+
 **Status:** FROZEN. **Signed off by the owner Sun 6 Dec 2026, about 7:55 PM
 PT** ("Sign off: freeze and run"), after independent review and the owner's
 rulings. The freeze commit pins this file's sha256 in the runner
@@ -94,12 +96,6 @@ where late sellers are trapped and early buyers add. The target asks only
 that the new leg run 27% of the breaking impulse beyond its extreme.
 
 **Close cousins already tested:**
-- **R43 cell C / R44 cell C (GBP/AUD, REFUTED):** retest entries with timed
-  exits or 1.5R / 2.5R targets. FRT-1 differs in its exit (an extension of
-  the breaking impulse), its 3R minimum and its instrument.
-- **R46 (GBP/AUD, REFUTED):** entering on a lower-timeframe close back beyond
-  the level after a retest, with a stop under the retest low. **This is close
-  to D's entry.** D differs in its target, its 3R minimum and its instrument.
 - **R45 (gold, descriptive):** a daily close beyond a swing came back inside
   43–45% of the time.
 - **R48 / R50 (gold, descriptive):** most pullbacks reach 38.2%; reaching is
@@ -111,9 +107,8 @@ that the new leg run 27% of the breaking impulse beyond its extreme.
   breaks lost in every row; its Fibonacci legs were not impulses that broke
   structure, which is this spec's anchor.
 
-**M41 futility check:** no estimate exists in FRT-1's own unit. The GBP
-cousins' bounds are for different exits, so M41's condition does not apply.
-FRT-1 runs on other grounds: it is the owner's method, its exit is untested,
+**M41 futility check:** no estimate exists in FRT-1's own unit, so M41's
+condition does not apply. FRT-1 runs on other grounds: it is the owner's method, its exit is untested,
 and §6 states what it can detect.
 
 ## 2. Data and costs

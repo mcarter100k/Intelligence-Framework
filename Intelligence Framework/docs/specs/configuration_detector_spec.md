@@ -218,7 +218,7 @@ an internal identifier.
 - the words LONG, SHORT, BUY, SELL, "go long" and "go short";
 - "this is a sell", "this is a buy", "entry" and "target";
 - any probability or chance of success;
-- the display floor tokens (`tests/test_brief_display.py`).
+- the display floor tokens (`tests/_plain_english.py`).
 
 **The base rate is printed as what happened, in the past tense.** It is
 never phrased as an expected win rate.

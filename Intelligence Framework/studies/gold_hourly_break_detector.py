@@ -1,11 +1,10 @@
-"""gold_hourly_break_detector.py — the hourly two-close breakout detector (R43)
-as the gold program screen uses it: confirmed hourly swings, fresh closes
+"""gold_hourly_break_detector.py — the hourly two-close breakout detector as
+the gold program screen uses it: confirmed hourly swings, fresh closes
 beyond the live level with the next close as the fake test, the retest limit,
 and the D1 ATR per hourly bar.
 
-Moved verbatim on 2026-12-10 from the retired 2005-2013 breakout-confirmation
-study (docs/specs/breakout_confirmation_study_spec.md §4), so the screen keeps
-the exact detector it was run with. Pure functions; no I/O, no network.
+Moved verbatim on 2026-12-10 from a retired study (its spec, §4, is in git
+history at 9e97244), so the screen keeps the exact detector it was run with. Pure functions; no I/O, no network.
 """
 import bisect
 import os

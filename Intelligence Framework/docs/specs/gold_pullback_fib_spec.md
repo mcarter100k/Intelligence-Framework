@@ -1,5 +1,7 @@
 # Spec GPF-1: gold pullback into the Fibonacci, 15-minute entry (pre-registration draft)
 
+> 2026-12-10, owner ruling (gold only): background lines about the earlier currency-pair studies were removed. No rule, number, cell or verdict changed. The spec as frozen and run is in git history at 9e97244 (sha256 9f71ed77d2588885…).
+
 **Status:** FROZEN. **Signed off by the owner Mon 7 Dec 2026, about 12:10 AM
 PT** ("freeze and run"), after independent review and the owner's rulings
 G1–G5. The freeze commit pins this file's sha256 in the runner (`SPEC_SHA`).
@@ -60,10 +62,7 @@ sides.
   breaks, not Fibonacci pullbacks, and its stops were the lower timeframe's,
   not a 50% line. Nothing measured (speed, 15-minute structure, candle
   patterns) separated a pullback that continues from one that reverses.
-- **R46:** a 15-minute touch-and-close entry did not change GBP/AUD breakout
-  results; the tight 15-minute stop was worse.
-- **R37, R38:** buying the first touch of 38.2% or 50% showed no edge on the
-  GBP pairs. **GTP-1** (gold, 2-daily-range moves) was shelved as too thin;
+- **GTP-1** (gold, 2-daily-range moves) was shelved as too thin;
   this spec uses every 4-hour structure break instead, which gives far more
   setups (§5).
 - **R51:** textbook candle patterns on gold turn on pennies; signal A is a
@@ -251,7 +250,7 @@ about 2.0R here; time exits shrink it. Range used: 1.5–2.2R.
   waiting for the 15-minute signal pay?"
 - **The precise stop:** A and C again with the stop at the pullback's lowest
   low since the touch − 0.05 ATR (never nearer than 0.10 ATR), own slots.
-  This is the tight stop that R46 and R50 found worse.
+  This is the tight stop that R50 found worse.
 - The stretch target; longs and shorts; spread $1.00 and 0.012% of price; US
   news (jobs, CPI, Fed) in the hold or not; with or against the 13-week
   direction; entry hour in PT; hours from touch to signal; exits by kind.

@@ -1,11 +1,10 @@
-"""gold_level_break_detector.py — daily and weekly level breaks (R44) as the
+"""gold_level_break_detector.py — daily and weekly level breaks as the
 gold program screen uses them: hourly bars with their completed-session index
 and D1 ATR, the D1 (k=3) and weekly (k=2) swing levels with their lives, the
 daily structure trend, and fresh hourly closes above live levels.
 
-Moved verbatim on 2026-12-10 from the retired 2005-2013 higher-timeframe
-breakout study (docs/specs/htf_breakout_study_spec.md §4), so the screen keeps
-the exact detector it was run with. Pure functions; no I/O, no network.
+Moved verbatim on 2026-12-10 from a retired study (its spec, §4, is in git
+history at 9e97244), so the screen keeps the exact detector it was run with. Pure functions; no I/O, no network.
 """
 import bisect
 import os
