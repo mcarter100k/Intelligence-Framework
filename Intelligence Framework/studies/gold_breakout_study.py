@@ -3,8 +3,8 @@
 
 usage: python3 -I gold_breakout_study.py <archive_root>
 
-<archive_root> is ~/intel_study_archives. Reads the gold and GBP/AUD daily
-files named in the spec (hash-pinned), per era (STUDY, USED), and reports how
+<archive_root> is ~/intel_study_archives. Reads the gold daily file named in
+the spec (hash-pinned), per era (STUDY, USED), and reports how
 often a break of the latest confirmed daily swing (markup rule, k = 3) is back
 inside within a few days: definition W (a wick beyond, R24's) and definition
 C (a close beyond, the markup's "last break"). No entries, no R, no costs.
@@ -27,8 +27,6 @@ GOLD_START = "2006-03-20T22:00"              # the 2006-03-21 session (leg study
 FILES = {
     "XAU_USD": ("research_archive_legs/XAU_USD_D.csv",
                 "6202a13d86459d2d3453c31ea9ddf40a3aca44243a6d4ff75bf3d0c165d0e3ca", GOLD_START),
-    "GBP_AUD": ("research_archive/GBP_AUD_D.csv",
-                "24e4bbe9065a1c463464a174162fab38be6b5f583aef71e7e2306554680bf7f6", None),
 }
 BUCKETS = ((0.0, 0.25, "< 0.25"), (0.25, 0.5, "0.25-0.5"), (0.5, 1.0, "0.5-1.0"),
            (1.0, math.inf, ">= 1.0"))
@@ -229,10 +227,6 @@ def report(data):
         emit("")
         emit(f"## Comparisons, definition {d} (failed share; 95% Newcombe interval)")
         for era in ERAS:
-            if ("XAU_USD", era) in ev and ("GBP_AUD", era) in ev:
-                for side in ("up", "down", None):
-                    emit(f"- {era} gold minus GBP/AUD, {side or 'both'}: "
-                         f"{fmt_diff(tally(pick(ev[('XAU_USD', era)], d, side)), tally(pick(ev[('GBP_AUD', era)], d, side)))}")
             if ("XAU_USD", era) in ev:
                 g = ev[("XAU_USD", era)]
                 emit(f"- {era} gold up minus gold down: {fmt_diff(tally(pick(g, d, 'up')), tally(pick(g, d, 'down')))}")

@@ -4,7 +4,7 @@ No trade outcome is computed.
 usage: python3 -I gold_gls1_volatility.py <archive_dir> <subhourly_dir>
 
 Volatility at each 4-hour setup (the G1 setups): the daily ATR known at the
-setup (first_pullback_study.bar_context), in dollars and as a share of the
+setup (gold_pullback_detector.bar_context), in dollars and as a share of the
 setup's close. Prints tercile cut-offs for both, how many setups fall in each
 tercile by year, and, as cost arithmetic only, the spread (that year's hour
 median) as a share of every structure stop on each timeframe, by tercile of

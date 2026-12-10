@@ -1,7 +1,7 @@
 """Which sub-hourly XAU_USD candles does OANDA serve? Counts only, plus a feed check.
 
 Every request is a bounded from/to window inside STUDY (2005-2013) or USED/FORWARD
-(from 2021-04-27), passed through history_study_gate_s3.guard, so no sealed-block
+(from 2021-04-27), passed through gold_fetch_guard.guard, so no sealed-block
 candle can come back; any that did aborts the run. Prints counts, coverage ratios
 against the archive's H1 bars, and |difference| in dollars between aggregated
 sub-hourly bars and the archive H1 bar for the same hour. No price levels.
@@ -12,7 +12,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, sys.argv[1])
-import history_study_gate_s3 as G  # noqa: E402
+import gold_fetch_guard as G  # noqa: E402
 P = G.P
 UTC = timezone.utc
 ARCH = os.path.join(sys.argv[2], "XAU_USD_H1.csv")

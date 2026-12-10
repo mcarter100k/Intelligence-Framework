@@ -25,10 +25,8 @@ Two ways of counting a break:
 
 | Name | A break is… | It failed if… |
 |---|---|---|
-| **Wick break** (the GBP/AUD R24 definition) | a day's high or low trades past the level, even by a wick | any close that day or on the next two days is back inside |
+| **Wick break** (R24's definition) | a day's high or low trades past the level, even by a wick | any close that day or on the next two days is back inside |
 | **Close break** (the markup's "last break") | a day **closes** past the level | any close on the next three days is back inside |
-
-GBP/AUD was measured with the same code, as the benchmark.
 
 ## What we found
 
@@ -42,12 +40,10 @@ Today's daily average range is about **$90**, so 0.25 of a day ≈ $22,
 | Gold, both directions | 51% (N 175): about even | **66% (N 116): most fail** |
 | Gold, upward | 45% (N 98) | 59% (N 68) |
 | Gold, downward | 60% (N 77) | **77% (N 48): most fail** |
-| GBP/AUD, both directions | 72% (N 217): most fail | 69% (N 124): most fail |
 
 - In 2021–2026, **two out of three** wicks through a gold swing level were back
-  inside within three days. That is close to GBP/AUD's rate.
-- In 2006–2013, gold was a coin flip, and its upside wicks held much more often
-  than GBP/AUD's (gold 21 points lower; the gap is clear).
+  inside within three days.
+- In 2006–2013, gold was a coin flip.
 - The answer changed between eras, so "not stable across eras" (rule 4).
 
 ### 2. A daily close beyond is better, but still a coin flip
@@ -57,13 +53,11 @@ Today's daily average range is about **$90**, so 0.25 of a day ≈ $22,
 | Gold, both directions | 43% (N 151): about even | 45% (N 96): about even |
 | Gold, upward | **32% (N 82): most hold** | 42% (N 59) |
 | Gold, downward | 57% (N 69) | 49% (N 37) |
-| GBP/AUD, both directions | 53% (N 170) | 46% (N 98) |
 
 - Waiting for a **close** past the level cut the failure rate from about
   half-to-two-thirds to about **four in ten**, in both eras.
 - Even so, a close beyond is still close to even odds. It does not confirm a
   break by itself.
-- Gold and GBP/AUD look the same on this measure in 2021–2026.
 
 ### 3. How far past the level the close finished
 
@@ -119,8 +113,7 @@ fake has typically run less than one.
 ## What it does not say
 
 - **Nothing here is a trade.** A 66% failure rate does not mean fading wicks
-  pays. Fading levels (R14) and confirming breaks (R43, R44) were all refuted on
-  GBP/AUD once costs and stops were counted.
+  pays.
 - **Not independent.** Breaks a few days apart are related, so the intervals are
   a little too narrow.
 - **Two rising markets dominate the data.** Gold fell in 2011–2013 and in
@@ -131,12 +124,8 @@ fake has typically run less than one.
 
 - A cell under 20 graded events is INSUFFICIENT and is not read.
 - "Most fail" / "most hold" needs the whole 95% interval above / below 50%.
-- Gold vs GBP/AUD, or up vs down, "differs" only if the interval of the
-  difference excludes zero:
-  - Wick, 2006–2013: gold vs GBP/AUD −20.9 points [−30.1, −11.3] differs (upward −29.8 [−41.9, −16.2] differs).
-  - Wick, 2021–2026: gold vs GBP/AUD −2.2 [−13.9, +9.6] no clear difference; gold up vs down −18.3 [−33.5, −0.8] differs.
-  - Close, 2006–2013: gold up vs down −24.8 [−39.1, −8.9] differs; gold vs GBP/AUD upward −19.6 [−33.8, −4.2] differs.
-  - Close, 2021–2026: every comparison "no clear difference".
-- GBP/AUD wick breaks in 2021–2026, 69% failed, sit beside R24's 71%
-  (2023–2026, a different swing detector). As expected, this was context, not
-  a control.
+- Gold up vs down "differs" only if the interval of the difference excludes
+  zero:
+  - Wick, 2021–2026: gold up vs down −18.3 [−33.5, −0.8] differs.
+  - Close, 2006–2013: gold up vs down −24.8 [−39.1, −8.9] differs.
+  - Close, 2021–2026: "no clear difference".

@@ -5,7 +5,7 @@ usage:
   python3 -I gold_subhourly_used_data.py fetch <out_dir> <archive_dir>   (needs OANDA credentials)
   python3 -I gold_subhourly_used_data.py verify <out_dir> <archive_dir>
 
-fetch pulls through history_study_gate_s3.guard in 7-day windows (OANDA's
+fetch pulls through gold_fetch_guard.guard in 7-day windows (OANDA's
 5,000-candle cap). The guard keeps a one-day margin after the sealed block, so
 the first fetched session starts 2021-04-27 21:00Z, one session after the
 archive's USED start. Nothing after the USED end (2026-09-09 21:00Z) is
@@ -26,7 +26,7 @@ from datetime import datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import history_study_gate_s3 as G  # noqa: E402  guarded windows + sealed block
+import gold_fetch_guard as G  # noqa: E402  guarded windows + sealed block
 
 P = G.P
 UTC = timezone.utc

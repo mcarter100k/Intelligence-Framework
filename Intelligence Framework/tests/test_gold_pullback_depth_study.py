@@ -3,8 +3,8 @@ test_gold_pullback_depth_study.py — studies/gold_pullback_depth_study.py
 (docs/specs/gold_pullback_depth_study_spec.md §6). Synthetic bars only; no real
 gold statistic is computed here.
 
-The planted leg is first_pullback_study's own replica of the owner's GBP/AUD
-leg (A 1.8873, B 1.9257, ATR 0.0120): its first pullback dips to 1.9105, past
+The planted leg is the detector's own self-test leg, copied here unchanged
+(A 1.8873, B 1.9257, ATR 0.0120): its first pullback dips to 1.9105, past
 the 23.6% (1.91664) and 38.2% (1.91103) levels but short of 50% (1.9065).
 """
 import csv
@@ -18,13 +18,31 @@ import pytest
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(_ROOT, "studies"))
 import gold_pullback_depth_study as S  # noqa: E402
-import first_pullback_study as FP  # noqa: E402
 
 K = 3.8                                    # reflection constant: p -> K - p turns the rally into a fall
 
 
+def _planted_bars():
+    """Synthetic H4 bars: range low 1.8873, rally to 1.9257, D1 ATR 0.0120
+    (2 ATR = 0.0240; the impulse is 0.0384 = 3.2 ATR)."""
+    O, H, L, Cl = [], [], [], []
+
+    def bar(o, h, l, c):
+        O.append(o), H.append(h), L.append(l), Cl.append(c)
+    for _ in range(125):                      # bars 0-124: a range with lows at 1.8950
+        bar(1.9000, 1.9020, 1.8950, 1.9000)
+    bar(1.8960, 1.8980, 1.8873, 1.8900)       # 125: the anchor, a new 120-bar low
+    for h, l in ((1.8990, 1.8890), (1.9040, 1.8960), (1.9100, 1.9030), (1.9200, 1.9100), (1.9257, 1.9180)):
+        bar(l + 0.0010, h, l, h - 0.0010)     # 126-130: the impulse; qualified at 129's close
+    bar(1.9240, 1.9250, 1.9105, 1.9150)       # 131: first pullback; 38.2% level 1.9110312
+    for _ in range(69):                       # 132-200: drift at 1.9200
+        bar(1.9200, 1.9220, 1.9150, 1.9200)
+    n = len(O)
+    return {"O": O, "H": H, "L": L, "C": Cl}, [0.0120] * n, [1] * n
+
+
 def owner():
-    bars, atr, trend = FP._owner_bars()
+    bars, atr, trend = _planted_bars()
     return bars, atr, trend
 
 

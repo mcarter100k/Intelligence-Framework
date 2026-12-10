@@ -8,8 +8,11 @@ only: counts of candle shapes, no outcomes, no R. 2021-04-26 onward only
 - Script: `studies/candle_pattern_occurrence.py` at commit 3e6bcc4.
 - `live` half: framework Python 3.14.7, through `scripts/reality_run.py
   --code` (exit 0; project files UNCHANGED, verified by hash). Every
-  candle's call was cross-checked against the live
-  `entry_confirmation._detect_engulfing`; a disagreement would have aborted.
+  candle's call was cross-checked against the live engulfing rule (now
+  `market_basics._detect_engulfing`); a disagreement would have aborted.
+  2026-12-10: two non-gold instrument lines were removed from the output below;
+  the gold lines are unchanged, and a re-run of the current script on the same
+  files reproduces them exactly.
 - `talib` half: TA-Lib 0.8.1 under Python 3.9.6 (TA-Lib has no package for
   Python 3.14), run from an empty temp directory. The project digest
   (1,257 files) was identical before and after; the temp directory was
@@ -26,15 +29,13 @@ only: counts of candle shapes, no outcomes, no R. 2021-04-26 onward only
 ## live
 
 ```
-LIVE ENGULFING RULE (entry_confirmation._detect_engulfing): open-side near misses
+LIVE ENGULFING RULE (market_basics._detect_engulfing): open-side near misses
 Every candle's call cross-checked against the live function; a disagreement aborts.
 gold D [2021-04-26..2026-09-08] candles 1388: fires 167; refused 812 (median miss 8.635 $); missed by under 0.1 $: 16 = 9% of (fires + these)
 gold H4 [2021-04-26..2026-09-09] candles 8321: fires 1045; refused 5086 (median miss 3.085 $); missed by under 0.1 $: 870 = 45% of (fires + these)
 gold H1 [2021-04-26..2026-09-09] candles 31816: fires 4195; refused 19118 (median miss 1.445 $); missed by under 0.1 $: 3865 = 48% of (fires + these)
 gold M30 [2021-04-27..2026-09-09] candles 63563: fires 8352; refused 38330 (median miss 0.990 $); missed by under 0.1 $: 8272 = 50% of (fires + these)
 gold M15 [2021-04-27..2026-09-09] candles 127112: fires 16663; refused 76207 (median miss 0.705 $); missed by under 0.1 $: 17890 = 52% of (fires + these)
-GBP/AUD H1 [2021-04-26..2026-11-06] candles 34468: fires 5360; refused 19664 (median miss 6.600 pips); missed by under 0.1 pips: 300 = 5% of (fires + these); missed by under 1.0 pips: 4326 = 45% of (fires + these)
-GBP/JPY H1 [2021-04-26..2026-11-06] candles 34468: fires 5220; refused 19841 (median miss 7.200 pips); missed by under 0.1 pips: 169 = 3% of (fires + these); missed by under 1.0 pips: 4028 = 44% of (fires + these)
 ```
 
 ## talib

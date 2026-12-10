@@ -6,11 +6,13 @@ import sys
 from datetime import date
 from zoneinfo import ZoneInfo
 
+import pytest
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "studies"))
 import gold_session_study as G  # noqa: E402
-import session_movement_data as D  # noqa: E402
-import session_movement_study as M  # noqa: E402
+import gold_session_data as D  # noqa: E402
+import gold_session_runner as M  # noqa: E402
 
 NY = ZoneInfo("America/New_York")
 
@@ -54,4 +56,15 @@ def test_only_named_inputs_are_rebound():
 
 
 def test_code_pins_still_hold():
-    G.R.check_code_pins()
+    G.check_code_pins()
+
+
+def test_code_pins_refuse_a_changed_runner(tmp_path):
+    for name in G.CODE_PINS:
+        src = open(os.path.join(ROOT, "studies", name), "rb").read()
+        (tmp_path / name).write_bytes(src)
+    G.check_code_pins(str(tmp_path))
+    with open(tmp_path / "gold_session_runner.py", "ab") as fh:
+        fh.write(b"\n")
+    with pytest.raises(SystemExit, match="gold_session_runner.py differs"):
+        G.check_code_pins(str(tmp_path))

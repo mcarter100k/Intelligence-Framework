@@ -8,7 +8,7 @@ usage: python3 -I gold_gls1_inputs.py <archive_dir> <subhourly_dir>
    bars' high minus low). The screen's daily-ATR thresholds on 4-hour bars
    become multiples of a timeframe's own median range through this measured
    ratio, not through a square-root-of-time assumption.
-2. F4 pullback length: R48's legs (first_pullback_study.find_entries,
+2. F4 pullback length: R48's legs (gold_pullback_detector.find_entries,
    unchanged), from the impulse's extreme bar to the bar that touched the
    level, counted in actual 30/15/5-minute bars present in the fetched data.
 3. F6 spread: ask minus bid at each 5-minute close, median and p90 by Pacific
@@ -32,7 +32,7 @@ from zoneinfo import ZoneInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import first_pullback_study as FP  # noqa: E402  R48's detector, unchanged
+import gold_pullback_detector as FP  # noqa: E402  R48's detector, unchanged
 from gold_move_size_study import load  # noqa: E402  hash- and exam-checked loader
 from gold_pullback_depth_study import FILES, era_bars, side_arrays  # noqa: E402
 

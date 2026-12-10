@@ -1,17 +1,19 @@
-# Currency legs and gold — Phase 1 data report (2026-11-05)
+# Gold and the US-dollar legs — data report (2026-11-05)
 
-Phase 1 of the currency-leg decomposition study. **Data and verification
-numbers only; no statistic of the study has been computed.**
+The fetch, assembly and verification of the gold archive every gold study
+reads, and of the US-dollar legs the gold driver study (BRK-1) uses.
+**Data and verification numbers only; no statistic has been computed.**
 
-- **Code:** `studies/leg_data.py` (fetch, assemble, verify) and
+- **Code:** the archive builder (fetch, assemble, verify; added in commit
+  155834d, removed from the tree 2026-12-10 and kept in git history) and
   `studies/metals_availability_probe.py`.
 - **Data:** outside the repo.
   - Raw: `~/intel_study_archives/leg_data/`.
   - Assembled, span-labelled and hash-pinned:
     `~/intel_study_archives/research_archive_legs/`.
 - **Partition:**
-  - Same spans as the cross archive: STUDY 2005–2013, USED 2021-04-27 →
-    2026-09-09, FORWARD 2026-09-11 → 2026-11-05.
+  - Spans: STUDY 2005–2013, USED 2021-04-27 → 2026-09-09, FORWARD
+    2026-09-11 → 2026-11-05.
   - The 2026-09-10 boundary session is embargoed.
   - **0 candles in the sealed block** were fetched or stored.
 
@@ -20,20 +22,13 @@ numbers only; no statistic of the study has been computed.**
 - **The account's instruments endpoint** lists 68 instruments, all type
   CURRENCY. There are no METAL-type, XAU or XAG names, so **gold is not
   tradeable on this account.**
-- **The candles endpoint serves gold anyway.** XAU_USD, XAG_USD and XAU_GBP
-  each returned HTTP 200 with a candle dated 2026-11-05. **Price history is
+- **The candles endpoint serves gold anyway.** XAU_USD and XAG_USD each
+  returned HTTP 200 with a candle dated 2026-11-05. **Price history is
   available from OANDA even though the instrument is not tradeable here.**
-- **Correction to `instrument_probe_report.md` (2026-11-01):**
-  - Its "NOT OFFERED" came from the account's tradeable list only. It never
-    asked the candles endpoint.
-  - Its conclusion that yields, equities and commodities "must come from
-    free outside sources … never from OANDA" is therefore **not
-    established**.
-  - Recorded here; not re-probed in this task.
 - **Gold's history starts 2006-03-19**, so it covers only part of STUDY
   (2,025 of 2,343 sessions).
 
-## Validation (`leg_data.py verify`, via `reality_run.py --no-env`: exit 0 on fetch and assemble, verify exit 1 because of gold; stderr empty; project unchanged)
+## Validation (the builder's `verify`, via `reality_run.py --no-env`: exit 0 on fetch and assemble, verify exit 1 because of gold; stderr empty; project unchanged)
 
 | Instrument | Span | H1 → H4 compared / exact | D1 vs H4: sessions / high-low within 0.5 pip / open-close exact | Gaps |
 |---|---|---|---|---|
@@ -64,8 +59,6 @@ numbers only; no statistic of the study has been computed.**
   - **So the failure is created by conversion at the start of history, not
     by the feed.** Whether to start gold at the 2006-03-21 session or leave
     it out is for the team. It is not trimmed here.
-- **Regression:** the cross archive still verifies PASS with the extended
-  verifier.
 - **Limit, carried:** these checks show the timeframes agree with each
   other, not that individual values are correct. No second source exists.
 
@@ -235,10 +228,12 @@ VERIFY: FAIL
 ```
 
 ### metals probe
+
+2026-12-10: one line, a third metal instrument, was removed from this output.
+
 ```
 account instruments endpoint: HTTP 200; 68 instruments; types {'CURRENCY': 68}
   METAL-type or XAU/XAG names on the account: none
 candles endpoint XAU_USD: HTTP 200; candles returned 1; latest candle time 2026-11-05T22:00:00.000000000Z
 candles endpoint XAG_USD: HTTP 200; candles returned 1; latest candle time 2026-11-05T22:00:00.000000000Z
-candles endpoint XAU_GBP: HTTP 200; candles returned 1; latest candle time 2026-11-05T22:00:00.000000000Z
 ```

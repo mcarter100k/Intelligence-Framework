@@ -6,9 +6,9 @@ usage:
   python3 -I brk1_data.py fred <fred_dir>
 
 eurusd   EUR_USD mid bars at D, H4 and H1 into <leg_data_dir>/{study,modern}/, through the same
-         two guarded fetches leg_data.py used for the other legs: the STUDY fetch
-         (history_study_gate_s3.fetch: the sealed block is refused before sending and on receipt)
-         and the modern fetch (research_archive.fetch_modern: nothing before the first USED candle).
+         two guarded fetches the other dollar legs and gold were fetched with: the STUDY fetch
+         (gold_fetch_guard.fetch: the sealed block is refused before sending and on receipt)
+         and the modern fetch (gold_fetch_guard.fetch_modern: nothing before the first USED candle).
          Refuses to overwrite a file. Hashes go to <leg_data_dir>/data_hashes_eur_usd.json.
 fred     The public FRED series DFII10 (US 10-year TIPS yield, daily) for the STUDY and USED
          windows only, requested by date so no sealed-block row is ever downloaded. No account,
@@ -25,8 +25,7 @@ import urllib.request
 from datetime import date, datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import history_study_gate_s3 as G  # noqa: E402
-import research_archive as A  # noqa: E402
+import gold_fetch_guard as G  # noqa: E402  guarded STUDY and modern fetches
 
 UTC = timezone.utc
 GRANS = ("D", "H4", "H1")
@@ -36,7 +35,7 @@ SEALED = (date(2014, 1, 1), date(2021, 4, 26))
 
 
 def cmd_eurusd(raw_dir):
-    A._outside_repo(raw_dir)
+    G._outside_repo(raw_dir)
     cl = G.P.Client(dict(os.environ))
     now = datetime.now(UTC).replace(second=0, microsecond=0)
     out = {}
@@ -46,11 +45,11 @@ def cmd_eurusd(raw_dir):
             p = os.path.join(raw_dir, part, f"EUR_USD_{gran}.csv")
             if os.path.exists(p):
                 raise SystemExit(f"{p} exists; refusing to overwrite")
-            rows = G.fetch(cl, "EUR_USD", gran) if part == "study" else A.fetch_modern(cl, "EUR_USD", gran, now)
-            if any(A.in_sealed_block(t) for t in rows):
+            rows = G.fetch(cl, "EUR_USD", gran) if part == "study" else G.fetch_modern(cl, "EUR_USD", gran, now)
+            if any(G.in_sealed_block(t) for t in rows):
                 raise SystemExit(f"{part} {gran}: a sealed-block candle was received; nothing written")
             G.save(p, rows)
-            out[part][f"EUR_USD_{gran}.csv"] = A.sha(p)
+            out[part][f"EUR_USD_{gran}.csv"] = G.sha(p)
             print(f"{part} EUR_USD {gran}: candles {len(rows)}; first {min(rows):%Y-%m-%d %H:%M}Z; "
                   f"last {max(rows):%Y-%m-%d %H:%M}Z")
     with open(os.path.join(raw_dir, "data_hashes_eur_usd.json"), "x") as fh:
@@ -76,7 +75,7 @@ def parse_fred(text, lo, hi):
 
 
 def cmd_fred(fred_dir):
-    A._outside_repo(fred_dir)
+    G._outside_repo(fred_dir)
     os.makedirs(fred_dir, exist_ok=True)
     out = {}
     for part, (lo, hi) in FRED_WINDOWS.items():
@@ -92,7 +91,7 @@ def cmd_fred(fred_dir):
             w.writerow(["date", "dfii10"])
             for d, v in rows:
                 w.writerow([d.isoformat(), "" if v is None else v])
-        out[f"DFII10_{part}.csv"] = A.sha(p)
+        out[f"DFII10_{part}.csv"] = G.sha(p)
         print(f"{part}: rows {len(rows)}, holidays {sum(v is None for _, v in rows)}, "
               f"first {rows[0][0]}, last {rows[-1][0]}")
     with open(os.path.join(fred_dir, "data_hashes.json"), "x") as fh:

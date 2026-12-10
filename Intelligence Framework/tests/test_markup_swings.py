@@ -35,11 +35,11 @@ def _bar(i, mid, half, complete=True):
 
 def test_unit_table():
     assert MS.unit("XAU_USD") == (1.0, "dollars", 3)
-    assert MS.unit("GBP_AUD") == (0.0001, "pips", 5)
-    assert MS.unit("GBP_JPY") == (0.01, "pips", 3)
+    assert MS.unit("EUR_USD") == (0.0001, "pips", 5)
+    assert MS.unit("USD_JPY") == (0.01, "pips", 3)
 
 
-@pytest.mark.parametrize("pair", ["XAG_USD", "XAU_GBP", "XPT_USD"])
+@pytest.mark.parametrize("pair", ["XAG_USD", "XAU_EUR", "XPT_USD"])
 def test_metal_without_a_unit_is_refused(pair):
     with pytest.raises(SystemExit, match="no unit set"):
         MS.unit(pair)
@@ -103,24 +103,24 @@ def test_gold_prints_dollars_not_pips(monkeypatch, capsys):
     assert all(re.fullmatch(r"\d+\.\d{3}", s) for s in swings)
 
 
-def test_gbp_aud_still_prints_pips(monkeypatch, capsys):
-    _fake_oanda(monkeypatch, base=1.9400, step=0.0010, half=0.0015,
-                live_bid=1.94290, live_ask=1.94304, decimals=5)
-    MS.main("GBP_AUD")
+def test_eur_usd_still_prints_pips(monkeypatch, capsys):
+    _fake_oanda(monkeypatch, base=1.1600, step=0.0010, half=0.0015,
+                live_bid=1.16290, live_ask=1.16304, decimals=5)
+    MS.main("EUR_USD")
     out = capsys.readouterr().out
     assert _atr_lines(out) == ["30.0 pips"] * len(MS.FRAMES)
-    assert "GBP_AUD live mid 1.94297 at" in out
+    assert "EUR_USD live mid 1.16297 at" in out
     swings = re.findall(r"swing (?:high|low ) (\S+) ", out)
     assert swings and all(re.fullmatch(r"\d\.\d{5}", s) for s in swings)
 
 
-def test_gbp_jpy_prints_pips_at_three_decimals(monkeypatch, capsys):
-    _fake_oanda(monkeypatch, base=213.00, step=0.10, half=0.15,
-                live_bid=213.075, live_ask=213.085, decimals=3)
-    MS.main("GBP_JPY")
+def test_usd_jpy_prints_pips_at_three_decimals(monkeypatch, capsys):
+    _fake_oanda(monkeypatch, base=153.00, step=0.10, half=0.15,
+                live_bid=153.075, live_ask=153.085, decimals=3)
+    MS.main("USD_JPY")
     out = capsys.readouterr().out
     assert _atr_lines(out) == ["30.0 pips"] * len(MS.FRAMES)
-    assert "GBP_JPY live mid 213.080 at" in out
+    assert "USD_JPY live mid 153.080 at" in out
     swings = re.findall(r"swing (?:high|low ) (\S+) ", out)
     assert swings and all(re.fullmatch(r"\d{3}\.\d{3}", s) for s in swings)
 

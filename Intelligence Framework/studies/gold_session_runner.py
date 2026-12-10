@@ -1,13 +1,14 @@
-"""Session movement study, Phase 2: the five frozen questions.
+"""gold_session_runner.py — the session movement runner the gold session study
+drives (docs/specs/gold_session_study_spec.md): the five frozen descriptive
+questions (hourly range profile, block share of the daily range, where the high
+and low form, how early they are set, ATR by timeframe) on gold's hourly bars.
 
-Implements docs/specs/session_movement_study_spec.md (frozen at commit 85e5c19,
-before this file existed) and nothing else. Descriptive only: no direction,
-no returns, no strategy.
+Moved verbatim on 2026-12-10 from the retired session-movement study's runner
+(docs/specs/session_movement_study_spec.md); only this docstring, the
+helpers module it reads (gold_session_data) and the data hashes (gold's) were
+changed. Descriptive only: no direction, no returns, no strategy.
 
-usage: python3 -I session_movement_study.py <h1_dir> <held_dir>
-
-<h1_dir>   ~/intel_study_archives/session_movement_data   (Phase 1 H1 + hashes)
-<held_dir> ~/intel_study_archives/us_event_reaction_data  (held STUDY D1/H4 + hashes)
+usage: python3 -I gold_session_study.py <leg_modern_dir>   (configures, then calls run())
 
 No network. Reads only; stdout is the report body.
 """
@@ -19,7 +20,7 @@ from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import history_study_convert as C  # noqa: E402  approved weekend rule
-import session_movement_data as D  # noqa: E402  Phase 1 helpers (study day, window, load)
+import gold_session_data as D  # noqa: E402  study day, window, load
 
 UTC = timezone.utc
 PAIRS = D.PAIRS
@@ -38,16 +39,13 @@ EVEN_RATIO = 1.5                                    # spec §6
 INSUFFICIENT_N = 20
 
 EXPECTED_HASHES = {
-    "GBP_AUD_H1.csv": "9f9303621542ec5e66546132d24be79525054e8d69b483a461954ec2df82f4c3",
-    "GBP_JPY_H1.csv": "e00361f23f416b3479d49f08901beb02a943ae3cb759b23e93a3c533c53399cf",
-    "GBP_AUD_H4.csv": "a59db9940e8d7a1c4ff02441112390c5d7b7544e764d980943877dee51b0ff77",
-    "GBP_AUD_D.csv": "661a9d49c09ed9fbaa7a26a1e3ae60a4fc07860d19ea3ec89342398a9db7d939",
-    "GBP_JPY_H4.csv": "f06892d1ebf958cc1a52bebf399e6ce10bef8e73e5e2c5b6a7f5634644053764",
-    "GBP_JPY_D.csv": "ca1602404c5c501dffc0ee8ec5eeb4bee4a2197fe2fc76d3bbf69be2c8fa000a",
+    "XAU_USD_H1.csv": "f57466f89b9e1ee8f5bb4f85967ab018a0a57b6ec325df2271afc0579fac2ef0",
+    "XAU_USD_H4.csv": "4b47947d319735a068560e2e20411426cbeb286fdb751e2e5e57a10c39a96892",
+    "XAU_USD_D.csv": "3f78111011d647aa223e51984249e805534747cdf9ecfe12c0fd74f4e0493f0a",
 }
 
 
-# ── pure helpers (pinned by tests/test_session_movement_study.py) ────────────
+# ── pure helpers (pinned by tests/test_gold_session_runner.py) ───────────────
 
 def block_of(t):
     h = t.astimezone(UTC).hour
@@ -113,7 +111,7 @@ def dist(xs):
 
 
 def atr_series(highs, lows, closes, period=ATR_PERIOD):
-    """Copy of regime_detection.compute_atr_series (pinned equal by test)."""
+    """Wilder ATR, equal to market_basics.compute_atr_series (pinned equal by test)."""
     n = len(closes)
     tr_list = [max(highs[i] - lows[i], abs(highs[i] - closes[i - 1]), abs(lows[i] - closes[i - 1]))
                for i in range(1, n)]

@@ -27,7 +27,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import first_pullback_study as FP  # noqa: E402  R48's detector and daily context, unchanged
+import gold_pullback_detector as FP  # noqa: E402  R48's detector and daily context, unchanged
 import gold_gls1_inputs as I  # noqa: E402  swings, structure breaks, sub-hourly loader (tested)
 import gold_gls1_window_financing as WF  # noqa: E402  first valid entry, sessions, rates (tested)
 from gold_breakout_study import newcombe, wilson  # noqa: E402
