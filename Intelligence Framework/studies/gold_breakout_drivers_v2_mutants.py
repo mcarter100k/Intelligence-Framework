@@ -1,10 +1,10 @@
-"""gold_breakout_drivers_mutants.py — BRK-1 spec §6: apply each named mutant of the counts step to a
-scratch copy of studies/gold_breakout_drivers_study.py and run tests/test_gold_breakout_drivers.py and tests/test_gold_breakout_drivers_full.py.
-usage: python3 studies/gold_breakout_drivers_mutants.py   (exit code = number of survivors)"""
+"""gold_breakout_drivers_v2_mutants.py — BRK-1b spec §6: apply each named mutant of the counts step to a
+scratch copy of studies/gold_breakout_drivers_v2_study.py and run tests/test_gold_breakout_drivers_v2.py and tests/test_gold_breakout_drivers_v2_full.py.
+usage: python3 studies/gold_breakout_drivers_v2_mutants.py   (exit code = number of survivors)"""
 import os, shutil, subprocess, sys, tempfile
 WT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PY = sys.executable
-SRC = open(os.path.join(WT, "studies/gold_breakout_drivers_study.py")).read()
+SRC = open(os.path.join(WT, "studies/gold_breakout_drivers_v2_study.py")).read()
 M = {
  "C1 a wick counts as a break": [("            if not (c > level if up else c < level):", "            if not ((bars[d][2] > level) if up else (bars[d][3] < level)):")],
  "C2 swing usable one bar early": [("while p < len(conf) and conf[p][0] <= d - 1:", "while p < len(conf) and conf[p][0] <= d:")],
@@ -66,6 +66,9 @@ M = {
  "F33 week from the UTC date": [('"dist": e["distance_atr"], "week": week_index(s, span[0])', '"dist": e["distance_atr"], "week": week_index(bars[i][0].date(), span[0])')],
  "F34 clock ratio inverted": [('"control_breaks": sum(ctl_n), "ratio": (rr / cr) if', '"control_breaks": sum(ctl_n), "ratio": (cr / rr) if')],
  "F35 Holm alpha from 1 - CONF": [("def holm(ps, m=M_PRIMARY, alpha=ALPHA):", "def holm(ps, m=M_PRIMARY, alpha=1 - CONF):")],
+ # BRK-1b (Thu 10 Dec 2026): the three-pair basket
+ "C23 basket divided by four": [("    return None if mv is None else sum(mv.values()) / len(LEGS)", "    return None if mv is None else sum(mv.values()) / 4")],
+ "C24 a fourth pair in the basket": [('LEGS = (("USD_JPY", +1), ("EUR_USD", -1), ("AUD_USD", -1))', 'LEGS = (("USD_JPY", +1), ("EUR_USD", -1), ("AUD_USD", -1), ("USD_CAD", +1))')],
 }
 EQUIVALENT = {"C2 swing usable one bar early"}   # a close beyond a swing on its confirmation bar cancels the swing
 bad = 0
@@ -77,8 +80,8 @@ for name, subs in M.items():
     d = tempfile.mkdtemp()
     try:
         shutil.copytree(WT, os.path.join(d, "p"), ignore=shutil.ignore_patterns("venv", ".git", "__pycache__", "logs", "backups"))
-        open(os.path.join(d, "p/studies/gold_breakout_drivers_study.py"), "w").write(src)
-        r = subprocess.run([PY, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "tests/test_gold_breakout_drivers.py", "tests/test_gold_breakout_drivers_full.py"],
+        open(os.path.join(d, "p/studies/gold_breakout_drivers_v2_study.py"), "w").write(src)
+        r = subprocess.run([PY, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "tests/test_gold_breakout_drivers_v2.py", "tests/test_gold_breakout_drivers_v2_full.py"],
                            cwd=os.path.join(d, "p"), capture_output=True, text=True, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
     finally:
         shutil.rmtree(d, ignore_errors=True)

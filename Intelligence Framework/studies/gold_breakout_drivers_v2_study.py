@@ -1,10 +1,11 @@
-"""gold_breakout_drivers_study.py — BRK-1: what is around gold's breakouts, and does it change
-whether they hold? (docs/specs/gold_breakout_drivers_spec.md). Descriptive.
+"""gold_breakout_drivers_v2_study.py — BRK-1b: what is around gold's breakouts, and does it change
+whether they hold? (docs/specs/gold_breakout_drivers_v2_spec.md). Descriptive. BRK-1 rev 1 with a
+three-pair dollar basket (owner ruling 2026-12-10: gold only, GBP/USD removed); nothing else changed.
 
 usage:
-  python3 -I gold_breakout_drivers_study.py counts <archive_dir>
-  python3 -I gold_breakout_drivers_study.py floor <archive_dir>          (pre-freeze; no real statistic)
-  python3 -I gold_breakout_drivers_study.py full <archive_dir> <report.md>   (frozen; runs once)
+  python3 -I gold_breakout_drivers_v2_study.py counts <archive_dir>
+  python3 -I gold_breakout_drivers_v2_study.py floor <archive_dir>          (pre-freeze; no real statistic)
+  python3 -I gold_breakout_drivers_v2_study.py full <archive_dir> <report.md>   (frozen; runs once)
 
 counts   breaks per timeframe, span and direction (R45's close-break definition on the markup
          swings); held, failed, warm-up and ungraded totals; how many graded breaks carry each
@@ -49,7 +50,7 @@ DOLLAR = 0.5                                     # T2 threshold; sensitivities 0
 DOLLAR_SENS = (0.25, 1.0)
 YIELD_BP = 0.05                                  # T7: 5 basis points
 BAR = {"D": timedelta(days=1), "H4": timedelta(hours=4), "H1": timedelta(hours=1)}
-LEGS = (("USD_JPY", +1), ("EUR_USD", -1), ("GBP_USD", -1), ("AUD_USD", -1))   # dollar up = +
+LEGS = (("USD_JPY", +1), ("EUR_USD", -1), ("AUD_USD", -1))   # dollar up = +  (BRK-1b: three pairs)
 PARTS = {"STUDY": "study", "USED": "modern"}
 RELEASE_FILES = {"STUDY": ("archive", "us_events_2005_2013/us_events_2005_2013.csv"),
                  "USED": ("here", "us_events_2021_2026.csv")}
@@ -178,7 +179,7 @@ def leg_moves(i, bars, legs):
 
 
 def dollar_move(i, bars, legs):
-    """The basket (r_USDJPY - r_EURUSD - r_GBPUSD - r_AUDUSD) / 4 on gold bar i (spec §4.1 T2)."""
+    """The basket (r_USDJPY - r_EURUSD - r_AUDUSD) / 3 on gold bar i (spec §4.1 T2)."""
     mv = leg_moves(i, bars, legs)
     return None if mv is None else sum(mv.values()) / len(LEGS)
 
@@ -315,7 +316,7 @@ def tag_row(ev, tf, bars, atr, legs, rel, h1, h1_times, ylds):
 
 
 def counts(archive):
-    print("# BRK-1 counts (no held share by tag)\n")
+    print("# BRK-1b counts (no held share by tag)\n")
     for span_name, span in (("STUDY", STUDY), ("USED", USED)):
         part = PARTS[span_name]
         print(f"## {span_name} {span[0]} -> {span[1]}\n")
@@ -396,10 +397,8 @@ def counts(archive):
 
 # ── full step (spec §4.2, §4.3, §5, §7; rev 1) ─────────────────────────────
 
-SPEC = os.path.join(os.path.dirname(HERE), "docs", "specs", "gold_breakout_drivers_spec.md")
-# 2026-12-10 owner ruling (gold only): spec background lines removed, no rule changed;
-# old -> new: cac9a1b120fb99f1cbcfe21f68e1c1bf697bc0287889b525930b70f90f2542ca (as frozen and run; git 9e97244) -> 55d6da20cab76c5da86ff1c2c1d9a0cdab28914eb36e031da9b12773dcb0f8a5
-SPEC_SHA = "55d6da20cab76c5da86ff1c2c1d9a0cdab28914eb36e031da9b12773dcb0f8a5"  # FROZEN rev 1, Wed 9 Dec 2026 (owner: "approve rev 1, then build the breakout study")
+SPEC = os.path.join(os.path.dirname(HERE), "docs", "specs", "gold_breakout_drivers_v2_spec.md")
+SPEC_SHA = "521433fa315be672703dbbbbae679ba1ff5ef10fd801c65a2b2af3196b1335ca"  # BRK-1b FROZEN Thu 10 Dec 2026 (owner: "Re-run without it")
 SEED = 20261209
 N_BOOT = 10_000
 CONF = 0.90
@@ -805,7 +804,7 @@ def clock_ratio(cm, bars, span, boot):
 
 
 def joint_shuffle(bars, legs, rng):
-    """Spec §4.2: gold's bars and the four legs' moves on the same bars, shuffled together across
+    """Spec §4.2: gold's bars and the three legs' moves on the same bars, shuffled together across
     bars (one permutation), as log moves from the previous bar's close; prices rebuilt. A leg
     without a bar at a gold time (or at the previous one) stays missing there after the shuffle."""
     import math
@@ -978,7 +977,7 @@ def floor(archive):
     import numpy as np
     d = span_data(archive, "STUDY", STUDY)
     recs, bt = records(d["g"]["H4"], "H4", d["legs"]["H4"], d["ev"], d["ylds"], d["g"]["H1"], STUDY)
-    print("# BRK-1 detection floor (pre-freeze; no real statistic)\n")
+    print("# BRK-1b detection floor (pre-freeze; no real statistic)\n")
     for k in PRIMARY:
         lay = band_layout([r for r in recs if r[k] is not None], k)
         vals, lo = placebo(recs, bt, k, lay)
@@ -1129,7 +1128,7 @@ def report_lines(study, used, prim, head, info):
 
 def full(archive, report):
     if os.path.exists(report):
-        raise SystemExit(f"{report} exists: BRK-1 runs once; refusing")
+        raise SystemExit(f"{report} exists: BRK-1b runs once; refusing")
     if SPEC_SHA is None or sha(SPEC) != SPEC_SHA:
         raise SystemExit("spec not frozen (SPEC_SHA unset or bytes differ); refusing")
     started = datetime.now(PT)
@@ -1142,7 +1141,7 @@ def full(archive, report):
             h4 = res["STUDY"]["H4"]
             h4["t1_placebo"] = t1_week_placebo(h4["recs"], d["g"]["H4"], d["ev"], h4["cells"]["T1"]["layout"])
     prim = primary_cells(res["STUDY"], res["USED"])
-    head = [f"# BRK-1 result (run {started:%a %d %b %Y %I:%M %p} PT)", "",
+    head = [f"# BRK-1b result (run {started:%a %d %b %Y %I:%M %p} PT)", "",
             f"Spec sha256 {SPEC_SHA}; runner sha256 {sha(os.path.abspath(__file__))}. STUDY {STUDY[0]} -> "
             f"{STUDY[1]} (primary); USED {USED[0]} -> {USED[1]} (replication, learning only). "
             "Descriptive: no trading rule.", ""]

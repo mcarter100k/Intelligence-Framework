@@ -1,4 +1,4 @@
-"""BRK-1 counts step (docs/specs/gold_breakout_drivers_spec.md §3, §4, §6)."""
+"""BRK-1b counts step (docs/specs/gold_breakout_drivers_v2_spec.md §3, §4, §6)."""
 import os
 import sys
 from datetime import date, datetime, timedelta, timezone
@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "studies"))
-import gold_breakout_drivers_study as S  # noqa: E402
+import gold_breakout_drivers_v2_study as S  # noqa: E402
 
 UTC = timezone.utc
 T0 = datetime(2024, 3, 4, 22, 0, tzinfo=UTC)
@@ -24,7 +24,7 @@ def test_constants_pinned():
     assert S.K == {"D": 3, "H4": 4} and S.FAIL_N == {"D": 3, "H4": 18}
     assert S.TREND_N == {"D": 65, "H4": 390} and (S.QUIET_N, S.BIG_TR, S.DOLLAR, S.YIELD_BP) == (20, 2.0, 0.5, 0.05)
     assert S.DOLLAR_SENS == (0.25, 1.0)
-    assert S.LEGS == (("USD_JPY", 1), ("EUR_USD", -1), ("GBP_USD", -1), ("AUD_USD", -1))
+    assert S.LEGS == (("USD_JPY", 1), ("EUR_USD", -1), ("AUD_USD", -1))      # BRK-1b: three pairs
     assert S.STUDY == (date(2006, 3, 19), date(2013, 12, 31)) and S.SEALED == (date(2014, 1, 1), date(2021, 4, 26))
 
 
@@ -107,17 +107,19 @@ def _legs(changes, t0=T0, n=20):
 
 def test_dollar_basket_signs_and_atr_units():
     gold = mk(flat(21))
-    up = _legs({"USD_JPY": 1.0, "EUR_USD": -1.0, "GBP_USD": -1.0, "AUD_USD": -1.0})
-    assert S.dollar_move(20, gold, up) == pytest.approx(1.0)          # all four say the dollar rose 1 ATR
-    mixed = _legs({"USD_JPY": 1.0, "EUR_USD": 1.0, "GBP_USD": 0.0, "AUD_USD": 0.0})
+    up = _legs({"USD_JPY": 1.0, "EUR_USD": -1.0, "AUD_USD": -1.0})
+    assert S.dollar_move(20, gold, up) == pytest.approx(1.0)          # all three say the dollar rose 1 ATR
+    mixed = _legs({"USD_JPY": 1.0, "EUR_USD": 1.0, "AUD_USD": 0.0})
     assert S.dollar_move(20, gold, mixed) == pytest.approx(0.0)
+    one = _legs({"USD_JPY": 0.0, "EUR_USD": 0.0, "AUD_USD": -1.0})    # divided by three, not four
+    assert S.dollar_move(20, gold, one) == pytest.approx(1.0 / 3)
     assert S.dollar_tag(-0.5, "up") and not S.dollar_tag(-0.49, "up") and S.dollar_tag(0.5, "down")
     assert S.dollar_tag(None, "up") is None
 
 
 def test_dollar_missing_bar_is_none():
     gold = mk(flat(21))
-    legs = _legs({"USD_JPY": 1.0, "EUR_USD": -1.0, "GBP_USD": -1.0, "AUD_USD": -1.0})
+    legs = _legs({"USD_JPY": 1.0, "EUR_USD": -1.0, "AUD_USD": -1.0})
     lb, idx, atr = legs["EUR_USD"]
     del idx[gold[20][0]]
     assert S.dollar_move(20, gold, legs) is None

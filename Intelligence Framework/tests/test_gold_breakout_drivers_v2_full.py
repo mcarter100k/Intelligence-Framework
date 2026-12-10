@@ -1,4 +1,4 @@
-"""BRK-1 full step (docs/specs/gold_breakout_drivers_spec.md §4.2, §4.3, §5, §6, §7; rev 1)."""
+"""BRK-1b full step (docs/specs/gold_breakout_drivers_v2_spec.md §4.2, §4.3, §5, §6, §7; rev 1)."""
 import math
 import os
 import random
@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "studies"))
-import gold_breakout_drivers_study as S  # noqa: E402
+import gold_breakout_drivers_v2_study as S  # noqa: E402
 
 UTC = timezone.utc
 T0 = datetime(2024, 3, 4, 22, 0, tzinfo=UTC)
@@ -386,7 +386,7 @@ def test_run_once_guards(tmp_path, monkeypatch):
 
 def synthetic_world(weeks, seed, start=date(2006, 3, 20)):
     """A random-walk gold market (hourly bars aggregated to 4-hour and daily on the New York 5 PM
-    clock), four random dollar legs on the same bars, monthly releases and daily yields. No effect."""
+    clock), three random dollar legs on the same bars, monthly releases and daily yields. No effect."""
     rng = random.Random(seed)
     NY = S.NY
     h1, p = [], 600.0
