@@ -16,6 +16,7 @@ trades.csv
 notification_log.csv
 idea_journal.csv
 trader_review_log.csv
+release_actuals_log.csv
 studies/data_cache/
 *.orphaned-*
 backups/

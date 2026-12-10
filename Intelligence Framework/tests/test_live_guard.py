@@ -69,9 +69,10 @@ def test_every_scheduled_wrapper_runs_the_guard():
     wrappers = glob.glob(os.path.join(ROOT, "scripts", "scheduled_*.sh")) + [
         os.path.join(ROOT, "scripts", "weekly_heartbeat.sh")]
     # 4 -> 5 on 2026-11-19: scheduled_briefing.sh (configuration_detector_spec §14.2).
-    # 5 -> 3 on 2026-12-10: scheduled_brief.sh and scheduled_outcome_check.sh
+    # 5 -> 6 on 2026-12-10: scheduled_release_actuals.sh (release_actuals_spec D4).
+    # 6 -> 4 on 2026-12-10: scheduled_brief.sh and scheduled_outcome_check.sh
     # removed with the GBP framework.
-    assert len(wrappers) == 3
+    assert len(wrappers) == 4
     for w in wrappers:
         body = open(w).read()
         assert '. "$PROJ/scripts/live_guard.sh"' in body, w

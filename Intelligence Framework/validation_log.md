@@ -10404,3 +10404,58 @@ Owner sign-off Wed 9 Dec 2026: "approve the fib spec". Frozen as rev 2 in `43e9e
     - the quiet-range lead added to the open list (§12).
   - The trading-foundation SKILL.md count goes from 57 to 60 (research_findings has rows R1–R60, no duplicates).
   - The installed skill is rebuilt from `foundation/build_skill.sh` after the merge.
+
+---
+
+## 2026-12-10 — MERGE: `feat/release-actuals` (RAF-1) into `main`, and install (owner: "yes to all four, build it", then "merge it and install")
+
+- **Why:** the system knew when a US release was due and what was
+  forecast, but never fetched what came out. `calendar.csv`'s `actual`
+  column has always been blank, because the ForexFactory feed has no actual
+  field. The owner asked on Thu 10 Dec 2026 that the system check the
+  actual numbers right after each release and keep trying until it gets
+  them.
+- **What merges:**
+  - `release_actuals.py`, PROTECTED by ruling D4, so AGENTS.md now lists 24
+    modules;
+  - `scripts/scheduled_release_actuals.sh` and
+    `scripts/launchd/com.quis.intelligence.release-actuals.plist`, run every
+    60 s;
+  - `notify.sh` exempts the new `NUMBERS` category from the mute (D3);
+  - the new ledger `release_actuals_log.csv` is registered in the backups,
+    the header check and the freshness inventory;
+  - the spec, `docs/specs/release_actuals_spec.md`, rev 0 plus the §10 build
+    notes.
+- **Gate 1:**
+  - 32 new tests (25 unit tests; 7 that execute the real wrapper under
+    /bin/bash 3.2).
+  - **12 of 12 mutants caught.** M12 (an uncovered event sends a
+    notification) survived the first test version. The test was fixed,
+    and M12 was re-run and caught.
+  - After every revert, the bytecode caches were cleared and the tests
+    passed again.
+- **Gate 2:**
+  - `scripts/reality_run.py --code <worktree>` against the live BLS API and
+    the Fed feed, Thu 10 Dec 2026 about 8:42 AM PT.
+  - It reproduced the hand fetch exactly: CPI (November) −0.1 / 3.7 / 0.2 /
+    2.9%, all equal to forecast, and FOMC 4.25%, raised, 12–0.
+  - Both were marked LATE.
+  - FOMC Statement, Projections and Press Conference were recorded NOT
+    COVERED.
+  - A second run found nothing due.
+  - Project unchanged by hash.
+- **Suite on the branch with main merged in:** see the commit message for
+  the dated count.
+- **Install:** only this one plist is copied to `~/Library/LaunchAgents`
+  and loaded. `scripts/launchd/install.sh` was NOT run: it loads every
+  plist, and would restart the GBP jobs stopped by owner ruling M1.
+
+### Gate 3 — PENDING LIVE CONFIRMATION
+- [ ] **First on-schedule fetch:** the first covered release after the
+      install (CPI, NFP or FOMC) is fetched on the §5 schedule and sent
+      once as NUMBERS, with its ledger rows. The LATE catch-up of 10 Dec's
+      CPI and FOMC at install proves the live wiring, not the schedule.
+- [ ] **NFP calendar names:** the first jobs-report week confirms that
+      ForexFactory's event names match the table in release_actuals.py.
+      If they don't, the rows are recorded NOT COVERED, which is visible
+      in the ledger.

@@ -42,6 +42,7 @@ EVIDENCE = [
     "trades.csv", "pre_trade_journal.csv", "trade_log.csv",
     "notification_log.csv",   # docs/specs/notification_ledger_spec.md
     "idea_journal.csv", "trader_review_log.csv",   # scripts/trader_review.py
+    "release_actuals_log.csv",   # release_actuals.py (release_actuals_spec.md)
     os.path.join("logs", "health_state.json"),
 ]
 

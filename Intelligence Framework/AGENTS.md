@@ -21,7 +21,7 @@ reads, the calendar it is built on, and the shared infrastructure under them):
 ```
 gold_briefing.py         gold_levels.py           market_basics.py
 oanda_feed.py            calendar_fetch.py        news_gate.py
-display_time.py          ledger_io.py
+display_time.py          ledger_io.py             release_actuals.py
 ```
 
 (History: `gold_levels.py` and `gold_briefing.py` were added 2026-11-19 per
@@ -29,8 +29,11 @@ configuration_detector_spec.md §14.2. `market_basics.py` was added 2026-12-10:
 it holds the price helpers the gold path used to import from the GBP
 `regime_detection.py` and `entry_confirmation.py`, moved verbatim. The GBP
 modules on this list until 2026-12-10 were removed with the GBP framework.
-`news_gate.py` now holds only the calendar's coverage rule. Protected-path
-specs become repo artifacts before building.)
+`news_gate.py` now holds only the calendar's coverage rule.
+`release_actuals.py` added 2026-12-10 per docs/specs/release_actuals_spec.md
+ruling D4: it runs every minute under launchd and sends the NUMBERS
+notification after each covered US release. Protected-path specs become
+repo artifacts before building.)
 
 **Held, not on any live path (2026-12-10):** `exclusions.py`,
 `session_guard.py`, `risk_config.py`, `trade_management.py` and
@@ -240,10 +243,12 @@ restoring either requires team review and a concrete evidence path.
 ## Live entry points (what "reachable" means)
 
 **Gold only (GBP stopped 2026-11-17, owner ruling M1; removed 2026-12-10).**
-launchd runs three jobs from `scripts/launchd/`:
+launchd runs four jobs from `scripts/launchd/`:
 - `briefing` — `scripts/scheduled_briefing.sh` → `gold_briefing.py`, the
   morning gold BRIEFING (5-minute catch-up slots, `scripts/briefing_catchup.py`).
 - `calendar` — `scripts/scheduled_calendar.sh` → `calendar_fetch.py`.
+- `release-actuals` — `scripts/scheduled_release_actuals.sh` →
+  `release_actuals.py`, every minute (RAF-1).
 - `heartbeat` — `scripts/weekly_heartbeat.sh`, Sunday proof of life.
 
 The GBP jobs (`brief-asia`, `brief-london`, `brief-ny`, `outcomes`) were

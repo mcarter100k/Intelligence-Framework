@@ -41,6 +41,7 @@ LIVE_CORE = [
     "market_basics.py",       # 2026-12-10: the price helpers moved out of the GBP modules
     "oanda_feed.py", "news_gate.py", "calendar_fetch.py", "display_time.py",
     "ledger_io.py",           # protected 2026-09-30; missing here until 2026-10-18
+    "release_actuals.py",     # protected 2026-12-10, release_actuals_spec.md D4
 ]
 # 2026-12-10 (GBP removal, validation_log): decision_brief, run_outcome_check,
 # regime_detection, official_decision, no_trade_filter, regime_classifier_logger,
@@ -215,6 +216,7 @@ def test_read_side_inventory_pinned():
     assert [rel for rel, _ in af.READ_SIDE_NO_CADENCE] == [
         ".env",
         "notification_log.csv",     # 2026-11-19, configuration_detector_spec §14.2 (gold_briefing reads it)
+        "release_actuals_log.csv",  # 2026-12-10, release_actuals_spec D4 (release_actuals reads its own rows)
     ]
 
 
