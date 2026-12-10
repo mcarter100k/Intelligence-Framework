@@ -2,10 +2,6 @@
 test_safe_writes.py — the verified ledger backups
 (docs/specs/safe_ledger_writes_spec.md B4). Each defect here was reproduced
 on main before the fix (validation_log, Phase 3).
-
-2026-12-10: the race tests of the GBP graders and loggers (B1, B3, R4) and
-of the health state (B5, R3) were removed with those writers (GBP removal,
-validation_log). scripts/backup_ledgers.py stays pending the owner's ruling.
 """
 from _paths import ROOT
 import hashlib
@@ -30,9 +26,8 @@ def _backup_module():
 def _evidence_project(tmp_path):
     proj = tmp_path / "proj"
     (proj / "logs").mkdir(parents=True)
-    (proj / "regime_classification_log.csv").write_text("log_id\nA\n")
-    (proj / "shadow_signal_log.csv").write_text("timestamp\n2026-09-01T00:00:00Z\n")
-    (proj / "logs" / "health_state.json").write_text('{"jobs": {}}')
+    (proj / "notification_log.csv").write_text("log_id\nA\n")
+    (proj / "release_actuals_log.csv").write_text("recorded_at\n2026-12-10T13:30:00Z\n")
     return proj
 
 
@@ -41,8 +36,8 @@ def test_a_backup_copies_and_verifies_every_present_file(tmp_path):
     proj = _evidence_project(tmp_path)
     line = bl.backup(str(proj), stamp="2026-09-30T221500Z")
     day = proj / "backups" / "2026-09-30T221500Z"
-    assert line == ("backup 2026-09-30T221500Z: 3 files, "
-                    f"{sum((proj / f).stat().st_size for f in ('regime_classification_log.csv', 'shadow_signal_log.csv', 'logs/health_state.json'))} "
+    assert line == ("backup 2026-09-30T221500Z: 2 files, "
+                    f"{sum((proj / f).stat().st_size for f in ('notification_log.csv', 'release_actuals_log.csv'))} "
                     "bytes, all sha256 verified -> backups/2026-09-30T221500Z")
     manifest = (day / "MANIFEST.txt").read_text().splitlines()
     for entry in manifest:
@@ -53,34 +48,40 @@ def test_a_backup_copies_and_verifies_every_present_file(tmp_path):
         copy = day / parts[0].replace(os.sep, "__")
         assert hashlib.sha256(copy.read_bytes()).hexdigest() == parts[2]
         assert copy.read_bytes() == (proj / parts[0]).read_bytes()
-    assert "trade_signal_log.csv\tABSENT" in manifest
+    assert [e.split("\t")[0] for e in manifest] == bl.EVIDENCE
+
+
+def test_an_absent_ledger_is_recorded_absent_not_skipped(tmp_path):
+    bl = _backup_module()
+    proj = _evidence_project(tmp_path)
+    (proj / "release_actuals_log.csv").unlink()
+    line = bl.backup(str(proj), stamp="2026-09-30T221500Z")
+    assert line.startswith("backup 2026-09-30T221500Z: 1 files, ")
+    manifest = (proj / "backups" / "2026-09-30T221500Z" / "MANIFEST.txt").read_text()
+    assert "release_actuals_log.csv\tABSENT" in manifest.splitlines()
+
+
+def test_the_gold_ledgers_are_the_evidence():
+    """Owner ruling 2026-12-10, gold only (old list: the currency-pair ledgers,
+    the trade journal and the job health state)."""
+    assert _backup_module().EVIDENCE == ["notification_log.csv", "release_actuals_log.csv"]
 
 
 def test_every_run_gets_its_own_backup_and_none_is_ever_overwritten(tmp_path):
     """Review R1/R6: a daily slot keyed by UTC date let a late run take the
-    next day's slot (so that day's grader ran with no fresh backup), and a
+    next day's slot (leaving that day with no fresh backup), and a
     delete-then-rename could destroy a complete backup."""
     bl = _backup_module()
     proj = _evidence_project(tmp_path)
     bl.backup(str(proj), stamp="2026-10-01T003000Z")          # late-firing run
-    (proj / "regime_classification_log.csv").write_text("log_id\nA\nB\n")
+    (proj / "notification_log.csv").write_text("log_id\nA\nB\n")
     line = bl.backup(str(proj), stamp="2026-10-01T231500Z")   # next normal run
     assert line.startswith("backup 2026-10-01T231500Z:")
-    assert (proj / "backups" / "2026-10-01T003000Z" / "regime_classification_log.csv").read_text() == "log_id\nA\n"
-    assert (proj / "backups" / "2026-10-01T231500Z" / "regime_classification_log.csv").read_text() == "log_id\nA\nB\n"
+    assert (proj / "backups" / "2026-10-01T003000Z" / "notification_log.csv").read_text() == "log_id\nA\n"
+    assert (proj / "backups" / "2026-10-01T231500Z" / "notification_log.csv").read_text() == "log_id\nA\nB\n"
     again = bl.backup(str(proj), stamp="2026-10-01T231500Z")   # same second: new folder
     assert again.startswith("backup 2026-10-01T231500Z-2:")
-    assert (proj / "backups" / "2026-10-01T231500Z" / "regime_classification_log.csv").read_text() == "log_id\nA\nB\n"
-
-
-def test_trade_log_is_backed_up(tmp_path):
-    """Review R5: AGENTS.md lists trade_log.csv as evidence; it was omitted."""
-    bl = _backup_module()
-    proj = _evidence_project(tmp_path)
-    (proj / "trade_log.csv").write_text("date,bias\n2026-04-02,BEARISH\n")
-    bl.backup(str(proj), stamp="2026-09-30T221500Z")
-    assert (proj / "backups" / "2026-09-30T221500Z" / "trade_log.csv").read_text() == \
-        "date,bias\n2026-04-02,BEARISH\n"
+    assert (proj / "backups" / "2026-10-01T231500Z" / "notification_log.csv").read_text() == "log_id\nA\nB\n"
 
 
 def test_a_failed_backup_leaves_no_folder_that_looks_complete(tmp_path, monkeypatch):

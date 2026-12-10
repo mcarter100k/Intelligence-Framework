@@ -1,11 +1,8 @@
 """
 run_count.py — launchd helpers shared by the gold BRIEFING checks.
 
-Until 2026-12-10 this module also counted EXPECTED vs ACTUAL runs of the
-GBP brief and grader jobs for the weekly heartbeat. Those jobs and their
-wrappers were removed with the GBP framework (owner ruling, validation_log
-2026-12-10); the gold BRIEFING is judged by its own day logs in
-briefing_catchup.py, which uses the helpers kept here:
+The gold BRIEFING is judged by its own day logs in briefing_catchup.py,
+which uses the helpers here:
 
   TZ_OFFSETS        day-log header zone abbreviation -> UTC offset (hours)
   agents_dir()      ~/Library/LaunchAgents

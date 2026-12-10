@@ -1,8 +1,12 @@
-"""Pins the helpers of studies/session_movement_study.py to
-docs/specs/session_movement_study_spec.md: block tiling, hour index, the
-earliest-bar tie rule, block shares, the Q4 thresholds, the fold-bar set,
-the boundary-step and evenness readings, and the ATR copy against the live
-market_basics.compute_atr_series. Synthetic data only; no files, no network."""
+"""Pins the helpers of studies/gold_session_runner.py and
+studies/gold_session_data.py (moved verbatim 2026-12-10;
+docs/specs/gold_session_study_spec.md): block tiling, hour index, the
+earliest-bar tie rule, block shares, the Q4 thresholds, the fold-bar set, the
+boundary-step and evenness readings, the ATR copy against the live
+market_basics.compute_atr_series, the weekly market window and the 21:00Z
+study day. These are the original runner's helper checks, unchanged except
+that the grouped day lies inside the gold day window. Synthetic data only; no
+files, no network."""
 import os
 import random
 import sys
@@ -10,7 +14,8 @@ from datetime import date, datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "studies"))
-import session_movement_study as M  # noqa: E402
+import gold_session_runner as M  # noqa: E402
+import gold_session_data as S  # noqa: E402
 import history_study_convert as C  # noqa: E402
 from market_basics import compute_atr_series  # noqa: E402
 
@@ -19,6 +24,11 @@ UTC = timezone.utc
 
 def u(*a):
     return datetime(*a, tzinfo=UTC)
+
+
+def test_runner_reads_the_gold_helpers_and_hashes():
+    assert M.D is S and M.PAIRS == ("XAU_USD",) and M.PIP == {"XAU_USD": 1.0}
+    assert set(M.EXPECTED_HASHES) == {"XAU_USD_H1.csv", "XAU_USD_H4.csv", "XAU_USD_D.csv"}
 
 
 def test_blocks_tile_the_day_without_overlap():
@@ -115,10 +125,37 @@ def test_fold_bars_marks_target_first_bar_only():
 
 
 def test_group_days_and_completeness():
-    # Summer Wednesday 2010-07-07: 24 bars from Tue 21:00Z
-    ts = [u(2010, 7, 6, 21) + timedelta(hours=k) for k in range(24)]
+    # Summer Wednesday 2024-07-10 (inside the gold day window): 24 bars from Tue 21:00Z
+    ts = [u(2024, 7, 9, 21) + timedelta(hours=k) for k in range(24)]
     bars = {t: (1, 1, 1, 1) for t in ts}
     days = M.group_days(bars)
-    assert list(days) == [date(2010, 7, 7)]
-    assert M.is_complete(date(2010, 7, 7), days[date(2010, 7, 7)])
-    assert not M.is_complete(date(2010, 7, 7), days[date(2010, 7, 7)][1:])
+    assert list(days) == [date(2024, 7, 10)]
+    assert M.is_complete(date(2024, 7, 10), days[date(2024, 7, 10)])
+    assert not M.is_complete(date(2024, 7, 10), days[date(2024, 7, 10)][1:])
+    early = {u(2010, 7, 6, 21) + timedelta(hours=k): (1, 1, 1, 1) for k in range(24)}
+    assert dict(M.group_days(early)) == {}                  # outside the day window: not grouped
+
+
+def test_market_window():
+    assert not S.market_open(u(2010, 7, 10, 12))        # Saturday
+    assert not S.market_open(u(2010, 7, 11, 20))        # Sun 16:00 NY
+    assert S.market_open(u(2010, 7, 11, 21))            # Sun 17:00 NY (EDT)
+    assert S.market_open(u(2010, 7, 9, 20))             # Fri 16:00 NY
+    assert not S.market_open(u(2010, 7, 9, 21))         # Fri 17:00 NY
+    assert not S.market_open(u(2010, 1, 10, 21))        # Sun 16:00 NY (EST)
+    assert S.market_open(u(2010, 1, 10, 22))
+    assert S.market_open(u(2010, 1, 8, 21))             # Fri 16:00 NY (EST)
+
+
+def test_study_day_runs_21z_to_21z():
+    assert S.study_day(u(2010, 7, 5, 21)) == date(2010, 7, 6)
+    assert S.study_day(u(2010, 7, 6, 20)) == date(2010, 7, 6)
+    assert S.study_day(u(2010, 7, 6, 0)) == date(2010, 7, 6)
+
+
+def test_expected_hours_counts():
+    assert len(S.expected_hours(date(2010, 7, 7))) == 24      # summer Wednesday
+    assert len(S.expected_hours(date(2010, 7, 5))) == 24      # summer Monday: opens Sun 21Z
+    assert len(S.expected_hours(date(2010, 1, 4))) == 23      # winter Monday: opens Sun 22Z
+    assert len(S.expected_hours(date(2010, 1, 8))) == 24      # winter Friday to 21Z
+    assert S.expected_hours(date(2010, 1, 9)) == [u(2010, 1, 8, 21)]   # winter Fri 21Z stub

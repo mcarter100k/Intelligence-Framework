@@ -1,8 +1,7 @@
 """
 test_gold_rule_costs.py — studies/gold_rule_costs.held_nights, the financing
 rule for the gold specs. An exit at exactly 17:00 New York is not charged for
-the night it did not hold. The older shared helper is checked alongside to show
-the boundary difference it keeps for the committed studies.
+the night it did not hold.
 """
 import os
 import sys
@@ -12,7 +11,6 @@ from zoneinfo import ZoneInfo
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(_ROOT, "studies"))
 from gold_rule_costs import held_nights  # noqa: E402
-from shadow_cost_regrade import rollover_nights  # noqa: E402
 
 PT = ZoneInfo("America/Los_Angeles")
 
@@ -23,18 +21,17 @@ def pt(y, m, d, h, mi=0):
 
 # 2026-11-17 is a Tuesday (standard time); 2026-06-16 is a Tuesday (daylight time).
 CASES = [
-    ("Tue 10:00 -> Wed 14:00 PT", pt(2026, 11, 17, 10), pt(2026, 11, 18, 14), 1, 4),
-    ("Wed 10:00 -> Thu 14:00 PT", pt(2026, 11, 18, 10), pt(2026, 11, 19, 14), 3, 4),
-    ("inside one session", pt(2026, 11, 17, 6), pt(2026, 11, 17, 13), 0, 0),
-    ("Tue 10:00 -> Wed 14:00 PT, daylight time", pt(2026, 6, 16, 10), pt(2026, 6, 17, 14), 1, 4),
-    ("Wed 10:00 -> Thu 14:00 PT, daylight time", pt(2026, 6, 17, 10), pt(2026, 6, 18, 14), 3, 4),
+    ("Tue 10:00 -> Wed 14:00 PT", pt(2026, 11, 17, 10), pt(2026, 11, 18, 14), 1),
+    ("Wed 10:00 -> Thu 14:00 PT", pt(2026, 11, 18, 10), pt(2026, 11, 19, 14), 3),
+    ("inside one session", pt(2026, 11, 17, 6), pt(2026, 11, 17, 13), 0),
+    ("Tue 10:00 -> Wed 14:00 PT, daylight time", pt(2026, 6, 16, 10), pt(2026, 6, 17, 14), 1),
+    ("Wed 10:00 -> Thu 14:00 PT, daylight time", pt(2026, 6, 17, 10), pt(2026, 6, 18, 14), 3),
 ]
 
 
-def test_requested_cases_and_the_old_boundary():
-    for name, a, b, want, old in CASES:
+def test_requested_cases():
+    for name, a, b, want in CASES:
         assert held_nights(a, b) == want, name
-        assert rollover_nights(a, b) == old, name          # the shared helper keeps its pinned boundary
 
 
 def test_exit_one_minute_after_the_roll_is_charged():

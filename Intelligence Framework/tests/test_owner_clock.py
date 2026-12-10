@@ -49,7 +49,7 @@ def _default_zone(monkeypatch):
 
 @pytest.mark.parametrize("text", [
     "07:30", "18:00 PT", "Sun 11-15 18:00 PT", "===== heartbeat 2026-11-15 12:30:06 PST =====",
-    "newest 2026-11-19 00:30", "first: GBP_AUD 2026-11-17T15:30Z", "at 9:05 then", "23:59"])
+    "newest 2026-11-19 00:30", "first: XAU_USD 2026-11-17T15:30Z", "at 9:05 then", "23:59"])
 def test_pattern_catches_a_24_hour_clock(text):
     assert clock_24(text), text
 

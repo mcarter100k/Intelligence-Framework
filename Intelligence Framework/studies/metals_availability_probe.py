@@ -1,12 +1,12 @@
 """metals_availability_probe.py — does this OANDA account serve gold (or any
-metal)? Read-only, owner-requested 2026-11-05 (currency-leg study, Phase 1).
+metal)? Read-only, owner-requested 2026-11-05.
 
 Two independent questions, because an instrument can be absent from the
 account's tradeable list yet still serve candles:
   1. GET /v3/accounts/{id}/instruments: instrument types offered, and every
      name containing XAU or XAG or of type METAL.
-  2. GET /v3/instruments/{name}/candles?count=1&granularity=D for XAU_USD,
-     XAG_USD and XAU_GBP: HTTP status and whether a candle came back.
+  2. GET /v3/instruments/{name}/candles?count=1&granularity=D for XAU_USD
+     and XAG_USD: HTTP status and whether a candle came back.
 Prints status codes, types, names and candle timestamps only; no price.
 
 Run only through scripts/reality_run.py (it needs the .env credentials).
@@ -20,7 +20,7 @@ import requests
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from oanda_feed import _account_id, _base_url, _headers  # noqa: E402
 
-METALS = ("XAU_USD", "XAG_USD", "XAU_GBP")
+METALS = ("XAU_USD", "XAG_USD")
 
 
 def main():

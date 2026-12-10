@@ -4,11 +4,10 @@ chance baseline (docs/reports/timing_claims_sweep.md). Report-only; prints.
 usage: python3 -I timing_claims_sweep.py <archive_root>      (~/intel_study_archives)
 
 Observed figures are recomputed with the session study's own code
-(session_movement_study: group_days, is_complete, day_stats, q4_shares,
+(gold_session_runner: group_days, is_complete, day_stats, q4_shares,
 block_pct, same_block_pct) on the same hash-pinned files:
-- GBP/AUD and GBP/JPY, 2005-2013 STUDY (session_movement_data + us_event_reaction_data);
-- XAU/USD, 2021-04-27 -> 2026-09-09 USED (leg_data/modern), configured exactly as
-  gold_session_study.configure() does (gold's 17:00 New York break hour removed).
+XAU/USD, 2021-04-27 -> 2026-09-09 USED (leg_data/modern), configured exactly as
+gold_session_study.configure() does (gold's 17:00 New York break hour removed).
 
 Chance baselines, computed for every claim:
 - "uniform": a driftless random walk, equal variance in every trading hour;
@@ -36,22 +35,19 @@ SEED = 7
 BOOT = 500
 
 
-def _modules(gold):
-    import session_movement_data as D
-    import session_movement_study as M
+def _modules():
+    import gold_session_data as D
+    import gold_session_runner as M
     D = importlib.reload(D)
     M = importlib.reload(M)
-    if gold:
-        import gold_session_study as G
-        G = importlib.reload(G)
-        M = G.configure()
-        import session_movement_data as D2
-        D = D2
+    import gold_session_study as G
+    G = importlib.reload(G)
+    M = G.configure()
     return M, D
 
 
 def prepare(M, D, pair, h1_dir, held_dir):
-    """Exactly session_movement_study.run's preparation for one pair."""
+    """Exactly gold_session_runner.run's preparation for one pair."""
     import history_study_convert as C
     for name, want in M.EXPECTED_HASHES.items():
         if not name.startswith(pair):
@@ -121,7 +117,7 @@ def flag(obs, base, se):
     return z, ("WITHIN 2 SE OF CHANCE" if abs(z) < 2 else "beyond 2 SE")
 
 
-def report_pair(label, M, D, pair, h1_dir, held_dir, gold):
+def report_pair(label, M, D, pair, h1_dir, held_dir):
     rnd = random.Random(SEED)
     pip = M.PIP[pair]
     h1c, folds, days, complete = prepare(M, D, pair, h1_dir, held_dir)
@@ -167,10 +163,9 @@ def report_pair(label, M, D, pair, h1_dir, held_dir, gold):
             print(f"- {name} set by {h_utc:02d}:00 UTC ({M.pacific(h_utc)}): observed {o[H]:.1f}%; "
                   f"uniform {bu[H]:.1f}%; vol-shaped {bv[H]:.1f}%; se {100 * se:.1f} pts; "
                   f"observed minus vol-shaped {o[H] - bv[H]:+.1f} pts ({z:+.1f} se) -> {f}")
-    if gold:
-        trading_before = 17
-        print(f"- analytic arcsine, uniform, {trading_before} of 23 trading hours elapsed: "
-              f"{100 * (2 / math.pi) * math.asin(math.sqrt(trading_before / 23)):.2f}%")
+    trading_before = 17
+    print(f"- analytic arcsine, uniform, {trading_before} of 23 trading hours elapsed: "
+          f"{100 * (2 / math.pi) * math.asin(math.sqrt(trading_before / 23)):.2f}%")
 
     print("\n### Where the day's high and low form, by block (Q3)")
     for which, name in (("hbar", "high"), ("lbar", "low")):
@@ -201,28 +196,12 @@ def report_pair(label, M, D, pair, h1_dir, held_dir, gold):
         print(f"- {b}: observed median {mo:.3f}; uniform {statistics.median(xu):.3f}; vol-shaped "
               f"{statistics.median(xv):.3f}; se {se:.3f}; {z:+.1f} se -> {f}")
 
-    if not gold:
-        print("\n### Monday's day-start block holds the high (Q3 by weekday)")
-        for wd in range(5):
-            o_wd = [s for d, s in obs_pairs if d.weekday() == wd]
-            p = M.block_pct(o_wd, "hbar")["SYDNEY"] / 100
-            se = math.sqrt(p * (1 - p) / len(o_wd))
-            bv = M.block_pct(base["vol-shaped"], "hbar")["SYDNEY"] / 100
-            z, f = flag(p, bv, se)
-            print(f"- {M.WEEKDAYS[wd]}: high in SYDNEY {100 * p:.1f}% (N {len(o_wd)}); vol-shaped all-days "
-                  f"{100 * bv:.1f}%; {z:+.1f} se -> {f}")
-
 
 def main(root):
-    gbp_h1 = os.path.join(root, "session_movement_data")
-    gbp_held = os.path.join(root, "us_event_reaction_data")
     gold_dir = os.path.join(root, "leg_data", "modern")
     print(f"Baselines: REPS {REPS}, STEPS {STEPS}, seed {SEED}, bootstrap {BOOT}")
-    for pair in ("GBP_AUD", "GBP_JPY"):
-        M, D = _modules(gold=False)
-        report_pair("STUDY 2005-2013", M, D, pair, gbp_h1, gbp_held, gold=False)
-    M, D = _modules(gold=True)
-    report_pair("USED 2021-04-27 -> 2026-09-09", M, D, "XAU_USD", gold_dir, gold_dir, gold=True)
+    M, D = _modules()
+    report_pair("USED 2021-04-27 -> 2026-09-09", M, D, "XAU_USD", gold_dir, gold_dir)
 
 
 if __name__ == "__main__":

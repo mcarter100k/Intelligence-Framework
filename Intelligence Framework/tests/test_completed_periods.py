@@ -56,9 +56,6 @@ REGISTRY = [
 MARKERS = re.compile(r'["\'](prev_\w+|prior_\w+|previous_\w+|yesterday_\w+|last_(?:closed|completed)_\w+|'
                      r'current_(?:week|month|day|session)_\w+|(?:asian|session)_(?:high|low)|PDAY|PWEEK)["\']')
 SCANNED = ["market_basics.py", "studies/ccd1_arrival_calibration.py", "studies/ccd1_prototype.py"]
-# (2026-12-10: the GBP files this scan covered — levels_context, intraday_context,
-# regime_detection, decision_brief, entry_confirmation, session_memory,
-# setup_check — were removed with the GBP framework, and their entries with them.)
 COVERED_NAMES = {"prior_sh", "prior_sl", "PDAY", "PWEEK"}
 # Names the scanner matches that are not market periods (name: reason).
 NOT_A_PERIOD = {}

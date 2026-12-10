@@ -1,6 +1,6 @@
 # Markup playbook: the weekly routine, why each step exists, and how to label
 
-One file per week (`2026-W46.md`, …). This playbook stays the same every
+One file per week (`2026-W48_gold.md`, …). This playbook stays the same every
 week; change it only through the Friday review, one rule at a time.
 
 **Status:** a way of reading charts (INFORMED PRIOR), not a tested edge. Where
@@ -57,19 +57,19 @@ should at least name the disagreement.
 - **A zone is a price band where several reasons overlap.** For example, an
   old breakout level, a Fibonacci line and a spike low.
   - *Why a band, not a line:* price does not respect exact numbers. Spread
-    alone is about 5 pips on GBP/AUD, and different traders see the same
-    level a few pips apart.
+    alone is tens of cents on gold (OANDA's quoted median about $0.47,
+    `docs/gold_plan.md` §0), and different traders see the same level a
+    little apart.
   - *Why several reasons:* one reason is a line anyone could draw. Overlap
     is what makes a zone worth watching (UNTESTED that it beats a single
     line).
-- **Width:** no wider than about half a daily average range (about 60 pips
-  on GBP/AUD now). Wider than that, it tells you nothing.
+- **Width:** no wider than about half a daily average range. Wider than
+  that, it tells you nothing. (Gold's width in dollars is owner item O3,
+  still open: `docs/gold_plan.md`.)
 - **At most three zones above price and three below.**
-  - *Why:* about 58% of all bars already sit near some level (R15). With
-    more lines, price is always "at a level", and you can justify any trade.
-- **Levels give location, not timing.** About 90% of big turns happen at a
-  level, but trading the rejection at a level won 50% of the time, with a
-  median of −1R (R14). Use zones for where to watch, where to put stops and
+  - *Why:* with more lines, price is always "at a level", and you can
+    justify any trade.
+- **Levels give location, not timing.** Use zones for where to watch, where to put stops and
   where to take profit. **A touch is not an entry.** Wait for the timeframe
   below to turn.
 - **Fibonacci:**
@@ -77,9 +77,10 @@ should at least name the disagreement.
     extreme.
   - On a new extreme, move the 100% anchor. If the origin breaks, delete the
     fib.
-  - Most first pullbacks reach 38.2% (R39), but buying that first touch
-    showed no edge (R37, R38). Treat 38.2–50% as one zone, never as an exact
-    line.
+  - Most of gold's first pullbacks reach 38.2% (R48), but no Fibonacci
+    level held more often than the prices next to it (R58), and waiting for
+    a lower-timeframe signal at 38.2% did not beat a resting order
+    (R53–R55). Treat 38.2–50% as one zone, never as an exact line.
 
 ## 5. Scoring (the same every week; fixed before the week starts)
 
@@ -179,5 +180,5 @@ Example: `week finished above the March peak · 11/06`
 
 ### Screenshots
 
-Name them `GBPAUD_W46_start.png` and `GBPAUD_W46_end.png`, one per pair, on
+Name them `XAUUSD_W47_start.png` and `XAUUSD_W47_end.png`, one per instrument, on
 the weekly and daily charts.

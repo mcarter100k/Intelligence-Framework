@@ -2,6 +2,10 @@
 
 > Review record. Saved verbatim from the team's approval before building,
 > per AGENTS.md: protected-path specs become repo artifacts first.
+> **2026-12-10:** the currency list of the retired currency-pair framework
+> was removed from this record (owner ruling: the repo is gold only); the
+> original is in git history at f691f5a. The currencies fetched today are
+> listed in `calendar_fetch.py`.
 
 Weekly automatic calendar feed. Replaces the manual-entry
 workflow as primary; manual entry remains as fallback.
@@ -10,7 +14,7 @@ workflow as primary; manual entry remains as fallback.
   fetches the coming week's economic calendar from a public
   source (ForexFactory weekly JSON feed or equivalent — Fable
   selects and DOCUMENTS the source + its format assumptions in
-  the module docstring). Filters to high-impact GBP, AUD, JPY
+  the module docstring). Filters to high-impact
   events. Writes calendar.csv in the schema news_gate.py reads.
 - VALIDATION BEFORE COMMIT-TO-DISK: parsed events >= 1, all
   dates within the next 8 days, currencies sane. Any failure →

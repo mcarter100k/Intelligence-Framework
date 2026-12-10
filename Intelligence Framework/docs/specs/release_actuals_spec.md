@@ -63,7 +63,7 @@ its get the numbers. in this case the actual CPI numbers".
 | FOMC rate decision | Fed monetary press feed, then the statement page | target range, the vote, and whether it was a hike, hold or cut |
 
 - **Any other high-impact event** (GDP, retail sales, PCE, jobless claims,
-  ISM, and GBP/AUD/JPY events) is logged as **"actual: not covered"**,
+  ISM, and any non-US event) is logged as **"actual: not covered"**,
   never left blank. Adding one is a later spec.
 - **Matching events to figures:** calendar rows match by event name to a
   fixed table: "CPI m/m", "Core CPI m/m", "CPI y/y", "Core CPI y/y",

@@ -27,7 +27,7 @@ When reviewing, critiquing or suggesting changes to anything the owner made
 1. **Ask what it's for before saying remove or change it.** If the purpose
    isn't clear from context, ask. Don't assume.
 2. **Check the rule fits before citing it.** Every rule has a scope (near
-   price, live path only, GBP pairs only, N ≥ 20...). Say why this case is
+   price, live path only, one instrument only, N ≥ 20...). Say why this case is
    inside that scope. If it isn't, the rule doesn't apply.
 3. **Label every recommendation:**
    - **Required:** breaks a stated rule or evidence (cite it)

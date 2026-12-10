@@ -37,7 +37,9 @@ from power_check import bootstrap_lower_bound, bootstrap_upper_bound  # noqa: E4
 
 PT, NY, UTC = ZoneInfo("America/Los_Angeles"), ZoneInfo("America/New_York"), timezone.utc
 SPEC = os.path.join(ROOT, "docs", "specs", "gold_fib_retest_spec.md")
-SPEC_SHA = "7e9f46d9fa7b0da888f875c636cbd45848f18d58e0fb1bed84bac86e48d5d152"                 # frozen 2026-12-06 (owner sign-off)
+# 2026-12-10 owner ruling (gold only): spec background lines removed, no rule changed;
+# old -> new: 7e9f46d9fa7b0da888f875c636cbd45848f18d58e0fb1bed84bac86e48d5d152 (as frozen and run; git 9e97244) -> 58fd73396af041e9876381c2df7a12e44ead563a7d8f2d4a448a711885674e0e
+SPEC_SHA = "58fd73396af041e9876381c2df7a12e44ead563a7d8f2d4a448a711885674e0e"                 # frozen 2026-12-06 (owner sign-off)
 DATA = {"D": ("XAU_USD_D.csv", "6202a13d86459d2d3453c31ea9ddf40a3aca44243a6d4ff75bf3d0c165d0e3ca"),
         "H4": ("XAU_USD_H4.csv", "e101117de1af589820a10eb4b5e65b30a4f294e9ee7683ac1baf8a8c02f0011c"),
         "H1": ("XAU_USD_H1.csv", "eabec6652e055540b256aa743971a1a5aa5cbb459e94b4887da6f28b8e02a4be")}

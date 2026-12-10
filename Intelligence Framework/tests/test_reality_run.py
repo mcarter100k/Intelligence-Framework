@@ -78,8 +78,8 @@ def test_env_file_parsing_matches_shell_export_semantics(tmp_path):
 
 def test_a_briefing_failed_line_is_not_a_reality_run(tmp_path, capsys):
     """A target can exit 0 and still have failed. On 2026-09-29 the first
-    version of this tool certified such a run (the GBP brief's error page)
-    as a success."""
+    version of this tool certified such a run (an error page) as a
+    success."""
     proj = _project(tmp_path)
     target = _script(tmp_path, """
         print("BRIEFING FAILED: no D bars for gold (OANDA not configured)")

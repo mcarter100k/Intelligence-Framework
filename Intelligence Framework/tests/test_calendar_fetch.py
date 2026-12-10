@@ -2,8 +2,9 @@
 test_calendar_fetch.py
 
 Pins the calendar auto-fetcher (docs/specs/calendar_autofetch_spec.md):
-happy path writes the news_gate schema; malformed feed preserves the old
-file; empty feed is rejected; network failure exits 0 with a loud note.
+happy path writes the calendar.csv schema with high-impact US events only;
+malformed feed or an unreadable US row preserves the old file; a feed with
+no US event is rejected; network failure exits 0 with a loud note.
 
 Run: pytest tests/test_calendar_fetch.py
 """
@@ -18,18 +19,18 @@ from calendar_fetch import fetch_calendar
 
 NOW = datetime(2026, 7, 31, 12, 0, tzinfo=timezone.utc)
 _OLD_CONTENT = ("time,currency,event,actual,forecast,previous,impact\n"
-                "2026-04-01 01:30,GBP,Old Manual Row,,51.4,51.4,High\n")
+                "2026-04-01 12:30,USD,Old Manual Row,,0.3%,0.2%,High\n")
 
 
 def _feed(events):
     return json.dumps(events)
 
 
-def _event(hours_ahead, country="GBP", impact="High", title="UK CPI y/y"):
+def _event(hours_ahead, country="USD", impact="High", title="CPI m/m"):
     dt = (NOW + timedelta(hours=hours_ahead)).astimezone(timezone.utc)
     return {"title": title, "country": country,
             "date": dt.strftime("%Y-%m-%dT%H:%M:%S+00:00"),
-            "impact": impact, "forecast": "2.9%", "previous": "3.0%"}
+            "impact": impact, "forecast": "0.3%", "previous": "0.2%"}
 
 
 def _old_file(tmp_path):
@@ -38,23 +39,22 @@ def _old_file(tmp_path):
     return p
 
 
-def test_happy_path_writes_news_gate_schema(tmp_path):
+def test_happy_path_writes_us_events_only(tmp_path):
     p = _old_file(tmp_path)
     feed = _feed([
-        _event(20, "GBP"),
-        _event(40, "AUD", title="RBA Rate Statement"),
-        _event(60, "JPY", title="BOJ Policy Rate"),
-        _event(30, "USD", title="FOMC"),          # KEPT since 2026-11-01 (context only,
-                                                  # us_events_context_spec §3; was filtered)
-        _event(25, "GBP", impact="Low"),          # filtered: not high impact
-        _event(24 * 20, "GBP"),                   # filtered: outside 8-day window
+        _event(40, title="Non-Farm Employment Change"),
+        _event(20),
+        _event(30, "EUR", title="Main Refinancing Rate"),   # filtered: not USD
+        _event(35, "CAD", title="Employment Change"),       # filtered: not USD
+        _event(25, impact="Low", title="Crude Oil Inventories"),  # filtered: not high
+        _event(24 * 20, title="FOMC Statement"),            # filtered: outside 8 days
     ])
     ok = fetch_calendar(calendar_path=str(p), now=NOW, fetcher=lambda: feed)
     assert ok is True
     rows = list(csv.DictReader(open(p)))
-    # old: ["GBP", "AUD", "JPY"]; new (us_events_context_spec §3): USD kept
-    assert [r["currency"] for r in rows] == ["GBP", "USD", "AUD", "JPY"]   # sorted by time
-    assert rows[0]["event"] == "UK CPI y/y"
+    # old (until 2026-12-10): the other currencies were kept as well
+    assert [(r["currency"], r["event"]) for r in rows] == [
+        ("USD", "CPI m/m"), ("USD", "Non-Farm Employment Change")]   # sorted by time
     assert rows[0]["impact"] == "High"
     assert rows[0]["actual"] == ""                                   # feed has no actuals
     # schema is exactly what the gold BRIEFING and week-ahead plan read
@@ -75,22 +75,40 @@ def test_malformed_feed_preserves_old_file(tmp_path, capsys):
     assert "REJECTED" in capsys.readouterr().out
 
 
-def test_bad_event_shape_preserves_old_file(tmp_path, capsys):
+@pytest.mark.parametrize("bad", [
+    {"date": "not-a-date"},
+    {"date": "2026-08-01T08:30:00"},        # no UTC offset: never read as local time
+    {"title": 123},                          # non-text title
+])
+def test_an_unreadable_us_row_preserves_old_file(tmp_path, capsys, bad):
+    """Since 2026-12-10 the US rows are the calendar, so one that cannot be
+    read fails closed (until then it was skipped as display-only)."""
     p = _old_file(tmp_path)
-    feed = _feed([{"title": "X", "country": "GBP", "date": "not-a-date",
-                   "impact": "High"}])
+    feed = _feed([_event(20), dict(_event(30, title="Retail Sales m/m"), **bad)])
     ok = fetch_calendar(calendar_path=str(p), now=NOW, fetcher=lambda: feed)
     assert ok is False
     assert p.read_text() == _OLD_CONTENT
     assert "malformed" in capsys.readouterr().out.lower()
 
 
-def test_empty_feed_rejected(tmp_path, capsys):
+def test_an_unreadable_non_us_row_is_ignored(tmp_path):
     p = _old_file(tmp_path)
-    ok = fetch_calendar(calendar_path=str(p), now=NOW, fetcher=lambda: "[]")
+    feed = _feed([_event(20), {"title": "X", "country": "EUR",
+                               "date": "not-a-date", "impact": "High"}])
+    assert fetch_calendar(calendar_path=str(p), now=NOW, fetcher=lambda: feed) is True
+    assert [r["currency"] for r in csv.DictReader(open(p))] == ["USD"]
+
+
+@pytest.mark.parametrize("raw", [
+    "[]",
+    _feed([_event(20, "EUR", title="Main Refinancing Rate")]),   # no US event at all
+])
+def test_a_feed_without_a_us_event_is_rejected(tmp_path, capsys, raw):
+    p = _old_file(tmp_path)
+    ok = fetch_calendar(calendar_path=str(p), now=NOW, fetcher=lambda: raw)
     assert ok is False
     assert p.read_text() == _OLD_CONTENT
-    assert "0 high-impact" in capsys.readouterr().out
+    assert "0 high-impact US events" in capsys.readouterr().out
 
 
 def test_network_failure_exit0_and_loud_note(tmp_path, capsys, monkeypatch):
@@ -106,7 +124,7 @@ def test_network_failure_exit0_and_loud_note(tmp_path, capsys, monkeypatch):
     assert p.read_text() == _OLD_CONTENT
     out = capsys.readouterr().out
     assert "CALENDAR FETCH FAILED" in out
-    assert "stale-calendar note" in out
+    assert "the BRIEFING shows where it ends" in out
 
 
 def test_a_write_that_cannot_happen_keeps_the_old_file(tmp_path, capsys):
@@ -118,7 +136,7 @@ def test_a_write_that_cannot_happen_keeps_the_old_file(tmp_path, capsys):
     os.chmod(tmp_path, 0o555)                   # nothing new can be created here
     try:
         ok = fetch_calendar(calendar_path=str(p), now=NOW,
-                            fetcher=lambda: _feed([_event(20, "GBP")]))
+                            fetcher=lambda: _feed([_event(20)]))
     finally:
         os.chmod(tmp_path, 0o755)
     assert ok is False

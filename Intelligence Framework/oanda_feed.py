@@ -50,8 +50,8 @@ def _account_id() -> str:
     return acct
 
 
-def _pair(pair: str = "GBPAUD") -> str:
-    """Convert GBPAUD → GBP_AUD for OANDA API."""
+def _pair(pair: str = "XAU_USD") -> str:
+    """Convert XAUUSD → XAU_USD for the OANDA API; XAU_USD passes through."""
     if "_" not in pair and len(pair) == 6:
         return f"{pair[:3]}_{pair[3:]}"
     return pair
@@ -59,7 +59,7 @@ def _pair(pair: str = "GBPAUD") -> str:
 
 # ── 1. Live mid-price ─────────────────────────────────────────────────────────
 
-def get_live_price(pair: str = "GBPAUD", timeout: int = 5) -> Optional[float]:
+def get_live_price(pair: str = "XAU_USD", timeout: int = 5) -> Optional[float]:
     """
     Fetch the current live mid-price from OANDA.
 
@@ -116,7 +116,7 @@ def get_live_price(pair: str = "GBPAUD", timeout: int = 5) -> Optional[float]:
 
 # ── 2. Daily bars ─────────────────────────────────────────────────────────────
 
-def get_daily_bars(pair: str = "GBPAUD", count: int = 100,
+def get_daily_bars(pair: str = "XAU_USD", count: int = 100,
                    timeout: int = 10) -> Optional[pd.DataFrame]:
     """
     Fetch recent daily OHLCV bars from OANDA.
@@ -127,19 +127,19 @@ def get_daily_bars(pair: str = "GBPAUD", count: int = 100,
     return _get_bars(pair, granularity="D", count=count, timeout=timeout)
 
 
-def get_h4_bars(pair: str = "GBPAUD", count: int = 120,
+def get_h4_bars(pair: str = "XAU_USD", count: int = 120,
                 timeout: int = 10) -> Optional[pd.DataFrame]:
     """Fetch recent 4-hour OHLCV bars from OANDA."""
     return _get_bars(pair, granularity="H4", count=count, timeout=timeout)
 
 
-def get_m15_bars(pair: str = "GBPAUD", count: int = 10,
+def get_m15_bars(pair: str = "XAU_USD", count: int = 10,
                  timeout: int = 10) -> Optional[pd.DataFrame]:
     """Fetch recent 15-minute OHLCV bars from OANDA."""
     return _get_bars(pair, granularity="M15", count=count, timeout=timeout)
 
 
-def get_hourly_bars(pair: str = "GBPAUD", count: int = 72,
+def get_hourly_bars(pair: str = "XAU_USD", count: int = 72,
                     timeout: int = 10) -> Optional[pd.DataFrame]:
     """
     Fetch recent 1-hour OHLCV bars from OANDA.
@@ -293,7 +293,7 @@ def check_connection() -> dict:
 
     price = get_live_price()
     if price:
-        return {"ok": True, "price": price, "pair": "GBP/AUD", "source": "OANDA live"}
+        return {"ok": True, "price": price, "pair": "XAU/USD", "source": "OANDA live"}
     else:
         return {
             "ok":    False,
@@ -307,7 +307,7 @@ if __name__ == "__main__":
     print("\nTesting OANDA connection...")
     result = check_connection()
     if result["ok"]:
-        print(f"  ✅ Connected — GBP/AUD live price: {result['price']}")
+        print(f"  ✅ Connected — XAU/USD live price: {result['price']}")
         print("\nTesting daily bars (last 5)...")
         bars = get_daily_bars(count=5)
         if bars is not None:

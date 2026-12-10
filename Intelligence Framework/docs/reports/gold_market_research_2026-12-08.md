@@ -22,7 +22,12 @@ Each claim carries a label (§8):
   recheck it.
 - **UNVERIFIED:** from memory or summaries only.
 
-Our own findings are cited by id (R1–R55, `foundation/research_findings.md`).
+Our own findings are cited by id (`foundation/research_findings.md`).
+
+> **2026-12-10:** findings, modules and jobs of the retired currency-pair
+> framework were removed from this report (owner ruling: the repo is gold
+> only). Gold findings and the literature are unchanged. The original is in
+> git history at 9e97244.
 
 ---
 
@@ -90,9 +95,9 @@ Status labels:
 | Candle patterns (engulfing, pin bar, star, harami...) | Intraday gold: no different from random (2 of 216 cells, fewer than chance). Engulfing on 4-hour and 1-hour is mostly penny gaps (R50, R51) | No edge after random benchmark and costs: US stocks daily, Japan, 5-minute DAX/Bund and Dow. Doji useless on 1-minute XAU/USD (READ) | DESCRIPTIVE + LITERATURE: no edge |
 | Head and shoulders, inverse, double tops and bottoms | Intraday gold: inside chance (R50). 4-hour 2006–2013: only 38 head and shoulders, too few to see under +0.72R (screen) | FX: profitable for two currencies 1973–94 only, beaten by simpler trend rules. Stocks: not after costs. Others change the shape of returns, not the average after costs (READ) | LITERATURE: weak |
 | Triangles, flags | Never looked at | Flags: no peer-reviewed test found. Triangles: predictive but not profitable after costs (intraday EUR/USD) | UNTESTED here, weak outside |
-| Consolidation then breakout | GBP: compression-before-moves REFUTED (R6); box breakouts REFUTED (R9); hourly and daily breakouts REFUTED (R43, R44). Gold daily close through a swing came back inside 43–45% of the time (R45) | Mechanical breakout rules gone in FX since the early 1990s, none in commodities after correction (READ) | REFUTED (GBP), DESCRIPTIVE (gold) |
-| Break and retest | Gold break-and-retest INCONCLUSIVE, worse than random same-direction entries (R52). GBP retests REFUTED (R43C, R44C) | No peer-reviewed test. Practitioner data: breakouts *without* a retest did better in 91–97% of pattern types (UNVERIFIED) | TESTED: no edge |
-| Fade the touch of a level | GBP fades REFUTED: 50% win, median −1R (R14). Gold about break-even in hindsight (90-day review) | Published FX levels: bounce 60.8% vs 56.2% for random levels (VERIFIED), never tested for profit | REFUTED (GBP) |
+| Consolidation then breakout | Gold daily close through a swing came back inside 43–45% of the time (R45) | Mechanical breakout rules gone in FX since the early 1990s, none in commodities after correction (READ) | DESCRIPTIVE (gold) |
+| Break and retest | Gold break-and-retest INCONCLUSIVE, worse than random same-direction entries (R52) | No peer-reviewed test. Practitioner data: breakouts *without* a retest did better in 91–97% of pattern types (UNVERIFIED) | TESTED: no edge |
+| Fade the touch of a level | Gold about break-even in hindsight (90-day review) | Published FX levels: bounce 60.8% vs 56.2% for random levels (VERIFIED), never tested for profit | Not tested as a rule on gold |
 | **Round numbers ($10 / $50 / $100)** | **Never tested** | FX: take-profit orders cluster *at* round numbers, stop orders just *beyond*. So a bounce is a little more likely at the number, and a break runs for hours (Osler 2000, 2003: VERIFIED / READ). Gold: barriers at prices ending 0 and 00 (London fixes, not intraday: READ) | **UNTESTED: best candidate** |
 | Higher-timeframe trend as direction | No gold trend classifier measured. Gold 2021–26: no edge at any horizon once drift is matched (screen) | 1–12-month trend persists across 58 futures including gold (READ). Contested (Huang et al. 2020). Lagging the signal hurts | LITERATURE, contested |
 | 4–7 AM PT window move | Follow and fade both REFUTED (R49) | — | TESTED: refuted |
@@ -100,8 +105,6 @@ Status labels:
 **What this means in practice.** Nothing on this list tells you where a
 move ends or when it turns better than chance. What we do know:
 
-- **Location.** About 90% of turns happen at a level, but a level does not
-  tell you which way price leaves it (R15).
 - **Depth.** Most first pullbacks reach 38.2% (R48).
 - **Breaks.** A wick through a daily swing is not a break (R45).
 
@@ -116,7 +119,7 @@ triggers.
 | FOMC day | Decision 11:00 AM PT, press conference 11:30 AM PT. Big moves cluster 11 AM–12 PM PT; FOMC is the strongest predictor of jumps (READ). Keeping the window open through the press conference is INFERRED | LITERATURE + INFERRED |
 | After a losing trade, same day | Traders with morning losses took about 16% more risk in the afternoon (READ: Coval & Shumway 2005, 1,082 futures traders) | LITERATURE (behaviour) |
 | More trades | The households that traded most earned 11.4% a year against the market's 17.9%. Fewer than 1% of day traders reliably beat costs (READ) | LITERATURE (behaviour) |
-| When no setup exists | Standing aside cost no shown edge (R37). The framework's stand-down rules are INFORMED PRIOR, not evidence | Policy |
+| When no setup exists | The framework's stand-down rules are INFORMED PRIOR, not evidence | Policy |
 | No venue | Ruling J5 | Binding |
 
 ### 2.3 When to wait on news, and how news moves gold
@@ -154,7 +157,7 @@ are not measured.
 |---|---|---|
 | Hold to a planned exit | If price has no exploitable direction, no exit rule beats holding before costs. This is a mathematical result, and the main stop-loss paper (Kaminski & Lo 2014) agrees (READ) | LITERATURE (theory strong) |
 | Stops | They add value only when the market keeps going once it moves. Their real job is capping the loss. Tight stops lose mainly to costs (Lo & Remorov 2017; Clare et al. 2013: READ). Our gold tests: 63–88% of eventual winners stopped on 5-minute stops, which then ran a median 21R (R50) | TESTED (gold) + LITERATURE |
-| Breakeven at +1R, half off | No rigorous study. Practitioner backtests: partials cut returns in trend systems. Our R44 (GBP): removing the partial changed about nothing. Our risk file's rule is a habit, not evidence | UNTESTED |
+| Breakeven at +1R, half off | No rigorous study. Practitioner backtests: partials cut returns in trend systems. Our risk file's rule is a habit, not evidence | UNTESTED |
 | Trailing stop | US stocks 1926–2016: less risk, lower returns; stops tighter than 10% lose the benefit after costs (READ) | LITERATURE |
 | Time exit / close by session end | No study. Avoids overnight and weekend gaps: gold futures gapped more than 1% on 7.9% of Mondays vs 3.2% of other days (agent's calculation, 2015–2026) | UNTESTED |
 | Position size by volatility | Reliably cuts extreme losses. For commodities, no gain in return per unit of risk (READ: Harvey et al. 2018). Kelly needs a known edge; we have none | LITERATURE |
@@ -205,8 +208,6 @@ take exact swing prices from OANDA candles.
   - Evidence is weak (§2.1).
 - **Consolidation.** Price held in a range after a move, with the bars
   overlapping and the range narrowing.
-  - The common belief that tight ranges precede big moves was REFUTED on
-    GBP: the circled big moves came out of wide ranges (R6, R9).
   - On gold, consolidation appeared at about 8% of swing starts, about the
     same as its 5–6% at failed swings (R50).
 - **Break and retest.** A close through a level, then a return to it from
@@ -216,9 +217,9 @@ take exact swing prices from OANDA candles.
     break" look the same until later.
   - Tested on gold: no edge (R52).
 
-**Where the owner's eye can be graded fastest:** the Friday zone scoring
-and the idea log (`scripts/trader_review.py`). Both are built; the idea log
-has never been used (no `idea_journal.csv` exists). Grading your own calls
+**Where the owner's eye can be graded fastest:** the Friday zone scoring.
+(The idea log named here on 8 Dec had never been used; it was removed on
+2026-12-10.) Grading your own calls
 week by week is the only evidence on this list about *your* reading.
 
 ---
@@ -234,8 +235,6 @@ a genuinely new angle (`research_findings.md`).
   the literature).
 - Break and retest with Fibonacci −0.27 targets (R52).
 - Following or fading the 4–7 AM PT move (R49).
-- Compression before moves, fakeout-then-go, box breakouts, level fades,
-  hourly and daily breakouts (R6–R9, R14, R43, R44, GBP).
 
 One method rule from R55 applies to every future test (M43). Compare over
 every setup, with "no trade" scored 0, not only where the signal fired.
@@ -295,8 +294,8 @@ Read-only audit of `main`, 8 Dec 2026. Nothing was changed.
 ### 6.1 Running now (VERIFIED with `launchctl print-disabled`)
 
 - **Enabled:** `briefing`, `calendar`, `heartbeat`.
-- **Disabled since the GBP stop:** `brief-asia`, `brief-london`,
-  `brief-ny`, `outcomes`.
+- **Disabled:** the four jobs of the retired currency-pair framework (since
+  removed, 2026-12-10).
 
 ### 6.2 Gold capability on `main`
 
@@ -306,30 +305,30 @@ Read-only audit of `main`, 8 Dec 2026. Nothing was changed.
 | Volatility (14-day range and its rank) | Have |
 | US high-impact release list | Have, with the risks below |
 | ARRIVAL and LEVEL BREAK alerts; RELEASE warning | Built on unmerged branches (`feat/gold-arrival`, `feat/release-warning`) |
-| Gold news gate | Missing: `news_gate.py` covers GBP only |
+| Gold news gate | Missing: `news_gate.py` gated only the retired currency pairs (it now holds only the calendar coverage rule) |
 | Gold trend or direction read | Missing on the live path; `scripts/week_ahead.py` has a 13-week direction, run by hand |
 | Fibonacci | Studies only; the R52–R55 results are on unmerged branches |
 | Candle or pattern detection | None, by owner ruling T1 |
 | Dollar index, real yields | Missing: neither is offered on the OANDA account |
 | Forecast vs actual for releases | Missing |
-| Managing an open gold trade | Missing. `risk_config.py`, `session_guard.py` and `trade_management.py` count in GBP pips; `trade_management` would treat gold's dollars as 10,000 pips. The circuit breaker is not wired to anything |
-| Trade journal | `trade_logger.py` is GBP-only; `trader_review.py` takes gold as paper but has never been used |
+| Managing an open gold trade | Missing. The trade-management and circuit-breaker modules of the time counted in currency pips and were never wired; they were removed on 2026-12-10 |
+| Trade journal | Missing. The journal and idea-log tools of the time were never used with gold; they were removed on 2026-12-10 |
 | Venue | None (J5) |
 
 ### 6.3 Live risks (each VERIFIED by me on 8 Dec 2026)
 
 1. **No ledger backups since Mon 17 Nov.** The newest folder in `backups/`
-   is `2026-11-17T231511Z`. Backups ran only from the stopped nightly GBP
-   job, while `notification_log.csv` is still written daily (last today,
+   is `2026-11-17T231511Z`. Backups ran only from the stopped nightly
+   grading job, while `notification_log.csv` is still written daily (last today,
    3:58 AM PT).
 2. **No mid-week calendar retry.** `calendar.csv` was last written Sun 6
-   Dec, 12:00 PM PT. The only daily retry lived in the stopped GBP brief
+   Dec, 12:00 PM PT. The only daily retry lived in the stopped brief
    job, so a failed Sunday fetch now leaves gold without a fresh calendar
    for a week.
-3. **The gold calendar depends on GBP, AUD and JPY.**
-   `calendar_fetch._validate` rejects the whole week, US rows included,
-   when it finds no high-impact GBP/AUD/JPY event (`calendar_fetch.py`,
-   `_validate`). US rows are also cut to the GBP rows' week.
+3. **The gold calendar depended on the retired pairs' currencies.**
+   `calendar_fetch._validate` rejected the whole week, US rows included,
+   when it found none of their high-impact events, and US rows were cut to
+   those rows' week (`calendar_fetch.py`, `_validate`).
 4. **Not checked:** whether the calendar feed rates PCE, ISM and jobless
    claims as high impact. None has appeared in any BRIEFING log.
 
@@ -337,21 +336,20 @@ Read-only audit of `main`, 8 Dec 2026. Nothing was changed.
 
 ### 6.4 Removal candidates
 
-The audit found **no dead code**: every module is live, paused GBP, a
-manual tool, or test setup.
+The audit found **no dead code**: every module was live, paused (the retired
+framework), a manual tool, or test setup.
 
 | Candidate | Recommendation |
 |---|---|
-| Paused GBP modules, wrappers and their tests (10 protected modules, 6 scripts, 10 test files) | **Keep.** The stop is reversible by owner ruling; removing protected files needs team review |
+| Paused modules of the retired framework, wrappers and their tests (10 protected modules, 6 scripts, 10 test files) | **Keep** (8 Dec). Removed by owner ruling on 2026-12-10 |
 | `scripts/trace/` (lock-interleaving tracer; nothing refers to it) | Low risk to archive, if that investigation is closed |
 | `last_run.json.orphaned-2026-09-16` (gitignored, renamed on purpose) | Owner's call |
 | Merged worktrees and branches `feat/gold-spike-alert-spec`, `feat/gold-spike-fade-spec` (0 commits ahead of main) | Remove (rule 1b) |
 | Retired candidates' tally in the heartbeat | Harmless; trim at most |
-| Two copies of the 4.0-pip spread (`risk_config.py`, `trade_management.py`) | Merge into one under review; not a removal |
 
 ### 6.5 Documents out of date (not fixed: research only)
 
-- `scripts/README.md` still lists the GBP jobs as scheduled and omits the
+- `scripts/README.md` still lists the retired jobs as scheduled and omits the
   BRIEFING scripts.
 - AGENTS.md's automation list omits `scripts/scheduled_briefing.sh`.
 - `docs/capability_inventory.md` says gold's reaction to US releases is

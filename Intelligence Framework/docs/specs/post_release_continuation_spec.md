@@ -29,7 +29,7 @@ registered prospectively, which makes it legitimate.
 measured in HRU = P&L ÷ (0.5 × the daily ATR), the ATR being the simple mean
 true range of the 14 sessions completed before the event. An HRU normalises
 volatility, not risk: no stop stands behind it. **HRU figures are not
-comparable to R in any spec with a real stop** (GMW-1, GNC-1, GTP-1, R37–R46):
+comparable to R in any spec with a real stop** (GMW-1, GNC-1, GTP-1):
 "+0.44 HRU" here does not mean what "+0.104R" means in GMW-1. (Owner ruling B2,
 2026-11-16.)
 

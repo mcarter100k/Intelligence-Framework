@@ -25,9 +25,7 @@ from _paths import ROOT as _ROOT
 
 def test_relative_ledger_paths_land_in_tmp(tmp_path):
     """The live path's relative files (the notification ledger, and the
-    calendar and ledger the gold BRIEFING reads) resolve inside tmp_path.
-    (Until 2026-12-10 this checked the GBP loggers, removed with the GBP
-    framework.)"""
+    calendar and ledger the gold BRIEFING reads) resolve inside tmp_path."""
     import gold_briefing
     sys.path.insert(0, os.path.join(_ROOT, "scripts"))
     import notification_ledger

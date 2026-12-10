@@ -397,7 +397,9 @@ def counts(archive):
 # ── full step (spec §4.2, §4.3, §5, §7; rev 1) ─────────────────────────────
 
 SPEC = os.path.join(os.path.dirname(HERE), "docs", "specs", "gold_breakout_drivers_spec.md")
-SPEC_SHA = "cac9a1b120fb99f1cbcfe21f68e1c1bf697bc0287889b525930b70f90f2542ca"  # FROZEN rev 1, Wed 9 Dec 2026 (owner: "approve rev 1, then build the breakout study")
+# 2026-12-10 owner ruling (gold only): spec background lines removed, no rule changed;
+# old -> new: cac9a1b120fb99f1cbcfe21f68e1c1bf697bc0287889b525930b70f90f2542ca (as frozen and run; git 9e97244) -> 55d6da20cab76c5da86ff1c2c1d9a0cdab28914eb36e031da9b12773dcb0f8a5
+SPEC_SHA = "55d6da20cab76c5da86ff1c2c1d9a0cdab28914eb36e031da9b12773dcb0f8a5"  # FROZEN rev 1, Wed 9 Dec 2026 (owner: "approve rev 1, then build the breakout study")
 SEED = 20261209
 N_BOOT = 10_000
 CONF = 0.90

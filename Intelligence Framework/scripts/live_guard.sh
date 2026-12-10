@@ -5,15 +5,15 @@
 #   live_guard <LOG-RELPATH>
 #
 # launchd runs whatever is checked out in $PROJ. From 2026-09-16 to
-# 2026-09-29 that was an unmerged, unreviewed branch, and 13 days of briefs
-# and nightly grading ran on it without anyone noticing. Development happens
+# 2026-09-29 that was an unmerged, unreviewed branch, and 13 days of
+# scheduled runs used it without anyone noticing. Development happens
 # in git worktrees; the project folder stays on main. When it is not on
 # main, every scheduled run says so in its log and as a LIVE BRANCH
 # notification, exempt from the mute (ruling Y1, 2026-11-30).
 #
-# On 2026-11-01 an unreviewed edit left levels_context.py unparseable on
-# main itself. entry_confirmation imports it inside `try/except Exception`,
-# so the brief would have run on with its key-level check quietly off. So
+# On 2026-11-01 an unreviewed edit left a live module unparseable on main
+# itself. Its importer loaded it inside `try/except Exception`, so the
+# scheduled run would have gone on with a check quietly off. So
 # the guard also alerts when any TRACKED code file (*.py, *.sh) under $PROJ
 # differs from HEAD, staged or not, and names the files, marking any Python
 # file that does not parse. Docs and ledgers are not code and never alert;

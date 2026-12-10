@@ -1,6 +1,8 @@
 """gold_morning_window_study.py — GMW-1, gold's 4-7 AM PT window
 (docs/specs/gold_morning_window_spec.md, signed and frozen 2026-11-17 at
-sha256 27d6738ccf8dbdda18417aebc8fc89373f5a8926bbdf1cca69f4ecc24d357326).
+# 2026-12-10 owner ruling (gold only): spec background lines removed, no rule changed;
+# old -> new: 27d6738ccf8dbdda18417aebc8fc89373f5a8926bbdf1cca69f4ecc24d357326 (as frozen and run; git 9e97244) -> a6f610061c8f715771cd8c51d3300c3dba64bfc6eac74dbb22b94b8b93d65796
+sha256 a6f610061c8f715771cd8c51d3300c3dba64bfc6eac74dbb22b94b8b93d65796).
 
 usage:
   python3 -I gold_morning_window_study.py counts <legs_archive_dir>
@@ -47,7 +49,9 @@ from power_check import bootstrap_lower_bound, bootstrap_upper_bound  # noqa: E4
 
 PT, NY = ZoneInfo("America/Los_Angeles"), ZoneInfo("America/New_York")
 SPEC = os.path.join(ROOT, "docs", "specs", "gold_morning_window_spec.md")
-SPEC_SHA = "27d6738ccf8dbdda18417aebc8fc89373f5a8926bbdf1cca69f4ecc24d357326"
+# 2026-12-10 owner ruling (gold only): spec background lines removed, no rule changed;
+# old -> new: 27d6738ccf8dbdda18417aebc8fc89373f5a8926bbdf1cca69f4ecc24d357326 (as frozen and run; git 9e97244) -> a6f610061c8f715771cd8c51d3300c3dba64bfc6eac74dbb22b94b8b93d65796
+SPEC_SHA = "a6f610061c8f715771cd8c51d3300c3dba64bfc6eac74dbb22b94b8b93d65796"
 DATA = {"H1": ("XAU_USD_H1.csv", "eabec6652e055540b256aa743971a1a5aa5cbb459e94b4887da6f28b8e02a4be"),
         "D": ("XAU_USD_D.csv", "6202a13d86459d2d3453c31ea9ddf40a3aca44243a6d4ff75bf3d0c165d0e3ca")}
 EVENTS = (os.path.join(HERE, "us_events_2005_2013.csv"),

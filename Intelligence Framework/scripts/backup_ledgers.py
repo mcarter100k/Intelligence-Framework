@@ -2,16 +2,17 @@
 backup_ledgers.py — dated, hash-verified copies of every evidence file
 (docs/specs/safe_ledger_writes_spec.md). Stdlib only; always exits 0.
 
-Runs at the START of the nightly outcome wrapper, before the grader rewrites
-anything, so a bad grader write is always recoverable from that day's copy.
+Run it by hand (python3 scripts/backup_ledgers.py) before anything that
+rewrites a ledger, so a bad write is recoverable from that run's copy. No
+scheduled job runs it.
 
   backups/<UTC stamp>/<files>     one folder PER RUN, named by its UTC time
   backups/<UTC stamp>/MANIFEST.txt (e.g. 2026-09-30T221512Z); never
                                   overwritten (name, bytes, sha256 per file)
 
   Per run, not per day (review R1/R6): a daily slot keyed by UTC date could
-  be taken by a late-firing run, so the next day's grader ran with no fresh
-  backup; and replacing an existing day folder could delete a complete one.
+  be taken by a late-firing run, leaving the next day with no fresh backup;
+  and replacing an existing day folder could delete a complete one.
 
 Each file is copied while holding that file's ledger lock (so the copy is a
 consistent snapshot), then re-hashed; the day folder is built under a temp
@@ -21,7 +22,6 @@ folder can never look complete.
 Stdout protocol (one line):
     backup <stamp>: N files, B bytes, all sha256 verified -> backups/<stamp>
     BACKUP FAILED: <reason>
-The wrapper runs the grader ONLY after the success line (review R2/R10).
 Restore a file:   cp backups/<stamp>/<name> <name>   (check MANIFEST.txt first)
 
 Honest limit: this protects against a bad write or a crash, NOT against
@@ -37,13 +37,8 @@ from datetime import datetime, timezone
 
 PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EVIDENCE = [
-    "regime_classification_log.csv", "session_context_log.csv",
-    "shadow_signal_log.csv", "trade_signal_log.csv", "excluded_rows.csv",
-    "trades.csv", "pre_trade_journal.csv", "trade_log.csv",
-    "notification_log.csv",   # docs/specs/notification_ledger_spec.md
-    "idea_journal.csv", "trader_review_log.csv",   # scripts/trader_review.py
+    "notification_log.csv",      # docs/specs/notification_ledger_spec.md
     "release_actuals_log.csv",   # release_actuals.py (release_actuals_spec.md)
-    os.path.join("logs", "health_state.json"),
 ]
 
 

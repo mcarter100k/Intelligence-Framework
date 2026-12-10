@@ -270,7 +270,8 @@ starts; 246 and 281 failed swings; 8,321 base windows.
 ## Caveat added 2026-11-30 (incident I34, finding R51)
 
 The engulfing and "engulfing at a level" cells use the live rule
-(`entry_confirmation._detect_engulfing`), as the spec required. That rule
+(`_detect_engulfing`, then in the live entry-confirmation module, now
+`market_basics._detect_engulfing`), as the spec required. That rule
 needs the candle to open at or beyond the previous candle's body. On gold,
 each open sits within cents of the previous close, so that condition is
 often decided by cents:

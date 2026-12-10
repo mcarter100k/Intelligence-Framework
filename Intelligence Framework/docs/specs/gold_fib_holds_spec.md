@@ -1,5 +1,7 @@
 # Spec GFH-1: do gold pullbacks hold at Fibonacci levels more than at other prices? (descriptive pre-registration draft)
 
+> 2026-12-10, owner ruling (gold only): background lines about the earlier currency-pair studies were removed. No rule, number, cell or verdict changed. The spec as frozen and run is in git history at 9e97244 (sha256 b8ff2338525ed8c0…).
+
 **Status: FROZEN rev 2, Wed 9 Dec 2026.**
 - **Owner sign-off:** "approve the fib spec", Wed 9 Dec 2026.
 - Rev 2 adds only the freeze notes (§8.3) and the full-step mutation record
@@ -18,12 +20,11 @@
 - **Free zone:** a study, its tests, and data outside the repo.
 
 **Why.** Every Fibonacci result so far measures something else:
-- **R39 and R48** measured how often a pullback *reaches* each level on one
+- **R48** measured how often a pullback *reaches* each level on one
   4-hour detector (gold: 23.6% reached by 93–100%, 38.2% by 71–90%, 50% by
   59–75%, 61.8% by 44–60%). Reaching is not holding.
-- **R37 and R38** (GBP) and **R52–R55** (gold) graded entries at 38.2% (and
-  50% on GBP) as trades. They test a full trade, not whether the level
-  itself stops price.
+- **R52–R55** (gold) graded entries at 38.2% as trades. They test a full
+  trade, not whether the level itself stops price.
 - **Nothing has asked whether price turns *at* a Fibonacci ratio more often
   than at a nearby ratio that is not one.** That comparison is the whole
   study: any line drawn on a chart "holds" some of the time. A level is

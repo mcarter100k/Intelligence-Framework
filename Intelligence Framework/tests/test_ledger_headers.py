@@ -1,10 +1,9 @@
 """
-test_ledger_headers.py — header-vs-schema check
-(docs/specs/exclusion_registry_spec.md item 3, team-directed 2026-09-16).
+test_ledger_headers.py — header-vs-schema check (team-directed 2026-09-16).
 
 FOURTH MEMBER of the divergence-without-detection family: a connection
-between a module and its own file on disk. In 2026-09 the GBP
-`trade_signal_log.csv` sat TWO columns behind its writer's schema and
+between a module and its own file on disk. In 2026-09 a ledger sat TWO
+columns behind its writer's schema and
 nothing noticed, because nothing compared the ledger's header against the
 schema of the module that writes it.
 
@@ -35,17 +34,9 @@ def _schema(module_name, attr):
 
 
 # (ledger filename, module, attribute holding the schema)
-# 2026-12-10: the GBP ledgers (regime, session context, trade signal,
-# shadow, trades, pre-trade journal) and their writers were removed with the
-# GBP framework (owner ruling, validation_log).
 LEDGERS = [
-    # held with scripts/trader_review.py pending the owner's ruling
-    ("excluded_rows.csv",             "exclusions",               "FIELDS"),
     # docs/specs/notification_ledger_spec.md; the writer lives in scripts/
     ("notification_log.csv",          "notification_ledger",      "FIELDS"),
-    # foundation/trader_review.md; the writer lives in scripts/
-    ("idea_journal.csv",              "trader_review",            "IDEA_FIELDS"),
-    ("trader_review_log.csv",         "trader_review",            "REVIEW_FIELDS"),
     # docs/specs/release_actuals_spec.md
     ("release_actuals_log.csv",       "release_actuals",          "FIELDS"),
 ]
@@ -100,8 +91,8 @@ def test_every_ledger_in_the_repo_is_covered():
 
 def test_the_check_fires_on_a_drifted_header(tmp_path):
     """The guard must be shown to fire. The real historical case (2026-09-16)
-    was trade_signal_log.csv missing two columns its writer had; that GBP
-    ledger is gone (2026-12-10), so the same shape is planted in the
+    was a ledger missing two columns its writer had; that ledger is gone
+    (2026-12-10), so the same shape is planted in the
     notification ledger's schema. It calls the SAME header_drift() the live
     check uses (the first version rebuilt the comparison inline and passed
     even if the real check was broken, 2026-09-29 audit)."""

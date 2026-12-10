@@ -1,6 +1,6 @@
 """
 artifact_freshness.py — evidence-artifact staleness check for the weekly
-heartbeat (regime_log_restore spec item 4a). Silence must never again mean
+heartbeat. Silence must never again mean
 "fine": a six-week ledger outage in 2026 was invisible because nothing
 watched last-write ages.
 
@@ -14,20 +14,12 @@ Stdout: one line per artifact —
     "fresh: <name> — <age>h old (file time; cadence <N>h)"  or
     "STALE: <name> — last write <age>h ago (file time), expected within <N>h"
     ("STALE: <name> — MISSING" when the file does not exist)
-    "DUE: <name> — ..." for a HUMAN-written file past its cadence: a
-    reminder only, never a failure (visible_failures_spec D5).
 Exit 0 always (exit-0 discipline: the watcher never breaks the runs).
 
 Cadence basis (informed priors, revisit with operating data):
   calendar.csv    192h  — weekly fetch + midweek retry (scheduled_calendar.sh)
-  storylines.md   216h  — weekly Sunday session (written by the owner)
 
-2026-12-10: the GBP/AUD and GBP/JPY ledgers (regime, session context,
-shadow and trade-signal logs) and their writers were removed with the GBP
-framework (owner ruling, validation_log 2026-12-10), and with them the
-launchd "stopped" handling and the regime/trade-signal agreement check.
-
-READ-SIDE INVENTORY (added 2026-09-16, level_source_repair_spec guard A).
+READ-SIDE INVENTORY (added 2026-09-16).
 Every artifact the live path READS is accounted for here, either by
 carrying a cadence above or by appearing in READ_SIDE_NO_CADENCE with a
 stated reason. A cadence is only meaningful where one is genuinely
@@ -46,7 +38,6 @@ PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # (relative path, expected cadence in hours)
 CADENCES = [
     ("calendar.csv",  192),
-    ("storylines.md", 216),
 ]
 
 
@@ -87,12 +78,6 @@ def read_side_lines(proj: str | None = None) -> list[str]:
     return lines
 
 
-# Written by a HUMAN, not by a live job (docs/specs/visible_failures_spec.md
-# D5). Rule 8: a cadence requires a live writer. Past-due renders as a DUE:
-# reminder, never a STALE: failure.
-HUMAN_WRITTEN = {"storylines.md"}
-
-
 def check(now: float | None = None, proj: str | None = None) -> list[str]:
     """Return the per-artifact report lines."""
     now = time.time() if now is None else now
@@ -100,19 +85,12 @@ def check(now: float | None = None, proj: str | None = None) -> list[str]:
     lines = []
     for rel, cadence_h in CADENCES:
         path = os.path.join(proj, rel)
-        human = rel in HUMAN_WRITTEN
         try:
             age_h = (now - os.path.getmtime(path)) / 3600.0
         except OSError:
-            lines.append(f"DUE: {rel} — MISSING (written by you; a reminder, "
-                         f"never a run failure)" if human
-                         else f"STALE: {rel} — MISSING")
+            lines.append(f"STALE: {rel} — MISSING")
             continue
-        if age_h > cadence_h and human:
-            lines.append(f"DUE: {rel} — last written {age_h:.0f}h ago, your "
-                         f"cadence is {cadence_h}h (a reminder, never a run "
-                         f"failure)")
-        elif age_h > cadence_h:
+        if age_h > cadence_h:
             lines.append(f"STALE: {rel} — last write {age_h:.0f}h ago "
                          f"(file time), expected within {cadence_h}h")
         else:

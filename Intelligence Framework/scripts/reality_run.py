@@ -29,10 +29,6 @@ Exit: the target's exit code; 2 if the project changed; 3 if the
 target reported a failure (a BRIEFING FAILED line, a traceback) even with
 exit code 0. (gold_briefing.py itself exits 3 when the gold market is
 closed: read the output, not only the code.)
-
-2026-12-10: the `brief` and `grader` targets (the GBP decision brief and
-nightly grader) and their failure markers were removed with the GBP
-framework (owner ruling, validation_log 2026-12-10).
 """
 from __future__ import annotations
 
@@ -133,8 +129,8 @@ def reality_run(project: str, argv: list[str], code: str | None = None,
         return 2
     print("  project files    : UNCHANGED (verified by hash)")
     if failed:
-        # A target can exit 0 even when it prints a failure (the GBP brief
-        # rendered error pages that way), so the exit code alone cannot
+        # A target can exit 0 even when it prints a failure (an earlier
+        # brief rendered error pages that way), so the exit code alone cannot
         # certify a run. A failure is not REALITY.
         print(f"##ALERT## TARGET REPORTED FAILURE ({failed}): this is NOT a "
               f"valid REALITY GATE. See {work}/stdout.txt")

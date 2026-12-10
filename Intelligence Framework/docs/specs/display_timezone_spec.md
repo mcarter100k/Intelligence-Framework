@@ -4,6 +4,10 @@
 human reads renders in ONE configurable zone; internals stay UTC.
 **Branch:** `feat/display-timezone`. Merge held for review.
 
+> **2026-12-10:** the parts about the retired currency-pair framework (its
+> brief, filter, journal and studies) were removed from this spec (owner
+> ruling: the repo is gold only). The original is in git history at 9e97244.
+
 ## 1. One config, one helper
 
 New root module `display_time.py` (added to the PROTECTED list — it sits
@@ -20,23 +24,14 @@ database, same config variable, no second conversion path.
 
 ## 2. Converted render sites (survey-complete)
 
-- `decision_brief` header timestamp (was "%H:%M UTC").
-- Market-closed note (`_market_status`): "Next open Sun 2:00 PM PDT." —
-  converted at the source; the machine field `next_open_utc` becomes true
-  ISO-UTC ("…T21:00:00Z", consumed by nothing today, verified by grep).
-- News gate: `check_news_gate` result gains `event_time_utc` (ISO-Z,
-  additive; window math untouched). The filter's stand-down reason and
-  setup_check's CLOCK line append "(at 11:00 PM PDT)" from it.
+- Render sites of the retired currency-pair framework (its brief header,
+  market-closed note, news-gate reason, pre-trade check and journal) were
+  converted here; they were removed with it on 2026-12-10.
 - Wrapper "=====" block headers + the calendar-fetch header line
   (brief/outcomes/heartbeat) via the TZ-env date form. Log FILENAMES
   (brief_<date>.log) are organizational, not prose — unchanged.
 - `health_state.py status()` (rendered by the weekly heartbeat) shows
   last-success in display time; `health_state.json` storage stays UTC.
-- `latest_brief.log` inherits the converted wrapper headers.
-- Digest text: verified to carry no timestamps. `trade_logger`
-  prompts/echo: verified to render no times — nothing to convert (the
-  directive listed it; the survey found only ledger-internal UTC stamps,
-  untouched by rule 3).
 
 ## 3. Untouched, with verification
 
@@ -45,25 +40,20 @@ health_state.json contents, dedup keys, launchd schedules, market-hours
 logic (Sun 21:00 UTC open), calendar window math. **calendar.csv storage
 verified UTC-aware:** `calendar_fetch._parse_events` converts every event
 via `astimezone(timezone.utc)` before writing naive-UTC "YYYY-MM-DD
-HH:MM" (docstring states it; code line confirms it); today's
-"2026-09-11 06:00" GBP GDP row is 06:00 UTC (= 07:00 London release);
-`news_gate` compares naive-UTC to naive-UTC. Display converts; gating
-compares in UTC.
+HH:MM" (docstring states it; code line confirms it); an event
+row at "2026-09-11 06:00" is 06:00 UTC (= 07:00 London);
+calendar comparisons are naive-UTC to naive-UTC. Display converts;
+window math compares in UTC.
 
 ## 4. Gates
 
 - **Gate 1:** helper pinned on a January date (PST) and a July date
-  (PDT), all three styles; env override honored; news gate fires at the
-  IDENTICAL UTC instant with DISPLAY_TZ = LA / New York / UTC; official
-  decisions byte-identical; rendered header/note/clock sweep contains no
-  bare "UTC" (machine fields and ledgers exempt); the filter's pinned
-  reason updated to carry the local-time parenthetical.
-- **Gate 2 (REALITY):** live brief, live setup_check, and a real digest
-  run rendered in LA time; the CLOCK line showing Friday's UK GDP
-  (2026-09-11 06:00 UTC) as Thu 11:00 PM PDT — exercised against the real
-  calendar.csv with the gate's own `now` parameter placed inside the
-  2-hour window (real file, real code path, controlled clock — the
-  release itself is Friday).
+  (PDT), all three styles; env override honored; rendered header/note/clock
+  sweep contains no bare "UTC" (machine fields and ledgers exempt). (The
+  gate and decision checks of the retired framework went with it.)
+- **Gate 2 (REALITY):** real runs rendered in LA time against the real
+  calendar.csv (at the time, the retired framework's brief and its
+  pre-trade check).
 
 ## Addendum (2026-09-10): the view's "today" is the display day
 
@@ -118,16 +108,17 @@ helper:**
 |---|---|---|
 | Heartbeat header (`weekly_heartbeat.sh`) | `===== heartbeat 2026-11-15 12:30:06 PST =====` | `===== heartbeat Sun 15 Nov 2026 12:30 PM PT =====` |
 | Heartbeat calendar line | `newest 2026-11-19 00:30` (UTC, unlabelled) | `newest Wed 18 Nov 2026 4:30 PM PT` |
-| Heartbeat freshness STALE line (`artifact_freshness.py`) | `first: GBP_AUD 2026-11-17T15:30Z` | `first: GBP_AUD Tue 17 Nov 2026 7:30 AM PT` |
+| Heartbeat freshness STALE line (`artifact_freshness.py`) | `first: <row> 2026-11-17T15:30Z` | `first: <row> Tue 17 Nov 2026 7:30 AM PT` |
 | Latest-run view (`latest_view.py`) | `LATEST RUN — 2026-11-17 07:30:05 PST`; today's runs as `2026-11-17 02:33:55 PST …`; the copied block began with its `=====` log header | `LATEST RUN — Tue 17 Nov 2026 7:30 AM PT`; today's runs as `2:33 AM PT …`; the log header line is not repeated under LATEST RUN |
 | Gold alert prototypes (`studies/ccd1_arrival_lastweek.py`, `studies/ccd1_prototype.py`) | `Sun 11-15 18:00 PT` | `Sun 15 Nov 6:00 PM PT` |
 
-**Already routed through the helper (they change label only):** the decision
-brief header, the market-closed note, the news-gate stand-down reason,
-setup_check's CLOCK line, the US-events lines, and the heartbeat health line.
+**Already routed through the helper (they change label only):** at the time,
+the render sites of the retired currency-pair framework (removed
+2026-12-10).
 
 **Unchanged, by the directive's own exclusion:**
-- the `=====` run headers inside the brief, outcomes and calendar day logs.
+- the `=====` run headers inside the calendar day logs (and, at the time,
+  the retired brief and outcomes logs).
   They are log records, and `run_count.py`, `latest_view.py` and two
   studies parse them in their 24-hour form;
 - the log filenames;
@@ -135,8 +126,6 @@ setup_check's CLOCK line, the US-events lines, and the heartbeat health line.
 
 **Not converted in this change (reported, not hidden):** older report-only
 studies print hour-of-day tables with 24-hour labels. Examples are
-`session_movement_study.py`, `session_movement_compare.py`,
-`gbpaud_personality_profile.py`, `gbpaud_scouting_verify.py`,
 `markup_swings.py`, `gold_spread_windows.py`, `gold_2026_release_reactions.py`
 and `history_monday_open_check.py`. Their committed results are methodology
 records and are not rewritten. Any of them that is run again for the owner
@@ -154,4 +143,5 @@ is converted first.
   - Mutation tests: put the helper back on a 24-hour clock and drop each
     route. Each one must fail a test.
 - **Gate 2.** Real runs through `scripts/reality_run.py`: the decision
-  brief, the heartbeat and the gold replay. Their actual output is shown.
+  brief (since retired), the heartbeat and the gold replay. Their actual
+  output is shown.

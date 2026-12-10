@@ -15,27 +15,18 @@ evidence says no, gold stays a practice chart (§5).
 - Gold is **not tradeable** on the OANDA account. It is a paper and markup chart.
 - We have 2006–2013 and 2021–2026 price history, and one study of when gold
   moves during the day.
-- No rule has been tested on gold. Nothing from the 42 GBP findings
-  transfers until it is measured on gold.
+- No rule has been tested on gold. Nothing from findings on other
+  instruments transfers until it is measured on gold.
 
 ---
 
-## 0b. Gold only: GBP pairs stopped (owner ruling M1, 2026-11-17)
+## 0b. Gold only (owner ruling M1, 2026-11-17; removal ruling 2026-12-10)
 
-**Every GBP/AUD and GBP/JPY job, alert and candidate logging is stopped.**
-The jobs are unloaded, not deleted.
-
-**The three shadow candidates are retired by this decision, not by a
-verdict.** Their episode counts are frozen where they stand
-(`foundation/candidates.md`):
-- EARLY_MOMENTUM_v2: 6;
-- THRUST_PULLBACK: 2;
-- MOMENTUM_JOIN: 2.
-
-**R40–R42's open retirement question is closed by owner ruling.**
-
-**Kept intact:** R37–R46, the ledgers and the candidate history. The cost
-of keeping them is zero.
+On 2026-11-17 every job, alert and candidate of the framework's earlier
+currency-pair work was stopped. On 2026-12-10 the owner ruled it removed
+from the repo entirely ("everything in this repo should be gold only"); it
+remains in git history. This plan's references to it were removed the same
+day.
 
 **Live gold work now goes through CCD-1**
 (`docs/specs/configuration_detector_spec.md`), in this order (M6):
@@ -67,14 +58,14 @@ or order permission for gold exists to verify against.
 |---|---|---|
 | A1 swing tool in dollars | **DONE**, except one check (below) | validation_log 2026-11-14 "GOLD PHASE A"; merge b72490f |
 | A1 check: one printed swing price matches the same candle on the owner's TradingView | **NOT CHECKED.** Only a candle close was matched (3884.685), not a swing price | To do with the owner in the W47 markup |
-| A2 idea log takes gold as practice | **DONE** | Same entry; reality run logged, scored and reviewed a gold idea in a temp copy |
+| A2 idea log takes gold as practice | **REMOVED by owner ruling 2026-12-10** (was DONE 2026-11-14): the idea log (`scripts/trader_review.py`) belonged to the retired currency-pair framework, had never been used, and was deleted with it | validation_log 2026-11-14 "GOLD PHASE A" (the build) |
 | A3 playbook gold section | Open; waits for O3 (the W47 Friday review) | — |
 | B weekly reps | Starts W47 (2026-11-16) | — |
 | **C1 move size in percent of price** | **DONE: R47** (descriptive) | validation_log 2026-11-16 "GOLD C1/C3"; `studies/gold_move_size_report.md` |
 | **C2 breakouts** | **DONE: R45** (descriptive) | validation_log 2026-11-14 "GOLD BREAKOUT STUDY (C2)"; `studies/gold_breakout_report.md`; merge d0f55be |
 | **C3 pullback depth** | **DONE: R48** (descriptive) | Same entry; `studies/gold_pullback_depth_report.md` |
 | C4–C6 | Not started | — |
-| **Price-action program screen (M41)** | **Done 2026-11-17** (`docs/reports/gold_program_screen.md`): every GBP replication shelved; never-tested patterns unscreenable by M41 (no estimate) and able to see only edges of +0.19R or more; recommended reading: nothing survives | owner rulings E1–E8 |
+| **Price-action program screen (M41)** | **Done 2026-11-17** (`docs/reports/gold_program_screen.md`): every replicated earlier rule shelved; never-tested patterns unscreenable by M41 (no estimate) and able to see only edges of +0.19R or more; recommended reading: nothing survives | owner rulings E1–E8 |
 | **Hand-drawn zones (the owner's journal)** | **Starts Friday 2026-11-20**: forward Friday scoring of the weekly markup zones; exploratory (20 zones ≈ the futility minimum; no prior estimate) | owner ruling E5 |
 | **F: one rule tested (GMW-1, the 4–7 AM PT window)** | **DONE: R49, REFUTED both cells** (2026-11-17), run ahead of Phases C4–C6 and E with owner sign-off and placeholder costs | validation_log 2026-11-17 "GMW-1 RESULT"; `studies/gold_morning_window_result.md` |
 | **GLS-1 lower-timeframe structure (descriptive)** | **DONE: R50** (2026-11-17), 2021–2026 only: no 30/15/5-minute entry beat the 4-hour entry; tight stops took out most winners; patterns resolved like the drift; pullback depth carries a base rate and nothing separates continuation from reversal. Costs are placeholders (§0a) | `docs/reports/gold_ltf_structure_report.md`; rulings F1–J5 |
@@ -82,12 +73,12 @@ or order permission for gold exists to verify against.
 
 **Where the build differed from this plan (recorded, not hidden):**
 - **A1:** gold prices print with **3** decimals, not the 2 written in A1. That is OANDA's precision and matches the owner's TradingView (3,884.685).
-- **A2:** the spread is **OANDA's measured quote, $0.47** (median ask − bid at the hourly close, 720 candles 2026-10-01 → 11-13 PT), labelled as not a venue's spread. A2 said "marked unmeasured until Phase E"; a measured proxy was judged more honest than zero. A venue's own spread still comes from Phase E.
+- **A2 (removed 2026-12-10):** the spread was **OANDA's measured quote, $0.47** (median ask − bid at the hourly close, 720 candles 2026-10-01 → 11-13 PT), labelled as not a venue's spread. A2 said "marked unmeasured until Phase E"; a measured proxy was judged more honest than zero. A venue's own spread still comes from Phase E.
 - **C ordering:** C2 ran before C1 at the owner's request ("start your breakout study now"). C2 measures distance in daily average ranges (ATR) directly, so it did not need C1's percent-of-price unit.
 
 **Found while building, open for the team:**
 - **T4:** `scripts/reality_run.py --code <worktree> script <relative path>` runs the live folder's script, not the worktree's. Script paths resolve against the current directory (line 189), so a branch check can certify `main`'s code. Fix in its own `scripts/` task.
-- **T5:** `studies/markup_swings.py` fetches 150 monthly candles, which reach back to mid-2014, inside the 2014–2021 span (sealed for the GBP pairs; proposed for gold under T1). The data map does not say whether a monthly chart read counts. Either rule that it does not, or start the monthly fetch at 2021-04-26.
+- **T5:** `studies/markup_swings.py` fetches 150 monthly candles, which reach back to mid-2014, inside the 2014–2021 span (the sealed exam span; proposed for gold under T1). The data map does not say whether a monthly chart read counts. Either rule that it does not, or start the monthly fetch at 2021-04-26.
 
 **Low priority, not a live candidate (owner rulings R10 and A3, 2026-11-16):** gold's low is set by 7 AM PST on 73.1% of days (+6.0 SE above a driftless baseline) while its high is at chance (67.0%), 2021–2026. That span was mostly rising, and "low early, high late" is what upward drift produces, so the asymmetry may be drift, not an overnight-versus-daytime effect. Not worth specifying until it is tested against a drift-matched baseline (`docs/reports/timing_claims_sweep.md`).
 
@@ -131,7 +122,7 @@ phase does not repeat them.
 |---|---|---|---|---|
 | T1 | Team | Declare gold's 2014-01-01 → 2021-04-25 its **sealed exam** now, before anything fetches it, as a dated amendment to `docs/specs/data_map_spec.md` | **Yes.** It is the only gold data nobody has looked at, and an exam can only be sealed before it is seen. **Note (2026-11-14):** the markup tool's monthly fetch has already shown gold's monthly candles from that span (a 2015 low printed in the Phase A before-run; see T5). No daily, 4-hour or hourly gold bar from 2014–2021 has been fetched | Phase F5; also guards Phases C and D from fetching it by accident |
 | T2 | Team | All gold studies start at the **2006-03-21** session (gold's first OANDA hours have no 4-hour bar; validation_log 2026-11-05) | **Yes**, the same choice the leg study made. **ADOPTED 2026-11-14** for C2, following the leg study's owner-approved start; noted for the team rather than waited on | Phase C |
-| T3 | Team | Gold may be added to `studies/research_archive.py`'s span labels (STUDY / USED / FORWARD), so every gold bar carries its span | **NO RULING NEEDED (2026-11-14):** it already exists. `~/intel_study_archives/research_archive_legs/XAU_USD_D.csv` labels every gold bar by span, and its hash matches the archive manifest | — |
+| T3 | Team | Gold may be added to the study archive's span labels (STUDY / USED / FORWARD), so every gold bar carries its span | **NO RULING NEEDED (2026-11-14):** it already exists. `~/intel_study_archives/research_archive_legs/XAU_USD_D.csv` labels every gold bar by span, and its hash matches the archive manifest | — |
 | O1 | Owner | Day trading, swing trading, or both? | Keep both open until Phase E's sizing table. The account size may decide it. **Owner ruling 2026-11-19: both.** | Phase F thesis |
 | O2 | Owner | Which venues can you open where you live? | Owner research (Phase E1). **Owner ruling 2026-11-19: stay where we are for now** (no venue search yet; gold stays paper-only and every gold verdict stays uninterpretable per §0a) | Phases E, F costs, G |
 | O3 | Owner | Add gold's dollar thresholds to `markups/README.md` at a Friday review (the playbook changes one rule at a time) | Yes, at the W47 Friday review | Phase A3 |
@@ -146,14 +137,13 @@ claim.
 
 ### Phase A: make the tools speak dollars (small; can start now)
 
-**Why:** the markup tool and the idea log were built for GBP pairs. On gold
-they would print sizes in "pips" that are wrong by a factor of 10,000, or
-refuse the instrument.
+**Why:** the markup tool was built for currency pairs. On gold it would
+print sizes in "pips" that are wrong by a factor of 10,000.
 
 | Step | What | Where |
 |---|---|---|
 | A1 | Give `markup_swings.py` a unit table (`XAU_USD: 1.0`, labelled "dollars") instead of the FX-only pip rule. Print the live price with two decimals for gold | `studies/markup_swings.py` + a test |
-| A2 | Let the idea log accept `XAU_USD` as a **paper-only** instrument, with its own unit and a spread **marked unmeasured** until Phase E | `scripts/trader_review.py` + tests |
+| A2 | **Removed by owner ruling 2026-12-10** (the idea log was deleted). As planned: let the idea log accept `XAU_USD` as a **paper-only** instrument, with its own unit and a spread **marked unmeasured** until Phase E | (deleted) |
 | A3 | A short gold section in the markup playbook: zone width ≤ about half a day's move (≈ $45 now), "held" = about half a day's move away, ignore wicks in the 2 PM PT break, screenshot names `XAUUSD_W47_start.png` | `markups/README.md` (after O3) |
 
 **Done when:**
@@ -174,7 +164,7 @@ studies. Process scores mean something long before edge numbers do.
 |---|---|
 | B1 | Sunday: the owner's top-down read (monthly → hourly), then mentor review, then the saved markup. Exact swing prices from the markup tool |
 | B2 | Friday after 2 PM PT: score every zone (reached / held / broke / never reached) with gold's dollar thresholds. One lesson, at most one rule change |
-| B3 | Every gold setup seen, **long or short, taken or passed**, goes in the idea log with an outcome score and a process score |
+| B3 | Every gold setup seen, **long or short, taken or passed**, is logged with an outcome score and a process score. (The idea log this step named was removed on 2026-12-10; where these are logged is open.) |
 
 **Done when (first checkpoint):** 8 weeks scored (up to 48 zones) and 20 or
 more ideas logged. Then the first descriptive read of how gold zones behaved.
@@ -183,17 +173,17 @@ Below 20 in any count it is INSUFFICIENT and gets no verdict.
 ### Phase C: gold's basic facts (learning only; after A and T2)
 
 **Why:** every markup choice (zone width, whether to trust a break, how deep
-to expect a pullback, whether to hold through news) currently borrows
-GBP numbers. These studies replace them with gold's own. **All descriptive:
+to expect a pullback, whether to hold through news) borrowed numbers from
+other instruments. These studies replace them with gold's own. **All descriptive:
 no entries, no R, no claim that anything pays.** Each uses 2006–2013 and
 2021–2026, reported separately.
 
 | # | Question | Method to reuse | Why it matters |
 |---|---|---|---|
 | C1 | How far does gold move per day, 4 hours and hour, in percent of price, per era and today? | ATR as percent of price | Makes eras comparable; turns "$45 zones" into a rule that still works when gold is at $3,000 or $6,000 |
-| C2 | When price closes beyond a confirmed daily swing (3 candles each side), how often is it back inside within 3 days? By how far the break went (in daily ranges). **Upside and downside breaks separately** | R24's method | Tells you whether to trust a breakout or expect a fake |
-| C3 | How deep does gold's first pullback go (23.6 / 38.2 / 50 / 61.8%)? **Pullbacks in rallies vs bounces in falls** | R39's leg definition (`first_pullback_study_spec.md` §4) | Where to put zones and stops on a gold fib |
-| C4 | Do US CPI, jobs and Fed days give gold bigger ranges? How much of the day-0 move is kept by days 1, 3 and 5? | R35/R36 (`us_event_reaction_spec.md`) and R25. The 2005–2013 event table exists (`studies/us_events_2005_2013.csv`); a 2021–2026 table must be assembled and checked | Whether to stand aside, or hold, around US news |
+| C2 | When price closes beyond a confirmed daily swing (3 candles each side), how often is it back inside within 3 days? By how far the break went (in daily ranges). **Upside and downside breaks separately** | The markup's swing rule (`docs/specs/gold_breakout_study_spec.md`) | Tells you whether to trust a breakout or expect a fake |
+| C3 | How deep does gold's first pullback go (23.6 / 38.2 / 50 / 61.8%)? **Pullbacks in rallies vs bounces in falls** | The first-pullback leg detector (`docs/specs/first_pullback_study_spec.md` §4) | Where to put zones and stops on a gold fib |
+| C4 | Do US CPI, jobs and Fed days give gold bigger ranges? How much of the day-0 move is kept by days 1, 3 and 5? | A paired baseline around each release (same weekday, ±28 days). A 2005–2013 US event table exists (`studies/us_events_2005_2013.csv`); a 2021–2026 table must be assembled and checked | Whether to stand aside, or hold, around US news |
 | C5 | Do falls behave differently from rallies? Speed (percent per day), length in days, and how deep the counter-moves go | New, using C3's legs | The core of trading both directions: a short may need different stops and targets from a long |
 | C6 | How big are weekend gaps, and how often does one jump past the smallest allowed stop (0.3 of a day's move)? | New | Whether a swing trade can hold over a weekend |
 
@@ -220,7 +210,7 @@ unless a later pre-registered test earns that.
 |---|---|
 | D1 | Fetch, outside the repo, with hashes: the US 10-year real yield and a broad dollar index (FRED), and weekly futures positioning for gold (CFTC). Store under `~/intel_study_archives/gold_drivers/`. Positive control: three hand-picked dates match the source website |
 | D2 | Descriptive: the rolling 1-year correlation of weekly gold moves with changes in real yields and in the dollar, per era. Shows when the textbook link held and when it broke (reported 2022–2024) |
-| D3 | The owner writes one gold line a week (rates, dollar, positioning, what that suggests) in the markup file, logged so it can be graded later. **First, test that whatever reads that line actually finds it.** The `storylines.md` parser once found zero biases in the real file (inventory, Macro section) |
+| D3 | The owner writes one gold line a week (rates, dollar, positioning, what that suggests) in the markup file, logged so it can be graded later. **First, test that whatever reads that line actually finds it.** A notes parser of the retired framework once found zero entries in the real file |
 
 **Done when:** the archive is verified (positive control shown), the D2 report
 is logged, and four weeks of D3 lines exist.
@@ -235,7 +225,7 @@ than it makes, is not a plan. This phase may decide day versus swing on its own.
 | E1 | For each venue you can open: the instrument (spot, micro futures = 10 oz, standard futures = 100 oz), dollars per $1 move, commission, typical spread in quiet hours **and at 5:30 AM PT news**, margin, overnight cost, trading hours |
 | E2 | Sizing table: account size × risk per trade (0.25 / 0.5 / 1%) × stop ($27 / $45 / $90 / $135, i.e. 0.3 / 0.5 / 1 / 1.5 days' move) → how many contracts, or "cannot size" |
 | E3 | **If futures:** the chart you mark up must be the futures chart, or the gap to spot must be stated. Futures sit apart from spot by the carry and roll every quarter. Levels drawn on OANDA spot do not transfer one-to-one. Feed validation comes before any statistic (methodology) |
-| E4 | Overnight cost: spot charges nightly financing; futures build it into the price. Either way it goes into the Phase F cost model (financing was the size of the edge on GBP/JPY, R32) |
+| E4 | Overnight cost: spot charges nightly financing; futures build it into the price. Either way it goes into the Phase F cost model (financing can be as large as a plausible edge) |
 
 **Done when:** one venue is chosen, with its spread measured on its own
 platform at the quiet hours and the busy hours, and the cost model is written
@@ -245,8 +235,8 @@ into the Phase F spec.
 
 **Why:** this is where an edge is found or ruled out. It comes last because
 choosing a rule before knowing gold's basic behaviour and real costs is how
-the GBP candidates were born from a few memorable charts (and none showed an
-edge).
+this framework's earlier candidates were born from a few memorable charts
+(and none showed an edge).
 
 | Step | What |
 |---|---|
@@ -264,8 +254,8 @@ mean without the best episode, lower confidence bound, and costs included.
 
 | Step | What |
 |---|---|
-| G1 | Paper forward log of the frozen rule under a new candidate id with a fresh ledger. Adding gold to `shadow_signals.py` is a protected change, so it needs a spec and team review; a separate paper log is the free-zone alternative |
-| G2 | **Before the first real-money trade:** the circuit breaker (`session_guard.py`, `risk_config.py`) must be wired and exercised (AGENTS prerequisite), and extended so a gold position counts toward the two-position cap. Gold and the GBP crosses are only weakly linked week to week (weekly correlation −0.23 to +0.06, leg study, validation_log 2026-11-05), so gold counts as its own exposure. Protected modules: spec and team review |
+| G1 | Paper forward log of the frozen rule under a new candidate id with a fresh ledger, written to its own spec |
+| G2 | **Before the first real-money trade:** a circuit breaker (risk limits enforced by code) must exist, be wired and be exercised. The earlier one was never wired and was removed with the currency-pair framework on 2026-12-10. A gold one is a protected change: spec and team review |
 | G3 | Smallest size the venue allows. Every trade journaled. Both scores (outcome and process). No change to the rule; a change means a new id |
 
 **Done when:** 20 or more forward trades are graded before any claim about live
@@ -286,7 +276,8 @@ performance, and the circuit breaker is shown blocking a trade it should block.
 | F: one rule | B checkpoint, C, E, T1 | Agent + owner + team | Large | After those |
 | G: forward and live | A positive F verdict | All; team for G2 | Large | Only if F passes |
 
-**Suggested first week:** T1–T3 to the team, A1 and A2 built, W47 markup
+**Suggested first week:** T1–T3 to the team, A1 and A2 built (A2 since
+removed), W47 markup
 scored, and E1 started by the owner.
 
 ---

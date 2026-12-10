@@ -1,14 +1,10 @@
 """
-test_artifact_freshness.py — regime_log_restore spec item 4a (pinned).
+test_artifact_freshness.py — the artifact cadence check (pinned).
 
 Silence must never mean "fine": every artifact with a live writer has an
 expected cadence, and anything past it renders a STALE line that the weekly
 heartbeat turns into NEEDS ATTENTION. The cadence table itself is pinned —
 changing an expected cadence is a reviewed decision, not a drive-by edit.
-
-2026-12-10: the GBP ledgers (regime, session context, shadow, trade signal),
-their newest-row ageing, the stopped-writer handling and the N7 agreement
-check left with the GBP framework (owner ruling, validation_log 2026-12-10).
 """
 from _paths import ROOT
 import os
@@ -23,10 +19,8 @@ import artifact_freshness as af
 def test_cadence_table_pinned():
     assert af.CADENCES == [
         ("calendar.csv",  192),
-        ("storylines.md", 216),
-        # Old -> new 2026-12-10 (GBP removal): regime_classification_log.csv
-        # (72h), session_context_log.csv (72h) and shadow_signal_log.csv
-        # (504h) removed with their ledgers and writers.
+        # Old -> new 2026-12-10 (owner ruling: gold only): every other
+        # cadence was removed with the files it watched.
     ]
 
 
@@ -42,13 +36,10 @@ def test_fresh_and_stale_detection(tmp_path):
     now = time.time()
     proj = str(tmp_path)
     _touch(os.path.join(proj, "calendar.csv"),   50, now)    # fresh
-    _touch(os.path.join(proj, "storylines.md"), 240, now)    # past due (> 216h)
     lines = af.check(now=now, proj=proj)
     assert len(lines) == len(af.CADENCES)
     by_name = {ln.split(": ", 1)[1].split(" — ")[0]: ln for ln in lines}
     assert by_name["calendar.csv"].startswith("fresh:")
-    # Human-written: a DUE reminder, never a STALE failure (visible_failures_spec D5).
-    assert by_name["storylines.md"].startswith("DUE:")
 
 
 def test_a_calendar_past_its_cadence_is_stale(tmp_path):
@@ -62,10 +53,7 @@ def test_a_calendar_past_its_cadence_is_stale(tmp_path):
 
 def test_missing_artifact_is_stale(tmp_path):
     lines = af.check(now=time.time(), proj=str(tmp_path))
-    machine = [ln for ln in lines if "storylines.md" not in ln]
-    assert all(ln.startswith("STALE:") and "MISSING" in ln for ln in machine)
-    human = [ln for ln in lines if "storylines.md" in ln]
-    assert human and human[0].startswith("DUE:") and "MISSING" in human[0]
+    assert lines and all(ln.startswith("STALE:") and "MISSING" in ln for ln in lines)
 
 
 def test_check_never_raises_and_exits_zero(tmp_path):
@@ -80,15 +68,6 @@ def test_non_ledger_files_still_use_file_time(tmp_path):
     line = [ln for ln in af.check(now=now, proj=str(tmp_path))
             if "calendar" in ln][0]
     assert line.startswith("fresh:") and "file time" in line
-
-
-def test_a_due_human_file_never_renders_stale(tmp_path):
-    """D5: the wrapper fails a run on ^STALE: only."""
-    now = time.time()
-    _touch(os.path.join(str(tmp_path), "storylines.md"), 5000, now)
-    lines = af.check(now=now, proj=str(tmp_path))
-    story = [ln for ln in lines if "storylines.md" in ln][0]
-    assert story.startswith("DUE:") and not story.startswith("STALE:")
 
 
 def test_n7_a_crashing_check_fails_the_run(monkeypatch, capsys):

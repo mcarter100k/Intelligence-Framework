@@ -75,8 +75,8 @@ def bootstrap_lower_bound(rs: list[float], conf: float = 0.90,
 def bootstrap_upper_bound(rs: list[float], conf: float = 0.90,
                           iters: int = 10_000, seed: int = 7) -> float:
     """One-sided UPPER confidence bound on mean R by the same percentile
-    bootstrap: the futility test (docs/specs/futility_rule_spec.md) retires a
-    candidate whose upper bound is below +0.15R. The same skew makes it
+    bootstrap: the futility checkpoint (methodology M41) retires a candidate
+    whose upper bound is below +0.15R. The same skew makes it
     unreliable at small N, so it too is reported only from N >= 20 (M3)."""
     rng = random.Random(seed)
     n = len(rs)
@@ -113,7 +113,7 @@ def main() -> None:
     ap.add_argument("--threshold", type=float, help="pass threshold on avg R, for false-pass rate")
     ap.add_argument("--rs", type=float, nargs="+", help="observed per-episode R values")
     ap.add_argument("--cells", type=int, default=1,
-                    help="candidate x pair cells tested together (Sidak-adjusts alpha)")
+                    help="cells tested together (Sidak-adjusts alpha)")
     a = ap.parse_args()
     if a.cells < 1:
         ap.error("--cells must be >= 1")

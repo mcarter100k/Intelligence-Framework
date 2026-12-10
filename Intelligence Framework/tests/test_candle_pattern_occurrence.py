@@ -4,7 +4,7 @@ test_candle_pattern_occurrence.py
 Pins the measuring parts of studies/candle_pattern_occurrence.py (finding
 R51, incident I34) on hand-made candles: the open-gap closers, the bucket
 thresholds, the live-rule near-miss count and its cross-check against the
-real market_basics._detect_engulfing (moved from entry_confirmation 2026-12-10). No archive, no TA-Lib, no network.
+real market_basics._detect_engulfing. No archive, no TA-Lib, no network.
 """
 import os
 import sys

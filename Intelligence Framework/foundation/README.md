@@ -1,42 +1,49 @@
 # foundation/ — what is proven good in this framework
 
-Distilled from the 2026-09-29 full audit (`docs/audit_2026-09-29.md`). The
-audit found this framework has little value today as a *trading tool*: one
-graded episode and zero real trades. Its lasting value is a rigorous research
+Distilled from the 2026-09-29 full audit (`docs/audit_2026-09-29.md`, in git
+history) and every gold study since. The audit found the framework had
+little value as a *trading tool*. Its lasting value is a rigorous research
 **method** and a body of hard-won **knowledge**, most of it negative. This
-folder keeps exactly that, and nothing the audit found broken is presented
-here as evidence; broken things appear only as lessons.
+folder keeps exactly that, and nothing found broken is presented here as
+evidence; broken things appear only as lessons.
+
+**2026-12-10 (owner ruling: gold only).** The framework now covers gold
+(XAU_USD on OANDA) only. Findings, facts and files about the earlier
+instruments were removed (they stay in git history); lessons first learned
+there are kept in general form.
 
 ## The short version
 
-The method is worth keeping. Four entry premises were refuted at honest N: compression, fakeout-then-go, structural precursors and level fades. Two further fixed-rule plays were negative in every cell: first-bounce entries, and THRUST_PULLBACK in-sample. What survives is descriptive:
-- Turns happen at levels about 90% of the time (1.5x base), but timing is unpredictable.
-- About 71% of breaks beyond a swing fail within 3 days. The ones that hold go about 1.8 ATR.
-- Holding until the structure label flips gives back about 116% of the move.
-- Half of major-release moves round-trip in 3 days.
-- A GBP/AUD week travels about 2.1 daily ATRs and usually contains two ≥1-ATR swings.
+The method is worth keeping. **No gold edge has been proven.** Every gold
+entry rule tested properly came out REFUTED, INCONCLUSIVE or too thin to judge: the 4–7 AM PT move
+(R49), the owner's break-and-retest (R52), the pullback into 38.2% on any
+entry chart (R53–R55). What survives is descriptive:
+- A typical gold day is about 1.4–1.6% of price; size in daily ranges, not dollars (R47).
+- A wick through a daily swing is usually not a break; even a daily close beyond came back inside about 4 times in 10 (R45).
+- Most first pullbacks reach 38.2%; 61.8% is a coin flip (R48). Fibonacci lines and round numbers hold no better than the prices beside them (R56, R58).
+- 4–8 AM PT carries a median 67% of the day's range (`studies/gold_session_report.md`).
+- US releases disturb gold for about 30–35 minutes (jobs, CPI) and hours around the Fed (R57).
 
-The execution rules are ready to wire in:
-- Risk: 0.25–1.5% by grade; 2R / 2% daily stop; 2 positions; shared-leg-as-one.
+The owner's written risk rules (not enforced by any code):
+- Risk: 0.25–1.5% by grade; 2R / 2% daily stop; 2 trades per session.
 - Stops: between 0.3 and 1.5 daily ATR.
-- Reward: ≥1.5R after a 3–4-pip spread.
+- Reward: ≥1.5R after the spread.
 - Management: breakeven plus 50% at +1R, trail 0.5R from +1.5R.
 
-The biggest gap is that nothing grades the trader. The best next evidence source is a pre-registered, cost- and swap-aware run on OANDA's own 2014–2021 data, followed by forward trading at micro size (AUDIT §5).
+Gold is not tradeable on the OANDA account yet (team ruling J5), so no gold
+verdict can be acted on until a venue is chosen.
 
 ## Contents
 
 | File | What it holds |
 |---|---|
 | `methodology.md` | 43 evidence-discipline principles, each with the incident that forced it |
-| `research_findings.md` | 55 tested hypotheses with honest N. **Check here before testing any idea** |
+| `research_findings.md` | 15 tested gold hypotheses with honest N. **Check here before testing any idea** |
 | `gold_playbook.md` | Everything measured about gold on one page: move size, timing, levels, breaks, pullbacks, entries, candles, news, closed ideas and open work, each line labelled with its evidence |
-| `chart_reading_method.md` | How to mark up a chart: top-down order, swings, Fibonacci anchors, pullback depth (R39), zones. A method, not a tested edge |
-| `market_data_facts.md` | OANDA candle conventions, sessions and DST, pip scales, feed overlap, spreads |
-| `risk_and_execution.md` | Exact risk, stop, target and management rules, and where they live in code |
-| `candidates.md` | The frozen shadow candidates: exact specs and current evidence |
-| `incident_catalogue.md` | 33 silent failures and contamination events, with the control each produced |
-| `trader_review.md` | **The missing half:** the loop that grades the trader, not only the model |
+| `chart_reading_method.md` | How to mark up a chart: top-down order, swings, Fibonacci anchors, pullback depth (R48), zones. A method, not a tested edge |
+| `market_data_facts.md` | OANDA candle conventions, sessions and DST, price-scale bugs, data feeds, gold spreads |
+| `risk_and_execution.md` | Exact risk, stop, target and management rules (written rules; no code enforces them) |
+| `incident_catalogue.md` | 32 silent failures and contamination events, with the control each produced |
 | `tools/power_check.py` | Is this N enough? Power, required N, false-pass rate, bootstrap bound |
 | `tools/episodes.py` | Honest non-overlapping episode counting on the real bar index |
 | `skills/trading-foundation/SKILL.md` | Source of the `trading-foundation` skill built from this folder |

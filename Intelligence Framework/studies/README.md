@@ -1,71 +1,90 @@
-# studies/: the research and methodology record
+# studies/: the gold research record
 
-Standalone research scripts and their reports. They are run by hand, are
-never imported by the live code, and are **never deleted**: validation_log.md
-and foundation/ cite them by file name. Each one adds the project root to
-`sys.path` so it can import the live modules read-only.
+Standalone research scripts and their reports, all on gold (XAU_USD). They
+are run by hand and are never imported by the live code. validation_log.md
+and foundation/ cite them by file name. Studies retired on 2026-12-10, when
+the repo became gold only (owner ruling), live only in git history.
 
-Any study that calls OANDA or runs the real brief must run through
+Any study that calls OANDA must run through
 `scripts/reality_run.py script studies/<name>.py`. That runs it in a temp
-directory and fails if the project changed. `historical_scenario_replay.py`
-refuses to run inside the project.
+directory and fails if the project changed. Archive data lives outside the
+repo, under `~/intel_study_archives`.
 
-## Decision channel (2026-10-17 onward)
+## Shared gold helpers (imported by the studies, never by live code)
 
-| Script | Report | Question |
+| Module | What it holds |
+|---|---|
+| `gold_pullback_detector.py` | The first-pullback leg detector and its daily context (R39, R48, GLS-1, the program screen) |
+| `gold_hourly_break_detector.py` | The hourly two-close breakout detector (R43) |
+| `gold_level_break_detector.py` | Daily and weekly level breaks (R44) |
+| `gold_session_data.py`, `gold_session_runner.py` | Study-day helpers and the session movement runner, code-pinned by `gold_session_study.py` |
+| `gold_oanda_client.py`, `gold_fetch_guard.py` | The read-only OANDA candles client and the embargo-guarded fetches |
+| `history_study_convert.py` | The approved weekend-candle conversion for STUDY data |
+
+These were moved verbatim on 2026-12-10 out of retired modules; each one's
+docstring names its source.
+
+## Data
+
+| Script | Report | What it makes |
 |---|---|---|
-| `decision_channel_inventory.py` | `decision_channel_inventory_report.md` | What decision history exists, and how many independent episodes can be graded? (pre-registered: docs/specs/decision_channel_measurement_spec.md) |
-| `decision_gate_replay.py` | `decision_gate_replay_report.md` | How many DECISION notifications the market-closed gate removes, replayed on real day-log text |
-| `decision_channel_followups.py` | `decision_channel_followups_report.md` | Every open-market directional decision; episode count under both concurrent-run handlings |
-| `long_side_diagnosis.py` | `long_side_diagnosis_report.md` | Why all 16 open-market decisions were SHORT: the funnel, plus a mirror test of the decision path |
-| `missed_moves.py` | `missed_moves_report.md` | Every move of 2+ normal days' range the framework sat out, lined up with what it said; "not running" kept apart from "stood aside" (descriptive; hindsight size is not profit) |
+| `brk1_data.py` | | BRK-1's two added data sets |
+| `gold_m15_study_data.py` | | 15-minute STUDY candles (GPF-1) |
+| `gold_subhourly_study_data.py`, `gold_subhourly_used_data.py`, `gold_subhourly_probe.py` | | Sub-hourly STUDY and USED candles, and what OANDA serves |
+| `broker_financing_probe.py`, `metals_availability_probe.py` | | Read-only account probes: gold's financing and availability |
+| `gold_spread_windows.py` | | Gold's quoted spread by Pacific clock window |
+| | `leg_data_report.md` | Gold and the US-dollar legs: the data report |
 
-## GBP/AUD profile series (prior-session; committed 2026-10-18 for citation integrity, not re-verified)
+Event tables: `us_events_2005_2013.csv`, `us_events_2021_2026.csv`,
+`us_events_2026.csv`, `us_events_sources.json`,
+`fomc_statement_times_2006_2013.csv`.
 
-foundation/ cites these about 20 times. They were committed exactly as found, each with a two-line header saying so.
+## Descriptive studies
 
 | Script | Report |
 |---|---|
-| `gbpaud_personality_profile.py` | `gbpaud_personality_profile_report.md` |
-| `gbpaud_profile_followup.py` | `gbpaud_profile_followup_report.md` |
-| `gbpaud_scouting_verify.py` | `gbpaud_scouting_verify_report.md` |
-| `gbpaud_secondplay_scouting.py` | `gbpaud_secondplay_scouting_report.md` |
-| `gbpaud_weekly_opportunity.py` | `gbpaud_weekly_opportunity_report.md` |
+| `gold_move_size_study.py` | `gold_move_size_report.md` |
+| `gold_breakout_study.py` | `gold_breakout_report.md` |
+| `gold_pullback_depth_study.py` | `gold_pullback_depth_report.md` |
+| `gold_session_study.py` | `gold_session_report.md` |
+| `gold_breakout_drivers_study.py` | `gold_breakout_drivers_result.md` |
+| `gold_fib_holds_study.py`, `gold_fib_holds_v2_study.py` | `gold_fib_holds_result.md`, `gold_fib_holds_v2_result.md` |
+| `gold_release_window_study.py` | `gold_release_window_result.md` |
+| `gold_round_levels_study.py` | `gold_round_levels_result.md` |
+| `gold_2026_release_reactions.py` | (prints) |
+| `gold_ltf_structure_study.py` | `gold_ltf_structure_result.md` |
+| `gold_gls1_inputs.py`, `gold_gls1_volatility.py`, `gold_gls1_window_financing.py` | (prints; GLS-1 inputs fixed before any outcome) |
+| `timing_claims_sweep.py` | docs/reports/timing_claims_sweep.md |
+| `candle_pattern_occurrence.py` | `candle_pattern_occurrence_result.md` |
 
-## Data and feed
+## Rule tests
 
-| Script | Report | Question |
-|---|---|---|
-| `stage2_source_convert_gate.py` | `stage2_gate_report.md` | Stage 2 of docs/specs/data_map_spec.md: source conversion and the feed-overlap gate |
-| `instrument_probe.py` | `instrument_probe_report.md` | Which cross-market instruments the live account offers, their daily history, and today's financing rates (owner-approved, 2026-11-01) |
-| `us_event_reaction_test.py` | `us_event_reaction_result.md` (after the run) | Do scheduled US releases (FOMC, CPI, jobs report) widen GBP/JPY and GBP/AUD daily ranges? Pre-registered: docs/specs/us_event_reaction_spec.md; event table `us_events_2005_2013.csv` |
-| `first_pullback_study.py` | `first_pullback_study_result.md` | Does the owner's first-pullback entry (first H4 touch of 38.2% / 50% of a 2-ATR impulse off a 20-session extreme, with the 13-week direction) have an edge after costs? Pre-registered: docs/specs/first_pullback_study_spec.md. Run once 2026-11-03 |
-| `shadow_cost_regrade.py` | `shadow_cost_regrade_report.md` | The shadow ledger's graded episodes re-graded with spread and financing, read-only, beside the frozen raw R (proposal step 3) |
-
-## Premises tested (most were refuted at honest N; see foundation/research_findings.md)
-
-| Script | Question |
+| Script | Report |
 |---|---|
-| `precursor_study.py` | Do structural precursors come before the big moves? (reverse methodology; negative result) |
-| `structure_engine_study.py` | Does consolidation followed by breakout have an edge on H4? (v2 detector) |
-| `structure_primary_headtohead.py` | Does the framework need trend strength (ADX) for confirmation, or is structure enough? |
-| `level_fade_study.py` | Are turns knowable by location (key levels) even when their timing is not? |
-| `hypothesis_volatile_entries.py` | Is a "no clear direction" daily chart a better or worse place to enter? |
-| `trade_frequency_backtest.py` | How often does the framework actually issue a tradeable signal? |
+| `gold_morning_window_study.py` | `gold_morning_window_result.md` |
+| `gold_fib_retest_study.py` | `gold_fib_retest_result.md` |
+| `gold_pullback_fib_study.py` | `gold_pullback_fib_result.md` |
+| `gold_pullback_tf_study.py` | `gold_pullback_tf_result.md` |
+| `gold_structure_entry_study.py` | `gold_structure_entry_result.md` |
+| `gold_entry_all_setups.py` | (post-hoc side check, learning only) |
+| `gold_program_screen.py` | docs/reports/gold_program_screen.md |
+| `gold_rule_costs.py` | (financing nights for the gold rule specs) |
 
-## Threshold validation
+Each `*_mutants.py` applies its spec's named mutants to a scratch copy of the
+matching study and runs that study's tests against it.
 
-| Script | Question |
+## Alerts (CCD-1)
+
+| Script | Report |
 |---|---|
-| `validate_thresholds_v2.py` | Daily trend-strength thresholds, re-validated with non-overlapping windows (the current method) |
-| `validate_h4_thresholds.py` | The same audit for the 4-hour thresholds |
-| `validate_confluence_weights.py` | Weight updates read from trade_signal_log.csv |
+| `ccd1_prototype.py` | `ccd1_prototype_result.md` |
+| `ccd1_arrival_calibration.py` | `ccd1_arrival_calibration_result.md` |
+| `ccd1_gold_alert_budget.py` | `ccd1_gold_alert_budget_result.md` |
+| `ccd1_level_break_budget.py` | `ccd1_level_break_budget_result.md` |
+| `ccd1_arrival_lastweek.py` | `ccd1_arrival_lastweek_result.md`, `ccd1_arrival_lastweek_margin_result.md`, `ccd1_arrival_lastweek_level_break_result.md` |
 
-## Harness
+## Chart markup
 
 | Script | Note |
 |---|---|
-| `historical_scenario_replay.py` | Replays known market events through the brief. Only the D1/H4/weekly bars are historical, so its output is not evidence. Other studies import its `_fetch_historical` |
-
-The invalidated v1 validators (overlapping windows) were removed on
-2026-09-29 and survive only in git history: `git show 4eb9241^:"Intelligence Framework/legacy_validators/README.md"`.
+| `markup_swings.py` | Exact swing prices for the weekly hand markup (foundation/chart_reading_method.md) |
