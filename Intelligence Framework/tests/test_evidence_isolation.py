@@ -23,25 +23,24 @@ import pytest
 from _paths import ROOT as _ROOT
 
 
-def test_relative_ledger_writes_land_in_tmp(tmp_path):
-    import regime_classifier_logger as rcl
-    import session_memory as sm
-    import shadow_signals as ss
-    import trade_outcome_logger as tol
+def test_relative_ledger_paths_land_in_tmp(tmp_path):
+    """The live path's relative files (the notification ledger, and the
+    calendar and ledger the gold BRIEFING reads) resolve inside tmp_path.
+    (Until 2026-12-10 this checked the GBP loggers, removed with the GBP
+    framework.)"""
+    import gold_briefing
+    sys.path.insert(0, os.path.join(_ROOT, "scripts"))
+    import notification_ledger
     assert os.getcwd() == str(tmp_path)
-    for rel in (ss.LOG_FILE, rcl.LOG_FILE, sm.LOG_FILE, tol._LOG_FILE):
+    for rel in (notification_ledger.FILE, gold_briefing.NOTIFICATION_LOG,
+                gold_briefing.CALENDAR):
         assert not os.path.isabs(rel), f"{rel} became absolute — isolate it"
         assert os.path.abspath(rel).startswith(str(tmp_path))
 
 
 def test_absolute_path_writers_are_redirected(tmp_path):
     import calendar_fetch
-    import news_gate
-    import setup_check
-    import trade_logger
-    for path in (setup_check.JOURNAL_FILE, trade_logger.TRADES_FILE,
-                 calendar_fetch._CALENDAR_FILE, news_gate._CALENDAR_FILE):
-        assert path.startswith(str(tmp_path)), path
+    assert calendar_fetch._CALENDAR_FILE.startswith(str(tmp_path)), calendar_fetch._CALENDAR_FILE
 
 
 def test_unit_tests_cannot_reach_the_network():
@@ -51,10 +50,7 @@ def test_unit_tests_cannot_reach_the_network():
 
 
 _STUB_MODULES = {
-    "setup_check.py":    'JOURNAL_FILE = "x"\n',
-    "trade_logger.py":   'TRADES_FILE = "x"\n',
     "calendar_fetch.py": '_CALENDAR_FILE = "x"\n',
-    "news_gate.py":      '_CALENDAR_FILE = "x"\n',
 }
 
 

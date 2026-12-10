@@ -243,7 +243,3 @@ def test_the_plist_fires_every_5_minutes_at_load_in_pt():
     assert d["ProgramArguments"][-1].endswith("/scripts/scheduled_briefing.sh")
 
 
-def test_run_count_leaves_the_briefing_plist_to_this_module(tmp_path, installed):
-    sys.path.insert(0, os.path.join(ROOT, "scripts"))
-    import run_count
-    assert run_count.schedule(str(installed)) == {}       # not a counted wrapper: no wildcard error

@@ -11,7 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "studies"))
 sys.path.insert(0, ROOT)
 import gold_ltf_structure_study as G  # noqa: E402
-from entry_confirmation import _detect_engulfing  # noqa: E402
+from market_basics import _detect_engulfing  # noqa: E402
 
 UTC = timezone.utc
 T0 = datetime(2024, 3, 5, 15, 0, tzinfo=UTC)          # Tuesday 10:00 New York

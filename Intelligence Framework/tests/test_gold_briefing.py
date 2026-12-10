@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from _paths import ROOT
-from test_brief_display import BANNED, BANNED_RAW
+from _plain_english import BANNED, BANNED_RAW
 from test_gold_levels import synthetic
 from test_owner_clock import CLOCK_24
 

@@ -21,7 +21,7 @@ W = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, W)
 sys.path.insert(0, os.path.dirname(W))
 sys.path.insert(0, os.path.join(os.path.dirname(W), "foundation", "tools"))
-from regime_detection import _detect_structure, compute_atr_series
+from market_basics import _detect_structure, compute_atr_series
 
 PT = ZoneInfo("America/Los_Angeles")
 
@@ -66,7 +66,7 @@ def confirm_index(H, L, C, ph, pl):
 def trend(H, L, C):
     """'DOWN' / 'UP' / None on a window, real confirmed swings only (§3):
     at least 2 confirmed swing highs and 2 lows, else not established. The
-    verdict itself is regime_detection._detect_structure's, which takes its
+    verdict itself is market_basics._detect_structure's, which takes its
     primary path exactly when those counts are met."""
     ph, pl = pivots(H, L)
     ch, cl = confirm_index(H, L, C, ph, pl)

@@ -54,7 +54,7 @@ HISTORY_NOT_BUILT = ("ALERT HISTORY NOT BUILT: the notification ledger holds ARR
 def market_open(now):
     """Gold trades when the FX week is open and outside its daily break,
     5:00-6:00 PM New York."""
-    from regime_detection import _market_status
+    from market_basics import _market_status
     if not _market_status(_now=now)["open"]:
         return False
     return now.astimezone(NY).hour != 17

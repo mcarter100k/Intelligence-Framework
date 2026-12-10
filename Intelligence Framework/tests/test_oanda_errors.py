@@ -10,7 +10,6 @@ import pytest
 import requests
 
 import oanda_feed
-import regime_detection as rd
 
 
 class _Resp:
@@ -90,25 +89,6 @@ def test_missing_credentials_are_named(monkeypatch):
     assert oanda_feed.last_error().startswith("credentials missing")
 
 
-@pytest.mark.parametrize("failure,words", [
-    (_Resp(401), "credentials rejected"),
-    (_Resp(503), "OANDA server error"),
-    (requests.Timeout("t"), "request timed out"),
-])
-def test_the_trader_sees_the_real_reason_not_not_enough_data(feed, failure, words):
-    feed["script"] = [failure]
-    r = rd.get_regime("GBP_AUD")
-    assert r["error"].startswith("OANDA data unavailable for GBP/AUD: ")
-    assert words in r["error"]
-    assert "Not enough data" not in r["error"]
-
-
-def test_genuinely_short_history_still_reads_not_enough_data(feed):
-    feed["script"] = [_Resp(200, _CANDLE)]          # 1 bar < 42 required
-    r = rd.get_regime("GBP_AUD")
-    assert r["error"] == "Not enough data to calculate regime indicators"
-
-
 # ── code-review findings (visible_failures_spec addendum) ─────────────────────
 
 def test_f2_an_empty_response_records_its_own_cause(feed):
@@ -124,15 +104,6 @@ def test_f2_only_incomplete_candles_records_its_own_cause(feed):
     feed["script"] = [_Resp(200, {"candles": [{"complete": False}]})]
     oanda_feed.get_daily_bars("GBPAUD", count=5)
     assert oanda_feed.last_error() == "no complete candles returned (D GBP_AUD)"
-
-
-def test_f3_the_brief_shows_the_whole_classification(feed):
-    import decision_brief as db
-    feed["script"] = [_Resp(401)]
-    b = db.get_decision_brief("GBP_AUD")
-    assert "credentials rejected (HTTP 401)" in b.reason
-    assert "wrong environment" in b.reason          # not cut at 60 chars
-    assert "unreachable" not in b.reason.split(":", 2)[-1].split("(")[0]
 
 
 def test_f4_after_one_exhausted_outage_later_fetches_try_once(feed):

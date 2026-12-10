@@ -19,7 +19,7 @@ W = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, W)
 sys.path.insert(0, os.path.dirname(W))
 import ccd1_prototype as P
-from regime_detection import compute_atr_series
+from market_basics import compute_atr_series
 
 NY = ZoneInfo("America/New_York")
 START, END = "2021-04-26T21:00", "2026-09-09T21:00"      # USED sessions 2021-04-27 .. 2026-09-09

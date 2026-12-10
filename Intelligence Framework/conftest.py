@@ -2,7 +2,7 @@
 conftest.py — pytest bootstrap for the Intelligence Framework.
 
 1. Makes the repo root importable regardless of the directory pytest is
-   invoked from, so `import regime_detection` etc. resolve without install.
+   invoked from, so `import gold_levels` etc. resolve without install.
 
 2. EVIDENCE ISOLATION (Phase 1 of the 2026-09-29 audit plan). The ledgers are
    append-only evidence, and a contaminated row can never be removed (AGENTS.md
@@ -11,7 +11,7 @@ conftest.py — pytest bootstrap for the Intelligence Framework.
    real ledgers. Now:
    * every test runs with its working directory set to its own tmp_path, so
      the loggers' relative ledger paths land there, never in the project;
-   * the absolute-path writers (pre-trade journal, trades.csv, calendar) are
+   * the absolute-path writer (calendar.csv) is
      redirected into tmp_path as well;
    * the session HASHES every real evidence file before and after the run and
      FAILS the run if any changed. That backstop catches a write by any path,
@@ -38,26 +38,14 @@ sys.path.insert(0, _ROOT)
 # Written by absolute path (not relative to the working directory), so
 # chdir alone does not protect them. (module, attribute, filename)
 _ABSOLUTE_WRITERS = [
-    ("setup_check",    "JOURNAL_FILE",   "pre_trade_journal.csv"),
-    ("trade_logger",   "TRADES_FILE",    "trades.csv"),
     ("calendar_fetch", "_CALENDAR_FILE", "calendar.csv"),
-]
-
-
-# Read by absolute path, so the REAL file would leak into every test that
-# runs the live path. news_gate reads calendar.csv: a real HIGH-impact event
-# within 2 hours changed apply_filter's answer and made tests fail by
-# wall-clock (data_at_source review V4, reproduced with a planted event).
-# Tests that need a calendar pass their own path or set this attribute.
-_ABSOLUTE_READERS = [
-    ("news_gate", "_CALENDAR_FILE", "calendar.csv"),
 ]
 
 
 @pytest.fixture(autouse=True)
 def _isolate_evidence(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    for module, attr, name in _ABSOLUTE_WRITERS + _ABSOLUTE_READERS:
+    for module, attr, name in _ABSOLUTE_WRITERS:
         mod = __import__(module)
         monkeypatch.setattr(mod, attr, str(tmp_path / name))
 
@@ -112,8 +100,8 @@ def pytest_sessionfinish(session, exitstatus):
 
 # Installed for the WHOLE session, not per test: module- and session-scoped
 # fixtures run before any function-scoped fixture, and the first version of
-# this block missed exactly that case (test_regime_detection_p1's
-# module-scoped `mocked_regime` still reached OANDA). Only an `integration`
+# this block missed exactly that case (a module-scoped fixture in the
+# since-removed GBP regime tests still reached OANDA). Only an `integration`
 # test lifts it, for its own duration.
 _LOCAL = {"localhost", "127.0.0.1", "::1", None}
 _real_getaddrinfo = socket.getaddrinfo

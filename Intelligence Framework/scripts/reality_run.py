@@ -20,15 +20,19 @@ The temp directory is kept, so the run's output and its ledger copies
 cited in a REALITY GATE section.
 
 Usage:
-  python3 scripts/reality_run.py brief                 # decision_brief.py GBP_AUD GBP_JPY
-  python3 scripts/reality_run.py grader                # run_outcome_check.py
+  python3 scripts/reality_run.py briefing              # gold_briefing.py, the scheduled BRIEFING
   python3 scripts/reality_run.py script <file.py> [args...]
   --code <dir>   run the code from a worktree (default: this project)
   --no-env       do not load .env (e.g. to force a no-credentials failure)
 
 Exit: the target's exit code; 2 if the project changed; 3 if the
-target reported a failure (error page, traceback, grader early exit)
-even with exit code 0.
+target reported a failure (a BRIEFING FAILED line, a traceback) even with
+exit code 0. (gold_briefing.py itself exits 3 when the gold market is
+closed: read the output, not only the code.)
+
+2026-12-10: the `brief` and `grader` targets (the GBP decision brief and
+nightly grader) and their failure markers were removed with the GBP
+framework (owner ruling, validation_log 2026-12-10).
 """
 from __future__ import annotations
 
@@ -129,8 +133,9 @@ def reality_run(project: str, argv: list[str], code: str | None = None,
         return 2
     print("  project files    : UNCHANGED (verified by hash)")
     if failed:
-        # The brief exits 0 even when it renders an error page, so the exit
-        # code alone cannot certify a run. An error page is not REALITY.
+        # A target can exit 0 even when it prints a failure (the GBP brief
+        # rendered error pages that way), so the exit code alone cannot
+        # certify a run. A failure is not REALITY.
         print(f"##ALERT## TARGET REPORTED FAILURE ({failed}): this is NOT a "
               f"valid REALITY GATE. See {work}/stdout.txt")
         return 3
@@ -143,9 +148,7 @@ def reality_run(project: str, argv: list[str], code: str | None = None,
 # clean run exit 3. The bare "not configured" marker is gone: every real
 # failure that prints it also prints one of the lines below.
 _FAILURE_PATTERNS = (   # (stream, name, pattern)
-    ("stdout", "brief error page",
-     re.compile(r"^\s*REASON\s+Framework error — do not trade:", re.M)),
-    ("stdout", "GRADER EARLY EXIT", re.compile(r"^GRADER EARLY EXIT — ", re.M)),
+    ("stdout", "BRIEFING FAILED", re.compile(r"^BRIEFING FAILED: ", re.M)),
     ("stderr", "Traceback", re.compile(r"^Traceback \(most recent call last\):", re.M)),
 )
 
@@ -164,7 +167,7 @@ def _failure_markers(stdout_path: str, stderr_path: str) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("target", choices=["brief", "grader", "script"])
+    ap.add_argument("target", choices=["briefing", "script"])
     ap.add_argument("rest", nargs="*",
                     help="for `script`: the file and its arguments (use -- "
                          "before arguments that start with a dash)")
@@ -179,10 +182,8 @@ def main() -> int:
     project = os.path.abspath(a.project or os.path.dirname(os.path.dirname(
         os.path.abspath(__file__))))
     code = os.path.abspath(a.code) if a.code else project
-    if a.target == "brief":
-        argv = [os.path.join(code, "decision_brief.py"), "GBP_AUD", "GBP_JPY"]
-    elif a.target == "grader":
-        argv = [os.path.join(code, "run_outcome_check.py")]
+    if a.target == "briefing":
+        argv = [os.path.join(code, "gold_briefing.py")]
     else:
         if not a.rest:
             ap.error("script needs a path")

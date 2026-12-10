@@ -127,16 +127,6 @@ def get_daily_bars(pair: str = "GBPAUD", count: int = 100,
     return _get_bars(pair, granularity="D", count=count, timeout=timeout)
 
 
-def get_weekly_bars(pair: str = "GBPAUD", count: int = 110,
-                    timeout: int = 10) -> Optional[pd.DataFrame]:
-    """
-    Fetch recent weekly OHLCV bars from OANDA.
-
-    Same columns as get_daily_bars. Returns None if unavailable.
-    """
-    return _get_bars(pair, granularity="W", count=count, timeout=timeout)
-
-
 def get_h4_bars(pair: str = "GBPAUD", count: int = 120,
                 timeout: int = 10) -> Optional[pd.DataFrame]:
     """Fetch recent 4-hour OHLCV bars from OANDA."""

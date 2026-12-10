@@ -61,11 +61,36 @@ PASSED_SHORT = ("GBP_AUD", "SHORT", "retest-fade", "1.930", "hourly turns down",
                 "1.9300", "1.9360", "1.9180", "B", "no", "against the daily", "bored", "")
 
 
+# The writers of the two files trader_review reads, setup_check.py
+# (pre_trade_journal.csv) and trade_logger.py (trades.csv), were removed with
+# the GBP framework on 2026-12-10. Their schemas are copied here verbatim from
+# that commit's parent, so these tests keep exercising trader_review's
+# reading of the files unchanged.
+JOURNAL_FIELDS = [
+    "stack_id", "timestamp", "instrument", "direction", "target",
+    "bias", "regime", "play", "play_marker", "clock",
+    "fuel", "fuel_marker", "risk",
+    "framework_direction", "framework_grade", "against_framework",
+    "stop_price", "stop_pips", "r_to_target", "stop_atr_multiple",
+    "breach_max_stop",
+    "verdict",
+]
+TRADES_FIELDS = [
+    "row_type", "position_id", "timestamp_utc", "instrument", "direction",
+    "open_price", "stop", "target", "close_price", "size", "pips", "outcome",
+    "balance_open", "balance_close", "return_pct", "stack_id", "rationale",
+]
+
+
+def _append_trade(row, path):
+    from ledger_io import append_row               # as trade_logger._append_row did
+    append_row(path, TRADES_FIELDS, {k: row.get(k, "") for k in TRADES_FIELDS})
+
+
 def write_stack(path, ts, pair="GBP_JPY", direction="LONG", fw="NO TRADE",
                 grade="C", against="True"):
-    import setup_check
     with open(path, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=setup_check._JOURNAL_FIELDS)
+        w = csv.DictWriter(f, fieldnames=JOURNAL_FIELDS)
         w.writeheader()
         w.writerow({"stack_id": f"STACK_{pair}", "timestamp": ts, "instrument": pair,
                     "direction": direction, "framework_direction": fw,
@@ -74,13 +99,12 @@ def write_stack(path, ts, pair="GBP_JPY", direction="LONG", fw="NO TRADE",
 
 def write_fill(pair="GBP_JPY", direction="LONG", open_price=212.17, stop=211.45,
                close_price=213.61, opened="2026-11-04 21:00:00"):
-    import trade_logger
     path = os.path.abspath("trades.csv")
-    trade_logger._append_row({"row_type": "OPEN", "position_id": "GBPJPY-001",
+    _append_trade({"row_type": "OPEN", "position_id": "GBPJPY-001",
                               "timestamp_utc": opened, "instrument": pair,
                               "direction": direction, "open_price": open_price,
                               "stop": stop, "size": 0.01}, path)
-    trade_logger._append_row({"row_type": "CLOSE", "position_id": "GBPJPY-001",
+    _append_trade({"row_type": "CLOSE", "position_id": "GBPJPY-001",
                               "timestamp_utc": "2026-11-05 10:00:00", "instrument": pair,
                               "direction": direction, "open_price": open_price,
                               "stop": stop, "close_price": close_price}, path)
@@ -157,11 +181,38 @@ def test_idea_falls_back_to_the_latest_brief(project):
     assert row["agrees_with_framework"] == "NO"
 
 
+ERROR_PAGE = """\
+═══════════════════════════════════════════════════
+  GBP/JPY  |  2026-11-04T15:33:53Z
+  Price: 0.0  |  ATR: 0.0 pips
+═══════════════════════════════════════════════════
+
+  DECISION     STAND ASIDE — conditions not right to trade
+
+  REASON       Framework error — do not trade: OANDA
+               unreachable
+
+  CONFIDENCE   0/100  |  Rating: C
+
+  POSITION     0% of standard size  — do not trade
+
+  MARKET STATE Unavailable
+
+  WATCH FOR    Resolve framework error before
+               re-running.
+
+  DATA BASIS   Unavailable
+
+═══════════════════════════════════════════════════
+"""
+
+
 def test_a_failed_brief_run_is_not_a_framework_read(project):
     """A real error page says "DECISION STAND ASIDE"; it must read as no read,
     never as a stand-aside the idea disagrees with (review 2026-11-05)."""
-    import decision_brief
-    page = decision_brief._error_brief("GBP_JPY", "2026-11-04T15:33:53Z", "OANDA unreachable").format()
+    # The GBP brief's real error page, rendered by decision_brief._error_brief
+    # at the commit before its removal (2026-12-10) and pinned here verbatim.
+    page = ERROR_PAGE
     assert "STAND ASIDE" in page and "Framework error" in page      # the trap is real
     os.makedirs("logs")
     with open(tr.BRIEF_FILE, "w") as f:

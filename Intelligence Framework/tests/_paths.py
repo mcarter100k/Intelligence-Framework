@@ -5,4 +5,4 @@ import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIXTURES = os.path.join(ROOT, "tests", "fixtures")
-assert os.path.isfile(os.path.join(ROOT, "decision_brief.py")), f"not the project root: {ROOT}"
+assert os.path.isfile(os.path.join(ROOT, "gold_briefing.py")), f"not the project root: {ROOT}"

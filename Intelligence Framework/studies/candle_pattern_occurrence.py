@@ -10,7 +10,7 @@ shapes, no outcomes, no R, no edge claimed.
 usage:
   python3 -I studies/candle_pattern_occurrence.py live
       stdlib only (the framework's Python). The live rule
-      (entry_confirmation._detect_engulfing, imported read-only): how many of
+      (market_basics._detect_engulfing (moved from entry_confirmation 2026-12-10), imported read-only): how many of
       its refusals missed the open line by less than a small amount.
   <python with TA-Lib> -I studies/candle_pattern_occurrence.py talib
       every TA-Lib pattern function, exact definitions, on gold. TA-Lib has
@@ -142,8 +142,8 @@ def live_open_side(O, H, L, C, unit, tols, detect=None):
 
 
 def live_main():
-    from entry_confirmation import _detect_engulfing
-    print("LIVE ENGULFING RULE (entry_confirmation._detect_engulfing): open-side near misses")
+    from market_basics import _detect_engulfing
+    print("LIVE ENGULFING RULE (market_basics._detect_engulfing): open-side near misses")
     print("Every candle's call cross-checked against the live function; a disagreement aborts.")
     for name in DATA:
         first, last, O, H, L, C = load(name)

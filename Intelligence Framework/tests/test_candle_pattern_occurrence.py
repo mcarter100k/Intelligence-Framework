@@ -4,7 +4,7 @@ test_candle_pattern_occurrence.py
 Pins the measuring parts of studies/candle_pattern_occurrence.py (finding
 R51, incident I34) on hand-made candles: the open-gap closers, the bucket
 thresholds, the live-rule near-miss count and its cross-check against the
-real entry_confirmation._detect_engulfing. No archive, no TA-Lib, no network.
+real market_basics._detect_engulfing (moved from entry_confirmation 2026-12-10). No archive, no TA-Lib, no network.
 """
 import os
 import sys
@@ -14,7 +14,7 @@ import pytest
 from _paths import ROOT
 sys.path.insert(0, os.path.join(ROOT, "studies"))
 import candle_pattern_occurrence as cpo  # noqa: E402
-from entry_confirmation import _detect_engulfing  # noqa: E402
+from market_basics import _detect_engulfing  # noqa: E402
 
 
 def test_snap_abs_closes_only_small_gaps():

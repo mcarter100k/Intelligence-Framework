@@ -1,10 +1,11 @@
 # AGENTS.md — operating contract for AI agents in this repo
 
-**Mission context:** quantitative FX decision framework (GBP/AUD, GBP/JPY).
-Core philosophy: nothing is VALIDATED without honest non-overlapping sample
-sizes; everything unproven is INFORMED PRIOR; the framework stands aside rather
-than trade without evidence. Current phase: **EVIDENCE ACCUMULATION** — a frozen
-shadow-signal ledger grading candidates on forward data.
+**Mission context:** quantitative decision framework for **gold (XAU/USD)
+only**. The GBP/AUD and GBP/JPY framework was stopped 2026-11-17 (owner
+ruling M1) and removed from the repo 2026-12-10 (owner ruling; validation_log
+2026-12-10; it lives on in git history). Core philosophy: nothing is
+VALIDATED without honest non-overlapping sample sizes; everything unproven is
+INFORMED PRIOR; the framework stands aside rather than trade without evidence.
 
 **Success metric for agents: zero unreviewed changes to the tradeable path.**
 Not lines shipped. Build capacity is not the bottleneck; discipline is.
@@ -14,52 +15,47 @@ Idle agents are correct behavior when the queue is empty.
 
 ## PROTECTED — team review required before any merge
 
-**The 23 live core modules** (the tradeable path, its evidence loop, and the gold alerts):
+**The live core modules** (the gold path: the scheduled BRIEFING, the levels it
+reads, the calendar it is built on, and the shared infrastructure under them):
 
 ```
-decision_brief.py        run_outcome_check.py     regime_detection.py
-official_decision.py     no_trade_filter.py       regime_classifier_logger.py
-trade_outcome_logger.py  shadow_signals.py        session_memory.py
-entry_confirmation.py    levels_context.py        intraday_context.py
-oanda_feed.py            news_gate.py             calendar_fetch.py
-setup_check.py           session_guard.py         risk_config.py
-display_time.py          exclusions.py            ledger_io.py
-gold_levels.py           gold_briefing.py
+gold_briefing.py         gold_levels.py           market_basics.py
+oanda_feed.py            calendar_fetch.py        news_gate.py
+display_time.py          ledger_io.py
 ```
 
-(`news_gate.py` added 2026-07-30 per the team-approved spec in
-`docs/specs/news_gate_spec.md` — protected-path specs become repo artifacts
-before building. `calendar_fetch.py` and `setup_check.py` added 2026-09-09
-per the post-audit directive: both were built 2026-07-31 to repo specs but
-never listed — `calendar_fetch.py` runs inside the scheduled wrapper and
-`setup_check.py` writes the pre-trade journal, so the review boundary must
-match the execution boundary. `session_guard.py` and `risk_config.py`
-promoted out of `shadow/` 2026-09-09 per
-`docs/specs/circuit_breaker_promotion_spec.md` — the circuit breaker reads
-the live `trades.csv` two-row ledger and carries the shared-currency-leg
-standing rule; where it GATES the live path is a separate pending spec.
-`display_time.py` added 2026-09-10 per docs/specs/display_timezone_spec.md —
-the single point where times become human-readable. `gold_levels.py` and
-`gold_briefing.py` added 2026-11-19 per configuration_detector_spec.md
-§14.2: the BRIEFING reaches the owner on a schedule, and ARRIVAL and LEVEL
-BREAK will fire from the level code.)
+(History: `gold_levels.py` and `gold_briefing.py` were added 2026-11-19 per
+configuration_detector_spec.md §14.2. `market_basics.py` was added 2026-12-10:
+it holds the price helpers the gold path used to import from the GBP
+`regime_detection.py` and `entry_confirmation.py`, moved verbatim. The GBP
+modules on this list until 2026-12-10 were removed with the GBP framework.
+`news_gate.py` now holds only the calendar's coverage rule. Protected-path
+specs become repo artifacts before building.)
 
-**Frozen candidate specs** — `shadow_signals.py` candidates (EARLY_MOMENTUM,
-THRUST_PULLBACK, MOMENTUM_JOIN) are FROZEN. Parameter changes are NEVER edited
-in place: any change starts a **new candidate id** (e.g. `EARLY_MOMENTUM_v2`)
-with a **fresh ledger**. Review gates: FLAG at N=30 graded episodes, DECISION
-at N=60. Episodes = non-overlapping 30-bar horizons, not raw rows.
-**FUTILITY checkpoint (team review 2026-10-19,
+**Held, not on any live path (2026-12-10):** `exclusions.py`,
+`session_guard.py`, `risk_config.py`, `trade_management.py` and
+`scripts/daily_digest.py` stay only because `scripts/trader_review.py` (the
+idea log that takes gold as a practice instrument, gold_plan A2) imports
+them, pending the owner's ruling on it. Changes to them still need review.
+
+**Frozen candidate specs.** Any future shadow candidate is FROZEN once
+logging starts. Parameter changes are NEVER edited in place: any change starts
+a **new candidate id** (e.g. `NAME_v2`) with a **fresh ledger**. Review gates:
+FLAG at N=30 graded episodes, DECISION at N=60. Episodes = non-overlapping
+horizons, not raw rows. **FUTILITY checkpoint (team review 2026-10-19,
 docs/specs/futility_rule_spec.md):** once, when a candidate first reaches
 N=20 graded independent episodes, compute the 90% one-sided upper bound on
 mean R (`power_check.bootstrap_upper_bound`, each episode's first-fire R).
-Below +0.15R → REFUTED and retired; otherwise it runs to N=30 as before. It
-applies to all three candidates and is never re-evaluated.
+Below +0.15R → REFUTED and retired; otherwise it runs to N=30. Never
+re-evaluated. (The three GBP candidates were retired 2026-11-17 and their
+code and ledgers removed 2026-12-10; `foundation/candidates.md` keeps the
+record.)
 
-**Data ledgers are evidence — append-only via the loggers, never by hand:**
-`shadow_signal_log.csv`, `regime_classification_log.csv`,
-`trade_signal_log.csv`, `session_context_log.csv`, `trade_log.csv`,
+**Data ledgers are evidence — append-only via their writers, never by hand:**
+`notification_log.csv` (gold_briefing reads it for ARRIVAL and LEVEL BREAK)
 and everything under `logs/`. Agents never edit, regenerate, or delete them.
+(The GBP ledgers were removed with the GBP framework by owner ruling,
+2026-12-10.)
 `logs/archive_prerebuild/` is historical record — untouchable.
 **Every write goes through `ledger_io.py`** (added 2026-09-30,
 docs/specs/safe_ledger_writes_spec.md). Use `append_row` for appends,
@@ -67,23 +63,10 @@ docs/specs/safe_ledger_writes_spec.md). Use `append_row` for appends,
 and hold `locked(path)` from the read to the write of any read-modify-write.
 A bare `open(ledger, "w"/"a")` loses concurrent rows, and a crash mid-write
 empties the file; both were reproduced. `backups/<UTC stamp>/` holds
-hash-verified copies taken before every nightly grade; never edit them.
+hash-verified copies taken before each GBP nightly grade; never edit them.
 
 **`validation_log.md` is append-only.** Corrections are new dated entries,
 never rewrites of old ones (see the Honesty Correction banner for the format).
-
-**`RANGE_TRADING_ENABLED` stays `False`** (`official_decision.py`) absent team
-review + validation. Precedent: the counter-trend override was reviewed, met
-all five conditions, fired 2026-05-15, and lost on a 280-pip rally.
-Additionally (2026-09-09): **RANGING is overloaded** — the label covers both
-a quiet market (ADX < 18) and the GBP/JPY exhaustion state (ADX ≥ 35: violent
-one-way move, fade don't follow; surfaced as `regime_*_subtype="EXHAUSTION"`;
-since 2026-09-30 also a decision input — `apply_filter` stands aside on it,
-docs/specs/decision_logic_spec.md D1). **PRECONDITION: promoting EXHAUSTION to a first-class regime —
-classifier, composite table, conflict logic, tests — is REQUIRED before
-`RANGE_TRADING_ENABLED` may ever be set True.** A range-trading gate keyed on
-`RANGING` would otherwise fade 60-ADX exhaustion moves as if they were quiet
-ranges.
 
 **Former quarantine zones — REMOVED 2026-09-29** (owner-approved audit,
 `docs/audit_2026-09-29.md`). `shadow/` (the legacy signal stack; 0
@@ -148,19 +131,20 @@ restoring either requires team review and a concrete evidence path.
    (mark real-network tests `@pytest.mark.integration`), and the session
    FAILS if ANY file in the project (logs/ included; caches, venv/ and .git
    excepted) was created, changed or deleted. Never weaken these to make a
-   test pass. Two floors that must never be weakened to make something pass:
-   - the **banned-token display test** (`tests/test_brief_display.py`) — rendered
-     output stays plain-English: no ADX / pivot / HH-HL / LH-LL / ATR-ratio
-   - the **stand-down consistency matrix** (`tests/test_regime_detection_p1.py`,
-     T34–T41) — `apply_filter` is the single stand-down authority
+   test pass. The floor that must never be weakened to make something pass:
+   - the **banned-token display floor** (`tests/_plain_english.py`, checked
+     against the gold BRIEFING in `test_gold_briefing.py` and the week-ahead
+     plan in `test_week_ahead.py`) — rendered output stays plain-English: no
+     ADX / pivot / HH-HL / LH-LL / ATR-ratio, no raw snake_case tokens
    Floor changes happen only with the owner's explicit authorization, each
-   documented old → new in the test and its spec. The one so far:
-   2026-09-30 (docs/specs/decision_logic_spec.md). T10/T11/T12/T15 now
-   require agreeing structure at ADX ≥ 32. T37 feeds the emitted conflict
-   type instead of a phantom token. The single-authority rule is now exact:
-   `apply_filter` runs the official decision and allows **iff** it trades
-   (grade C and no-direction included), swept over 36,864 cells in
-   `test_decision_logic.py`.
+   documented old → new in the test and its spec. So far: 2026-09-30
+   (docs/specs/decision_logic_spec.md) tightened the stand-down matrix.
+   2026-12-10 (owner ruling, GBP removal): the **stand-down consistency
+   matrix** (`tests/test_regime_detection_p1.py` T34–T41, `apply_filter` as
+   the single stand-down authority) was removed with `apply_filter` and the
+   GBP decision path it guarded; the banned-token patterns moved verbatim
+   from `tests/test_brief_display.py` (a GBP brief test, removed) to
+   `tests/_plain_english.py`.
 
 3. **Evidence honesty.** No VALIDATED label without non-overlapping N. Every
    study reports honest N (flag N<20 as INSUFFICIENT). No shadow candidate is
@@ -190,10 +174,11 @@ restoring either requires team review and a concrete evidence path.
    - **Gate 2 — pre-merge reality verification (mandatory):** real OANDA,
      real files, real scheduled paths. Every run report carries a
      **REALITY GATE** section showing actual output. Mock results may never
-     appear in it. Run it with `scripts/reality_run.py brief|grader|script`,
+     appear in it. Run it with `scripts/reality_run.py briefing|script`,
      which neutralizes every side effect and certifies it (see rule 10). An
-     exit code is not a certification: the brief exits 0 on an error page,
-     and the tool treats that as a failure (exit 3).
+     exit code is not a certification: a target can print a failure and
+     exit 0 (the GBP brief did, on an error page), and the tool treats a
+     `BRIEFING FAILED:` line or a traceback as a failure (exit 3).
    - **Gate 3 — PENDING LIVE CONFIRMATION:** anything only time can prove
      (a scheduled job firing, an alert on a real flip, a ledger graded by
      the market) gets an entry in `validation_log.md`'s PENDING LIVE
@@ -254,28 +239,23 @@ restoring either requires team review and a concrete evidence path.
 
 ## Live entry points (what "reachable" means)
 
-**GBP STOPPED 2026-11-17 (owner ruling M1; gold only).**
-- The launchd jobs `brief-asia`, `brief-london`, `brief-ny` and `outcomes`
-  are unloaded with `launchctl unload -w`. Their plists stay in place, and
-  nothing is deleted.
-- `calendar` and `heartbeat` still run.
-- The three shadow candidates are retired by owner decision, with their
-  counts frozen (`foundation/candidates.md`). Their ledgers are evidence:
-  untouched.
-- Reverse a stop with `launchctl load -w` on the same plist, and only by
-  owner ruling.
-- The entry points below are what those jobs ran.
+**Gold only (GBP stopped 2026-11-17, owner ruling M1; removed 2026-12-10).**
+launchd runs three jobs from `scripts/launchd/`:
+- `briefing` — `scripts/scheduled_briefing.sh` → `gold_briefing.py`, the
+  morning gold BRIEFING (5-minute catch-up slots, `scripts/briefing_catchup.py`).
+- `calendar` — `scripts/scheduled_calendar.sh` → `calendar_fetch.py`.
+- `heartbeat` — `scripts/weekly_heartbeat.sh`, Sunday proof of life.
 
-Daily brief: `python3 decision_brief.py GBP_AUD GBP_JPY`
-Nightly grader: `python3 run_outcome_check.py`
-Automation: `scripts/scheduled_brief.sh`, `scripts/scheduled_outcome_check.sh`,
-`scripts/scheduled_calendar.sh`, `scripts/weekly_heartbeat.sh` (launchd
-plists in `scripts/launchd/`; launchd runs `/bin/bash` 3.2 — see
-`test_shell_syntax.py`), plus the test suite.
-Anything not reachable from these is research (`studies/`) or a manual tool
-(`setup_check.py`, `trade_logger.py`, `trade_management.py`).
+The GBP jobs (`brief-asia`, `brief-london`, `brief-ny`, `outcomes`) were
+unloaded with `launchctl unload -w` on 2026-11-17; their plists and wrappers
+were removed 2026-12-10. launchd runs `/bin/bash` 3.2 (see
+`test_shell_syntax.py`). Anything not reachable from these jobs is research
+(`studies/`) or a manual tool (`scripts/week_ahead.py`,
+`scripts/trader_review.py`).
 
 **Circuit-breaker prerequisite (team review 2026-10-18).** Before the first
-real-money trade, `session_guard.py` and `risk_config.py` must be wired to
-the live path and exercised. Until then the stated risk limits are
-unenforced and must never be described as active.
+real-money trade, a circuit breaker must be wired to the live path and
+exercised. `session_guard.py` and `risk_config.py` were built for the GBP
+pairs (pips, the shared-GBP-leg rule) and were never wired; gold needs its
+own. Until then the stated risk limits are unenforced and must never be
+described as active.
