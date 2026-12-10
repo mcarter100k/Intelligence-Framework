@@ -189,6 +189,33 @@ project unchanged by hash; a status line, not a score):
 - **1c:** not filled. The order is $55.84 above the low.
 - **1e:** neither price has traded.
 
+**The actual figures, fetched Thu 10 Dec 2026 about 8:00 AM PT (the owner
+asked for them; the system had not fetched them):**
+- **CPI (November, from the BLS public API):**
+
+  | Figure | Actual | Forecast | Index values used |
+  |---|---|---|---|
+  | CPI m/m | −0.1% | −0.1% | 337.196 / 337.476, seasonally adjusted (−0.083%) |
+  | CPI y/y | 3.7% | 3.7% | 336.040 / 324.122, not adjusted (3.677%) |
+  | Core m/m | 0.2% | 0.2% | 340.732 / 339.900 (0.245%) |
+  | Core y/y | 2.9% | 2.9% | 339.968 / 330.425 (2.888%) |
+
+  - **All four matched the forecast.**
+  - **Check on the method:** the same calculation reproduces the
+    calendar's "previous" figures, CPI m/m 0.4% (0.350%) and core m/m 0.3%
+    (0.296%).
+  - The release time was not checked; the API only marks November as the
+    latest.
+- **FOMC, Wed 9 Dec** (from the federalreserve.gov statement, published
+  11:00 AM PT):
+  - Rates **raised 1/4 point to 4–4.25%**, by a 12–0 vote.
+  - The forecast was 4.25%, previous 4.00%, so this also matched the
+    forecast.
+- **What this shows (one observation, not evidence):** both of this week's
+  big gold swings came on numbers that matched forecast. The Fed candle
+  moved $136.71 from low to high. The CPI spike was $55.38 up, then $101.03
+  down. Neither move was a reaction to a surprise in the headline figures.
+
 **Seen only after Call 1 was committed (a flaw in the call, recorded, not
 edited): 1b and 1c cannot both work.** 1b's stop only reaches the 0.3
 minimum if the drop goes to about $3,630, which is below 1c's stop at
