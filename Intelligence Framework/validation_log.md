@@ -10205,3 +10205,202 @@ The forward check (spec §10 in each) takes one look per cell, on data from 2026
   - `foundation/gold_playbook.md` gains round numbers (§3), the release window (§8) and a closed-idea row (§11).
   - The trading-foundation SKILL.md count is now 57; it read 53 in the description and 55 in the table.
   - The installed skill is rebuilt from `foundation/build_skill.sh` after the merge.
+
+---
+
+## 2026-12-09 — GFH-1 RESULT (R58): gold pullbacks do not hold at Fibonacci levels more than at the prices next to them
+
+Owner sign-off Wed 9 Dec 2026: "approve the fib spec". Frozen as rev 2 in `43e9efd`; the spec sha256 (`b8ff2338…`) is pinned in the runner, and the runner refused to run without it (test, and mutant F34). Run once.
+
+- **Run:** `scripts/reality_run.py --no-env --code <worktree> script <worktree>/studies/gold_fib_holds_study.py full ~/intel_study_archives <worktree>/studies/gold_fib_holds_result.md`, Wed 9 Dec 2026 2:25 PM PT.
+  - Exit 0, stderr empty, live project UNCHANGED by hash.
+  - Runner sha256 `1d326196…`. The report is `studies/gold_fib_holds_result.md`, verbatim.
+- **Spans:** STUDY 2006-03-19 → 2013-12-31 (primary); USED 2021-04-27 → 2026-09-09 (replication, learning only). The sealed 2014–2021 block was not read: the loader refuses it, and no bar was refused.
+
+### Primary (12 cells, STUDY, Holm m = 12 at 10%)
+- **No level is SUPPORTED, and no cell passed Holm.** The smallest p values were 0.074 (1-hour 78.6, **negative**: −5.3 points) and 0.082 (15-minute 61.8, +2.8 points). The first Holm step needed 0.0083.
+- **The estimates, level minus its two neighbours' mean, run −6.0 to +2.8 points.** Six are above zero and six below:
+  - 4-hour: −6.0, −2.2, −0.6, −1.7;
+  - 1-hour: +2.3, +1.6, +0.6, −5.3;
+  - 15-minute: −2.8, +0.0, +2.8, +0.1.
+- **Placebo prices beat the fib levels.** On 4-hour, every fib level lost to all 4 usable placebo centres (for example 44: +8.4, 88: +5.7).
+- **USED:** no cell is positive with an interval above zero. 4-hour 38.2 is INSUFFICIENT.
+- **Reading (spec §6):** DESCRIPTIVE. On gold, Fibonacci levels do not hold more often than the prices next to them.
+
+### Descriptive facts (not evidence; one run)
+- **Pullbacks bounce more often than they deepen, at every depth, fib or not.** On STUDY 4-hour, 1-hour and 15-minute, the 1:1 hold rate is 57–78% at both levels and controls, and it rises with depth (15-minute: 57% at 38.2, 68% at 78.6).
+  - The same rule gave 40–45% on random walks.
+  - It is a property of confirmed gold legs, not of Fibonacci ratios.
+- **23.6% held less than its neighbours** on 1-hour (−17.1 points, interval −32.8 to −2.2) and 15-minute (−15.5, −27.2 to −3.6). Descriptive only: 23.6 is rarely tradeable after confirmation (spec §5).
+- **Close holds (Q3):** at 38.2–78.6 on STUDY 4-hour, 1-hour and 15-minute, same-timeframe close holds run 68–83% (levels and controls). Level-minus-neighbour differences on the same and next timeframe run −7.5 to +5.0 points (4-hour 50 same timeframe: −7.5; 1-hour 50 on the next timeframe down: +5.0). Nothing repeats across timeframes.
+- **Where pullbacks end (Q1):** no consistent Fibonacci bump. Across both spans and all timeframes, 7 Fibonacci-level cells (not INSUFFICIENT) have an interval excluding zero:
+  - 4 positive: 4-hour closes 38.2 +1.6; 1-hour wicks 23.6 +0.7 and 61.8 +0.6; 5-minute closes 50 +0.3;
+  - 3 negative: 1-hour closes 38.2 −1.0; 15-minute wicks 78.6 −0.4; USED 1-hour wicks 50 −1.1.
+  - None repeats in the other span, and the signs are mixed.
+- **Chance check:** 104 of 1,684 descriptive cells have an interval excluding zero. The report's "expected about 168" counts INSUFFICIENT cells, which cannot qualify, so the true expectation is lower. Either way there is no excess.
+
+### Corrections and limits (stated first in the owner report)
+- **Many touches could not be scored.** Both 8-point lines often fall inside a single bar, so the bar is ambiguous and excluded. Only 41% (4-hour), 55% (1-hour) and 56% (15-minute) of STUDY touches were graded.
+  - The counts-step power table assumed every matched touch would be graded.
+  - Detectable differences recomputed from the run's own intervals (80% power, single test / Holm first step):
+    - 4-hour: 14–17 / 19–24 points;
+    - 1-hour: 7–11 / 10–15;
+    - 15-minute: 4–7 / 5–10.
+  - Before the run I told the owner 4-hour 10–25, 1-hour 6–15 and 15-minute 3–9. The low ends were optimistic by about 1–4 points.
+  - The 15-minute cells could still see an effect of Osler's size (4.6 points) at 61.8 and 78.6, and found none.
+- **The ambiguous exclusion is not random:** it drops the widest bars. The close version keeps 1.5–1.9 times as many touches and agrees: no Fibonacci difference.
+
+### Tests and mutation record
+- 62 tests in `tests/test_gold_fib_holds.py`.
+- Full step: 42 named mutants (`studies/gold_fib_holds_mutants.py`). 37 were caught at first; the 5 survivors were fixed by tests; then 42 of 42 caught (spec §8.2).
+- **Suite on the branch before the run:** 1910 passed, 10 skipped, 3 deselected, 16 xfailed.
+
+---
+
+## 2026-12-09 — CORRECTION to GFH-1 (R58): STUDY bars were read without the approved weekend rule
+
+- **What was wrong:** GFH-1 read the raw STUDY files (`leg_data/study/XAU_USD_{D,H4,H1}.csv`, the 15-minute and 5-minute STUDY archives, and weekly bars built from the raw daily). It did not apply the approved weekend rule (`study_weekend_candle_spec.md` §6, owner ruling 2026-10-22), under which Saturday-session candles are dropped and Sunday-session candles folded into the next session.
+- **How much of the data it touches** (weekend-session bars in the raw STUDY files):
+
+  | Daily | 4-hour | 1-hour | 15-minute | 5-minute |
+  |---|---|---|---|---|
+  | 14.4% | 5.9% | 2.7% | 0.8% | 0.3% |
+
+  - The USED files hold none, so the 2021–2026 replication is unaffected.
+- **Precedent:**
+  - R45 and R52–R55 used the converted archive `research_archive_legs` for daily, 4-hour and 1-hour.
+  - R53–R55 used the raw 15-minute STUDY archive, as GFH-1 did.
+- **What it means for R58:**
+  - **The STUDY cells for weekly, daily, 4-hour and 1-hour were computed on bars the approved rule would remove or merge.** That includes the primary 4-hour and 1-hour cells.
+  - The 15-minute primary cells (0.8%) match R53's treatment.
+  - The recorded verdict ("no level SUPPORTED") is unchanged in the record: the spec allows no re-run.
+  - It now carries this label: **STUDY daily, 4-hour and 1-hour on unconverted bars.** Whether a corrected run should be made is the owner's decision. It would need a new id (GFH-2) and would not be blind, because R58's outcome is known.
+- **How it was caught:**
+  - BRK-1's first counts run gave 186 graded daily STUDY breaks, against R45's 151.
+  - Applying the rule reproduced R45's 151 and 96 exactly, and reproduced `research_archive_legs` bar for bar.
+  - GFH-1's spec named the raw files, and neither the independent review nor I checked them against the weekend rule.
+- **Prevention:** BRK-1 now converts every STUDY instrument with `history_study_convert.convert` before the span cut. Its counts step prints whether the converted bars are identical to `research_archive_legs`. A mutant that skips the rule is caught by a test.
+
+## 2026-12-09 — GFH-2 RESULT (R59): the corrected Fibonacci re-run gives the same answer as R58
+
+- **What ran:** GFH-2 (`docs/specs/gold_fib_holds_v2_spec.md`, frozen rev 0, sha `a2acefa0…`, commit ca35889). GFH-1's frozen runner, imported unchanged (sha `1d326196…` checked at run time), on STUDY bars converted by the approved weekend rule. Owner: "yes do the corrected fib re-run".
+- **Not blind:** R58's outcome was known when this was run. It answers one question only: does the weekend-rule correction change R58?
+- **Run:** Wed 9 Dec 2026 3:19 PM PT, `scripts/reality_run.py --no-env --code <worktree> script … full ~/intel_study_archives …/gold_fib_holds_v2_result.md`. Exit 0; project files UNCHANGED by hash. The report is in `studies/gold_fib_holds_v2_result.md`, verbatim.
+- **Data check printed by the run:** STUDY converted daily, 4-hour and 1-hour bars identical to `research_archive_legs`: True for all three. Dropped Saturday-session bars: D 137, H4 328, H1 562, M15 581, M5 583. Folded Sunday-session bars: D 204, H4 434, H1 771, M15 902, M5 1,125. USED: no weekend bars, nothing changed.
+
+### Primary (12 cells, STUDY, Holm m = 12 at 10%)
+
+| TF | level | R58 (unconverted) | R59 (converted) | R59 p |
+|---|---|---|---|---|
+| 4-hour | 38.2 | −6.0 [−17.1, +5.4] | −5.1 [−16.3, +5.8] | 0.439 |
+| 4-hour | 50.0 | −2.2 [−11.7, +7.1] | +1.1 [−7.9, +9.6] | 0.834 |
+| 4-hour | 61.8 | −0.6 [−10.1, +8.7] | −4.4 [−14.1, +5.2] | 0.443 |
+| 4-hour | 78.6 | −1.7 [−10.7, +7.2] | −2.0 [−11.0, +6.6] | 0.697 |
+| 1-hour | 38.2 | +2.3 [−4.8, +9.2] | +2.0 [−4.8, +8.9] | 0.627 |
+| 1-hour | 50.0 | +1.6 [−4.2, +7.2] | +0.8 [−4.9, +6.4] | 0.816 |
+| 1-hour | 61.8 | +0.6 [−4.4, +5.8] | +0.4 [−4.5, +5.6] | 0.885 |
+| 1-hour | 78.6 | −5.3 [−10.2, −0.4] | −5.3 [−10.3, −0.2] | 0.085 |
+| 15-minute | 38.2 | −2.8 [−7.4, +1.6] | −2.5 [−7.0, +1.8] | 0.343 |
+| 15-minute | 50.0 | +0.0 [−3.1, +3.1] | +0.3 [−2.9, +3.4] | 0.870 |
+| 15-minute | 61.8 | +2.8 [+0.1, +5.4] | +2.6 [−0.0, +5.2] | 0.103 |
+| 15-minute | 78.6 | +0.1 [−2.2, +2.5] | +0.1 [−2.2, +2.4] | 0.954 |
+
+(Level hold rate minus its two neighbours' mean, in points; 90% week-block interval.)
+
+- **No level SUPPORTED; no cell passed Holm** (smallest p 0.085 × 12 is far above 0.10). The largest move from R58 is the 4-hour 61.8 cell (−0.6 → −4.4) and the 4-hour 50 cell (−2.2 → +1.1); both stay well inside their intervals. Every cell keeps an interval spanning or touching zero. Six estimates above zero, six below.
+- **USED (2021–2026) reproduces R58 exactly:** the USED sections of the two reports (216 lines) and the USED column of the primary table are identical by `diff`. Positive control: the same diff on the STUDY sections reports 270 changed lines.
+- **Chance check:** 92 of 1,684 descriptive cells had intervals excluding zero (R58: 104), against about 168 expected by chance.
+
+### Reading
+
+- **R58 stands with the correction applied.** On gold, Fibonacci levels do not hold more often than the prices next to them, on converted and unconverted STUDY bars alike. The R58 CORRECTION label ("STUDY daily, 4-hour and 1-hour on unconverted bars") is answered by R59: the conclusion does not depend on it.
+
+### Tests and mutation record
+
+- 5 tests (`tests/test_gold_fib_holds_v2.py`). Full suite before the commit: 1,937 passed, 10 skipped, 3 deselected, 16 xfailed.
+- 10 mutants (`studies/gold_fib_holds_v2_mutants.py`, scratch copies, `PYTHONDONTWRITEBYTECODE=1`): the weekend rule skipped; daily, 15-minute and 5-minute left unconverted; weekly built from the unconverted daily; each run-once guard removed (spec sha, GFH-1 runner sha, existing report); the sealed check, the forward skip and the before-span refusal removed. **10 of 10 caught** before the pin, and again after it.
+
+## 2026-12-09 — BRK-1 RESULT (R60): neither the dollar nor the big trend changes whether gold's 4-hour breaks hold, once direction and size are allowed for
+
+- **What ran:** BRK-1 (`docs/specs/gold_breakout_drivers_spec.md`, frozen rev 1, sha `cac9a1b1…`, commit 99a093e). Owner: "approve rev 1, then build the breakout study". One run, Wed 9 Dec 2026 4:06 PM PT, through `scripts/reality_run.py --no-env --code <worktree> script … full ~/intel_study_archives …/gold_breakout_drivers_result.md`. Exit 0; project files UNCHANGED by hash. The report is in `studies/gold_breakout_drivers_result.md`, verbatim.
+- **Data check printed by the run:** gold D, 4-hour and 1-hour, converted by the weekend rule, identical to `research_archive_legs` on both spans (True × 6). 4-hour graded breaks: STUDY 740 (412 up, 328 down), USED 519. Daily: 151 and 96, matching R45.
+
+### Primary (STUDY 4-hour, 2 cells, Holm m = 2 at 10%, shifted-tag placebo)
+
+| tag | stratified difference [90%] | p | placebo (beats of 200; needed 190) | raw pooled | USED stratified | SUPPORTED |
+|---|---|---|---|---|---|---|
+| T2 the dollar moved with it (0.5) | +1.7 [−3.9, +7.5] | 0.615 | 42 | +9.0 | +8.8 [+2.3, +15.1] | no |
+| T3 with the 13-week trend | +1.1 [−5.0, +7.3] | 0.796 | 38 | +3.3 | +0.4 [−7.6, +8.3] | no |
+
+(Held share with the tag minus without, within direction × break-size band, in points. Held = no close back inside within 18 four-hour bars; overall held share 33.5%.)
+
+- **No tag is SUPPORTED.** Neither passes Holm or the placebo. The detection floor set before the freeze was 12.9 points for T2 and 9.7 for T3 (80% power at 10%); both estimates are far below it.
+- **The dollar's raw +9.0 points is break size:** dollar-tagged breaks are bigger breaks, and bigger breaks hold more (R45). Within size bands it falls to +1.7.
+- **USED (2021–2026) T2 is +8.8 [+2.3, +15.1]:** learning data only. It may reflect a different era, as the spec warned. It is not evidence for STUDY.
+
+### Descriptive (not evidence; 17 of 79 descriptive intervals exclude zero, against about 8 expected by chance)
+
+- **"Is it news?" — baselined:**
+  - Breaks happen 1.34× [1.09, 1.60] as often on release bars as on the same weekday and clock slot in weeks with no release (STUDY 4-hour); 1.97× [1.58, 2.38] in USED. The raw 2.27 overstated it, as the review predicted; part is the clock.
+  - Daily: 1.07 [0.71, 1.48], no clear tilt.
+- **Release-bar breaks held more in STUDY:** +15.5 [+1.6, +29.6] (54 breaks; it beats 95 of 98 week-shifted placebos). By type: NFP +26.6 (22 breaks); release in the hour before the bar +25.5 (22). USED: +5.5 [−7.3, +18.6].
+  - STUDY has only 14 FOMC statements with a time on record (the 2005–2013 table has 78 FOMC rows, most without a time), so FOMC is INSUFFICIENT in STUDY.
+- **A quiet range before the break held more, in all four cells, after the size control:** STUDY 4-hour +6.0 [+1.0, +10.9]; STUDY daily +19.4 [+9.5, +30.0]; USED daily +22.6 [+11.9, +34.5]; USED 4-hour +4.9 [−0.9, +10.8].
+  - The cut for "quiet" uses the whole span (a mild look-ahead, as the spec labels it), and these are descriptive cells.
+  - It is the most consistent pattern in the report, and a candidate for its own pre-registered test with a trailing cut.
+  - R6 (GBP pairs: a quiet range does not single out big moves) asked a different question: whether a move happens, not whether a break holds.
+- **Q1 against the shuffled null:**
+  - The quiet-range share at breaks (1.54) equals its null (1.50). So does the dollar's in STUDY (3.13 vs 3.05).
+  - Big moves with no scheduled news sit above their null: 5.76 vs 4.52 STUDY, 5.25 vs 4.50 USED.
+- **Held share against the shuffled null:** STUDY 4-hour 33.5% vs 28.6% (5th–95th 25.9–31.8%); USED 29.5% vs 28.5%.
+- **Plain split (STUDY 4-hour):**
+
+  | bucket | share of breaks | held |
+  |---|---|---|
+  | scheduled release | 7.3% | 54% |
+  | dollar moved with it | 32.3% | 36% |
+  | big move, no scheduled news | 21.2% | 43% |
+  | trend after a quiet range | 13.0% | 27% |
+  | none of these | 26.2% | 21% |
+
+### Reading
+
+- DESCRIPTIVE: on gold's 4-hour swing breaks, the dollar and the 13-week trend do not change how often the break holds, once direction and size are allowed for.
+- Breaks are somewhat more common on release bars than at the same clock time on other days.
+- Two descriptive patterns, release-bar breaks and breaks after a quiet range holding more, are leads only. Each would need its own frozen spec, and the quiet-range one needs a trailing cut.
+
+### Tests and mutation record
+
+- 51 tests (17 counts step, 34 full step). Full suite before the freeze commit: 1,971 passed, 10 skipped, 3 deselected, 16 xfailed.
+- **57 mutants, rerun after the pin: 56 caught.** C2, the known equivalent, survives. The first full run caught 55: F7, resample weights by tagged breaks only, survived until a test with unequal tagged shares was added.
+- Writing the tests found three bugs before the run, all fixed:
+  - a floating-point Holm threshold;
+  - Q1 needing every tag's data to compute one tag;
+  - a shuffle count fixed when the function was defined.
+
+### Note on GFH-1 and GFH-2 (R58, R59): the same floating-point Holm threshold
+
+- The frozen GFH-1 runner, which GFH-2 imports, computes Holm's alpha as `1 − 0.90` = 0.0999…, so a p value exactly on a threshold would wrongly fail.
+- **It did not affect either verdict.** Holm stops at its first failure; the first-step threshold is 0.10 / 12 ≈ 0.0083, and the smallest p values were 0.074 (R58) and 0.085 (R59).
+- Both runners are frozen and are not edited. BRK-1 uses alpha = 0.10 exactly, and a test pins the boundary.
+
+---
+
+## 2026-12-09 — MERGE: `feat/gold-fib-holds` (R58, R59, R60) into `main` (owner: "merge, then draft the quiet-range test")
+
+- **Scope:**
+  - Studies, tests, specs and foundation docs only.
+  - The branch touches no protected module, nothing in `scripts/` and nothing outside `Intelligence Framework/` (`git diff --name-only main...feat/gold-fib-holds`, 21 files plus the two docs below). So no team review is required and no live run applies.
+  - `main` had not moved since the branch was cut (`git log feat/gold-fib-holds..main` empty), so the merged tree is the branch tree.
+- **Suite (Wed 9 Dec 2026, branch with the docs below):** 1971 passed, 10 skipped, 3 deselected, 16 xfailed.
+- **Docs updated with the merge:**
+  - `foundation/gold_playbook.md`:
+    - Fibonacci levels are not barriers (§3, R58/R59);
+    - trend and dollar don't change whether breaks hold, plus the quiet-range and release-bar leads (§4, R60);
+    - breakouts lean toward release bars, clock-matched (§8);
+    - quiet before vs after a break (§9);
+    - DFII10 and EUR/USD now fetched for research (§10);
+    - two closed-idea rows (§11);
+    - the quiet-range lead added to the open list (§12).
+  - The trading-foundation SKILL.md count goes from 57 to 60 (research_findings has rows R1–R60, no duplicates).
+  - The installed skill is rebuilt from `foundation/build_skill.sh` after the merge.

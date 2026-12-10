@@ -63,6 +63,15 @@ Labels: **TESTED** (pre-registered rule, honest N, verdict), **DESCRIPTIVE**
   ordinary price $3–7 away (+0.5 points, 90% interval −0.6 to +1.7; 5,831
   approaches, 2021–2026). The average move back, 17 cents, is under the
   59-cent spread. DESCRIPTIVE, R56 (GRL-1); learning data only.
+- **Fibonacci levels are not barriers either.** On every chart from weekly
+  to 5-minute, a pullback that touched 38.2%, 50%, 61.8% or 78.6% held
+  (went back toward the extreme before going further through) no more often
+  than one that touched the ratios 6 points either side. Level minus
+  neighbours ran −5.3 to +2.6 points, six on each side of zero, and no
+  level passed. Pullbacks hold 57–78% of the time at any depth, fib or not,
+  and more often the deeper they go. A fib line marks where price often
+  reaches (§5), not where it stops. DESCRIPTIVE, R58 (GFH-1), confirmed with
+  the weekend fix as R59 (GFH-2); 2006–2013 primary.
 
 ## 4. Breaks and fakeouts
 
@@ -72,8 +81,21 @@ Labels: **TESTED** (pre-registered rule, honest N, verdict), **DESCRIPTIVE**
 - **Even a daily close beyond came back inside about 4 times in 10** (43% /
   45%). Breaks that closed 1 daily range or more beyond held about 90% of the
   time, but on small samples (N 14 / 10). DESCRIPTIVE, R45.
-- **Breaks against the era's big trend failed more often.** A hypothesis,
-  UNTESTED (gold_plan §0).
+- **The big trend and the dollar do not change whether a 4-hour break
+  holds**, once you compare breaks of the same direction and size. With
+  the 13-week trend: +1.1 points (90% interval −5.0 to +7.3). With the
+  dollar moving the same way on the break bar: +1.7 (−3.9 to +7.5); the raw
+  +9.0 is just that big dollar moves come with bigger breaks. Neither beat
+  its placebo (740 breaks, 2006–2013; it could detect about 10 and 13
+  points). DESCRIPTIVE, R60 (BRK-1). This answers the old "breaks against
+  the big trend fail more" hypothesis (gold_plan §0): no difference seen.
+- **Breaks after a quiet stretch held more**, in all four places looked
+  (both eras, daily and 4-hour): +4.9 to +22.6 points after the size
+  control. But "quiet" was judged against the whole period, which uses
+  hindsight. DESCRIPTIVE, R60; a lead, being drafted as its own test.
+- **Breaks on a release bar held more in 2006–2013** (+15.5 points,
+  +1.6 to +29.6; jobs days +26.6 on 22 breaks), but not clearly in
+  2021–2026 (+5.5, spans zero). DESCRIPTIVE, R60.
 - **Buying the break lost.** On gold over 90 days, every row of
   follow-the-break entries lost about 0.25–0.29R a trade. HINDSIGHT, 90-day
   review. On GBP/AUD, confirmed breaks, retest entries and 15-minute entries
@@ -188,20 +210,35 @@ Labels: **TESTED** (pre-registered rule, honest N, verdict), **DESCRIPTIVE**
   +1.6R vs −0.2 to −0.5R) is **biased, not a finding**: a trade only holds
   through a release if it was not stopped first, so the split favours
   winners. A fair test would fix the news window at entry. UNTESTED.
+- **Breakouts lean toward release bars, modestly.** A 4-hour break was 1.34
+  times as likely on a bar holding a scheduled US release (or the hour
+  before it) as on the same weekday and clock slot in a week with no
+  release (90% interval 1.09 to 1.60; 2021–2026: 1.97). Without the clock
+  match it read 2.27, so much of the "news" effect is time of day. The Fed
+  can't be judged for 2006–2013: only 14 of 78 Fed entries there carry a
+  time. DESCRIPTIVE, R60 (BRK-1).
 - **What news does to gold's direction, by event type and surprise, is
   unmeasured.** There are no actual-vs-forecast values in the data.
 
 ## 9. Consolidation and quiet markets
 
-- **Not measured on gold.** On GBP/AUD, "compression precedes big moves" was
-  REFUTED as a predictor (R6), and box breakouts did not explain the big
-  moves (R9). Treat any gold version as UNTESTED.
+- **Whether quiet comes before big moves is not measured on gold.** On
+  GBP/AUD, "compression precedes big moves" was REFUTED as a predictor
+  (R6), and box breakouts did not explain the big moves (R9). Treat any
+  gold version as UNTESTED.
+- **What quiet does to a break that has already happened is a separate
+  question.** R60 saw breaks after a quiet range hold more often (§4), with
+  a hindsight cut. That is a lead, not a finding.
 
 ## 10. What moves gold (all UNTESTED by us)
 
 US real interest rates (widely cited as the main driver, with a reported
 break in 2022–24), the US dollar, Fed expectations, central-bank and ETF
-buying, futures positioning. None is fetched or measured.
+buying, futures positioning. **Two are now fetched for research:** US 10-year
+real yields (FRED DFII10, daily) and EUR/USD (OANDA), used with the other
+dollar legs in BRK-1. Measured so far only at breakouts: the dollar's move
+on the break bar did not change whether it held (R60, §4); the daily
+real-yield tag was descriptive only. No driver is a live input.
 `docs/capability_inventory.md`, Gold section.
 
 ## 11. Ideas already closed (don't re-test without a new angle)
@@ -219,6 +256,8 @@ buying, futures positioning. None is fetched or measured.
 | The same, entry on 5- or 30-minute structure with the stop under it (owner's method) | Did not beat the resting order; REFUTED as pre-registered, about even across all setups (biased pairing, M43) | R55 |
 | Candle patterns as signals | Penny-driven or no better than drift | R50, R51 |
 | Round numbers as barriers | Bounce rate equal to arbitrary prices; gate to a trading test closed | R56 |
+| Fibonacci levels as barriers (hold more than the prices next to them) | No level held more, weekly to 5-minute; confirmed after the weekend fix | R58, R59 |
+| The dollar or the 13-week trend as a filter on 4-hour breaks | No difference once direction and size are allowed for; neither beat its placebo | R60 |
 
 ## 12. Open, in priority order
 
@@ -230,7 +269,10 @@ buying, futures positioning. None is fetched or measured.
 2. **A venue** (Phase E). Without one, no gold verdict can be acted on.
 3. **News reactions** (GNC-1; R57 now gives the stand-aside window and
    the spread spike) and **falls vs rallies**.
-4. **Drivers** (real yields, dollar) as context lines, not signals.
-5. **Reps:** weekly markups plus the idea log (`scripts/trader_review.py`),
+4. **Drivers** (real yields, dollar) as context lines, not signals. R60
+   measured the dollar at breakouts only (no effect on holding).
+5. **A quiet range before a break** (R60's lead), re-cut so "quiet" uses
+   only the past: drafted after this merge as its own test.
+6. **Reps:** weekly markups plus the idea log (`scripts/trader_review.py`),
    graded every Friday. This is the fastest honest path to getting sharp,
    because it grades your own reading week in and week out.
