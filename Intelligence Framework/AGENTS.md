@@ -59,14 +59,17 @@ record.)
 and everything under `logs/`. Agents never edit, regenerate, or delete them.
 (The GBP ledgers were removed with the GBP framework by owner ruling,
 2026-12-10.)
-`logs/archive_prerebuild/` is historical record — untouchable.
+(`logs/archive_prerebuild/` and the GBP job logs were permanently deleted
+by owner ruling 2026-12-10, with the GBP ledgers.)
 **Every write goes through `ledger_io.py`** (added 2026-09-30,
 docs/specs/safe_ledger_writes_spec.md). Use `append_row` for appends,
 `atomic_write_rows` for rewrites, and `migrate_header` for schema changes,
 and hold `locked(path)` from the read to the write of any read-modify-write.
 A bare `open(ledger, "w"/"a")` loses concurrent rows, and a crash mid-write
-empties the file; both were reproduced. `backups/<UTC stamp>/` holds
-hash-verified copies taken before each GBP nightly grade; never edit them.
+empties the file; both were reproduced. `scripts/backup_ledgers.py` writes
+hash-verified copies to `backups/<UTC stamp>/`; never edit them. (The GBP-era
+backups, 2026-09-30 to 2026-11-17, were permanently deleted by owner ruling
+2026-12-10.)
 
 **`validation_log.md` is append-only.** Corrections are new dated entries,
 never rewrites of old ones (see the Honesty Correction banner for the format).

@@ -10512,3 +10512,36 @@ this entry.**
       matches the pre-merge format, with no import error in the day log.
 - [ ] **First Sunday HEARTBEAT after the merge** reports gold jobs only and
       raises no GBP-related attention line.
+
+## 2026-12-10 — GBP REMOVAL MERGED to `main`, and bucket 3 permanently deleted (owner: "merge it, and permanently delete bucket 3")
+
+This follows the entry above, which was written before the merge.
+
+- **Merge:** `feat/gold-only` → `main` as `af9e9a6`. Main's tree is
+  identical to the tested branch tip `a6b3cf5`.
+- **Live suite on `main`:** **1111 passed, 2 skipped, 0 failed**, with the
+  real ledgers in place. The `notification_log.csv` and
+  `release_actuals_log.csv` header checks now run against real data. The 2
+  skips are `idea_journal.csv` and `trader_review_log.csv`, which do not
+  exist yet.
+- **Reality run from `main`:** Thu 10 Dec 2026 9:45 AM PT. Exit 0, empty
+  stderr, real GOLD BRIEFING, project UNCHANGED by hash.
+- **Bucket 3 deleted (PERMANENT, not in git, owner ruling):** 788 files.
+  - The GBP ledgers and their lock files.
+  - `backups/`: 49 nightly sets, 2026-09-30 to 2026-11-17.
+  - The GBP job logs (`brief_*`, `outcomes_*`, the launchd outputs, alert
+    state).
+  - `logs/archive_prerebuild/` (20 files).
+  - The GBP price caches in `studies/data_cache/` (9 files).
+- **Deletion check:** the project went from 1,348 files to 560. The
+  deleted set equals the reviewed list line for line.
+- **Gold data in the backups:** they held 28 copies of the gold
+  `notification_log.csv` and 49 of the held `excluded_rows.csv`. Each copy
+  was checked byte-for-byte to be a prefix of the live file, 77 of 77, so no
+  gold or held row was lost. The prefix check caught a one-byte change.
+- **Before deleting:** no kept non-test code reads a deleted name. Two
+  tools skip missing files: `reality_run.py` copies only CSVs that exist,
+  and `backup_ledgers.py` skips missing sources. `trader_review.py` checks
+  that `logs/latest_brief.log` exists before reading it.
+- **AGENTS.md:** the two lines that called the deleted archive and backups
+  untouchable now record the deletion.
