@@ -70,7 +70,9 @@ from that rewrite on.
 ## FREE ZONE — agents may build with tests green
 
 - `studies/` — report-only research scripts (the methodology record; never
-  deleted, never imported by the live path)
+  deleted, never imported by the live path), in topic folders (map:
+  `studies/README.md`; older paths: `studies/MOVED_FILES.md`). A study loads
+  `studies/shared_tools/study_paths.py` to find the project and other studies.
 - `scripts/` — automation wrappers and launchd config
 - Tests (new tests are always welcome; see the two floors below)
 - `foundation/` — the curated "what is proven good" knowledge base and the

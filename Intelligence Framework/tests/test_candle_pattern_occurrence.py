@@ -1,7 +1,7 @@
 """
 test_candle_pattern_occurrence.py
 ─────────────────────────────────
-Pins the measuring parts of studies/candle_pattern_occurrence.py (finding
+Pins the measuring parts of studies/candle_patterns/candle_pattern_occurrence.py (finding
 R51, incident I34) on hand-made candles: the open-gap closers, the bucket
 thresholds, the live-rule near-miss count and its cross-check against the
 real market_basics._detect_engulfing. No archive, no TA-Lib, no network.
@@ -12,7 +12,8 @@ import sys
 import pytest
 
 from _paths import ROOT
-sys.path.insert(0, os.path.join(ROOT, "studies"))
+from _paths import use_studies  # noqa: E402
+use_studies()  # every study folder on the import path
 import candle_pattern_occurrence as cpo  # noqa: E402
 from market_basics import _detect_engulfing  # noqa: E402
 

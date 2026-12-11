@@ -283,4 +283,4 @@ often decided by cents:
 So these cells describe a shape about half decided by cents at the open.
 Whether their result ("no difference from drift") would change under
 another definition was not tested. Read them as evidence about this rule,
-not about engulfing candles as traders mean them. Source: `studies/candle_pattern_occurrence_result.md`.
+not about engulfing candles as traders mean them. Source: `studies/candle_patterns/candle_pattern_occurrence_result.md`.

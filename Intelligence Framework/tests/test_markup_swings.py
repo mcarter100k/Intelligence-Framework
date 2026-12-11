@@ -1,5 +1,5 @@
 """
-test_markup_swings.py — studies/markup_swings.py, the weekly markup's swing
+test_markup_swings.py — studies/shared_tools/markup_swings.py, the weekly markup's swing
 prices (foundation/chart_reading_method.md §2; docs/gold_plan.md Phase A1).
 
 No network: requests.get and the credential helpers are replaced with a fake
@@ -21,7 +21,8 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(_ROOT, "studies"))
+from _paths import use_studies  # noqa: E402
+use_studies()  # every study folder on the import path
 import markup_swings as MS  # noqa: E402
 
 T0 = datetime(2026, 1, 5, tzinfo=timezone.utc)

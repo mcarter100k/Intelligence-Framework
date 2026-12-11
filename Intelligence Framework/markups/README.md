@@ -44,7 +44,7 @@ should at least name the disagreement.
 - **A swing high** is a candle whose high is the highest of the k candles on
   each side; a swing low is the mirror.
 - **The rule:** k = 2 monthly and weekly, 3 daily, 4 on the 4-hour, 5 hourly.
-- **Exact prices** come from `studies/markup_swings.py` (OANDA candles), not
+- **Exact prices** come from `studies/shared_tools/markup_swings.py` (OANDA candles), not
   from eyeballing a screenshot.
 - **Why a fixed rule:** if you choose swing points after seeing where price
   reacted, every line looks right in hindsight. A fixed rule makes your

@@ -21,7 +21,7 @@ entry chart (R53–R55). What survives is descriptive:
 - A typical gold day is about 1.4–1.6% of price; size in daily ranges, not dollars (R47).
 - A wick through a daily swing is usually not a break; even a daily close beyond came back inside about 4 times in 10 (R45).
 - Most first pullbacks reach 38.2%; 61.8% is a coin flip (R48). Fibonacci lines and round numbers hold no better than the prices beside them (R56, R58).
-- 4–8 AM PT carries a median 67% of the day's range (`studies/gold_session_report.md`).
+- 4–8 AM PT carries a median 67% of the day's range (`studies/timing_and_move_size/gold_session_report.md`).
 - US releases disturb gold for about 30–35 minutes (jobs, CPI) and hours around the Fed (R57).
 
 The owner's written risk rules (not enforced by any code):

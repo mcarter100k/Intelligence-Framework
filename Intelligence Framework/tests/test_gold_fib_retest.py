@@ -1,5 +1,5 @@
 """
-test_gold_fib_retest.py — studies/gold_fib_retest_study.py
+test_gold_fib_retest.py — studies/pullbacks_and_fibs/gold_fib_retest_study.py
 (docs/specs/gold_fib_retest_spec.md §9). Synthetic bars only; no real gold
 statistic is computed here.
 """
@@ -14,7 +14,8 @@ from zoneinfo import ZoneInfo
 import pytest
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(_ROOT, "studies"))
+from _paths import use_studies  # noqa: E402
+use_studies()  # every study folder on the import path
 sys.path.insert(0, os.path.join(_ROOT, "foundation", "tools"))
 import gold_fib_retest_study as F  # noqa: E402
 import history_study_convert as C  # noqa: E402

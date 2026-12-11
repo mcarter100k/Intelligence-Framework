@@ -1,5 +1,5 @@
 """
-test_gold_rule_costs.py — studies/gold_rule_costs.held_nights, the financing
+test_gold_rule_costs.py — studies/shared_tools/gold_rule_costs.held_nights, the financing
 rule for the gold specs. An exit at exactly 17:00 New York is not charged for
 the night it did not hold.
 """
@@ -9,7 +9,8 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(_ROOT, "studies"))
+from _paths import use_studies  # noqa: E402
+use_studies()  # every study folder on the import path
 from gold_rule_costs import held_nights  # noqa: E402
 
 PT = ZoneInfo("America/Los_Angeles")

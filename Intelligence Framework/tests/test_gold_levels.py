@@ -21,11 +21,11 @@ import pytest
 
 from _paths import ROOT
 
-if os.path.join(ROOT, "studies") not in sys.path:
-    sys.path.insert(0, os.path.join(ROOT, "studies"))
+from _paths import use_studies  # noqa: E402
+use_studies()  # every study folder on the import path
 
-import ccd1_arrival_calibration as A
-import ccd1_arrival_lastweek as R
+import alert_arrival_calibration as A
+import alert_arrival_last_week as R
 import gold_levels as G
 
 NY = ZoneInfo("America/New_York")
@@ -114,10 +114,20 @@ def test_visit_history_matches_the_replay(bars, sets):
 
 
 def test_constants_match_the_studies():
-    import ccd1_prototype as P
+    import alert_levels_prototype as P
     assert (G.K, G.RUN_MIN, G.RUN_MAX, G.W_MIN, G.W_MAX) == (P.K, P.RUN_MIN, P.RUN_MAX, P.W_MIN, P.W_MAX)
     assert (G.D1_WIN, G.H4_WIN, G.REARM, G.BREAK_MARGIN) == (A.D1_WIN, A.H4_WIN, A.REARM, A.BREAK_MARGIN)
     assert G.TOL == R.TOL
+
+
+# The alert-design studies' old (ccd1_) and new (alert_, level_break_alert_)
+# names, the studies folder and the studies' path helper: the live module may
+# import none of them (docs/specs/studies_reorganization_design.md §8.4).
+FORBIDDEN_PREFIXES = ("ccd1_", "studies", "study_paths", "alert_", "level_break_alert_")
+
+
+def forbidden_imports(names):
+    return [m for m in names if m.startswith(FORBIDDEN_PREFIXES)]
 
 
 def test_the_live_module_imports_nothing_from_studies():
@@ -125,4 +135,10 @@ def test_the_live_module_imports_nothing_from_studies():
     tree = ast.parse(open(os.path.join(ROOT, "gold_levels.py")).read())
     names = [a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names]
     names += [n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)]
-    assert names and not [m for m in names if m.startswith(("ccd1_", "studies"))], names
+    assert names and not forbidden_imports(names), names
+
+
+def test_forbidden_import_check_sees_the_new_names():
+    assert forbidden_imports(["alert_levels_prototype", "level_break_alert_budget", "study_paths", "ccd1_prototype"]) == [
+        "alert_levels_prototype", "level_break_alert_budget", "study_paths", "ccd1_prototype"]
+    assert forbidden_imports(["market_basics", "display_time"]) == []

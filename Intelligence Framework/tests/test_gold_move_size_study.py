@@ -1,5 +1,5 @@
 """
-test_gold_move_size_study.py — studies/gold_move_size_study.py
+test_gold_move_size_study.py — studies/timing_and_move_size/gold_move_size_study.py
 (docs/specs/gold_move_size_study_spec.md §6). Synthetic bars only; no real
 gold statistic is computed here.
 """
@@ -11,7 +11,8 @@ import sys
 import pytest
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(_ROOT, "studies"))
+from _paths import use_studies  # noqa: E402
+use_studies()  # every study folder on the import path
 import gold_move_size_study as S  # noqa: E402
 import markup_swings as MS  # noqa: E402
 

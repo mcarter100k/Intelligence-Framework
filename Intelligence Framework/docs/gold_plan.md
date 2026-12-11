@@ -61,13 +61,13 @@ or order permission for gold exists to verify against.
 | A2 idea log takes gold as practice | **REMOVED by owner ruling 2026-12-10** (was DONE 2026-11-14): the idea log (`scripts/trader_review.py`) belonged to the retired currency-pair framework, had never been used, and was deleted with it | validation_log 2026-11-14 "GOLD PHASE A" (the build) |
 | A3 playbook gold section | Open; waits for O3 (the W47 Friday review) | — |
 | B weekly reps | Starts W47 (2026-11-16) | — |
-| **C1 move size in percent of price** | **DONE: R47** (descriptive) | validation_log 2026-11-16 "GOLD C1/C3"; `studies/gold_move_size_report.md` |
-| **C2 breakouts** | **DONE: R45** (descriptive) | validation_log 2026-11-14 "GOLD BREAKOUT STUDY (C2)"; `studies/gold_breakout_report.md`; merge d0f55be |
-| **C3 pullback depth** | **DONE: R48** (descriptive) | Same entry; `studies/gold_pullback_depth_report.md` |
+| **C1 move size in percent of price** | **DONE: R47** (descriptive) | validation_log 2026-11-16 "GOLD C1/C3"; `studies/timing_and_move_size/gold_move_size_report.md` |
+| **C2 breakouts** | **DONE: R45** (descriptive) | validation_log 2026-11-14 "GOLD BREAKOUT STUDY (C2)"; `studies/breakouts_and_levels/gold_breakout_report.md`; merge d0f55be |
+| **C3 pullback depth** | **DONE: R48** (descriptive) | Same entry; `studies/pullbacks_and_fibs/gold_pullback_depth_report.md` |
 | C4–C6 | Not started | — |
 | **Price-action program screen (M41)** | **Done 2026-11-17** (`docs/reports/gold_program_screen.md`): every replicated earlier rule shelved; never-tested patterns unscreenable by M41 (no estimate) and able to see only edges of +0.19R or more; recommended reading: nothing survives | owner rulings E1–E8 |
 | **Hand-drawn zones (the owner's journal)** | **Starts Friday 2026-11-20**: forward Friday scoring of the weekly markup zones; exploratory (20 zones ≈ the futility minimum; no prior estimate) | owner ruling E5 |
-| **F: one rule tested (GMW-1, the 4–7 AM PT window)** | **DONE: R49, REFUTED both cells** (2026-11-17), run ahead of Phases C4–C6 and E with owner sign-off and placeholder costs | validation_log 2026-11-17 "GMW-1 RESULT"; `studies/gold_morning_window_result.md` |
+| **F: one rule tested (GMW-1, the 4–7 AM PT window)** | **DONE: R49, REFUTED both cells** (2026-11-17), run ahead of Phases C4–C6 and E with owner sign-off and placeholder costs | validation_log 2026-11-17 "GMW-1 RESULT"; `studies/timing_and_move_size/gold_morning_window_result.md` |
 | **GLS-1 lower-timeframe structure (descriptive)** | **DONE: R50** (2026-11-17), 2021–2026 only: no 30/15/5-minute entry beat the 4-hour entry; tight stops took out most winners; patterns resolved like the drift; pullback depth carries a base rate and nothing separates continuation from reversal. Costs are placeholders (§0a) | `docs/reports/gold_ltf_structure_report.md`; rulings F1–J5 |
 | D, E, F, G | Not started | — |
 
@@ -78,7 +78,7 @@ or order permission for gold exists to verify against.
 
 **Found while building, open for the team:**
 - **T4:** `scripts/reality_run.py --code <worktree> script <relative path>` runs the live folder's script, not the worktree's. Script paths resolve against the current directory (line 189), so a branch check can certify `main`'s code. Fix in its own `scripts/` task.
-- **T5:** `studies/markup_swings.py` fetches 150 monthly candles, which reach back to mid-2014, inside the 2014–2021 span (the sealed exam span; proposed for gold under T1). The data map does not say whether a monthly chart read counts. Either rule that it does not, or start the monthly fetch at 2021-04-26.
+- **T5:** `studies/shared_tools/markup_swings.py` fetches 150 monthly candles, which reach back to mid-2014, inside the 2014–2021 span (the sealed exam span; proposed for gold under T1). The data map does not say whether a monthly chart read counts. Either rule that it does not, or start the monthly fetch at 2021-04-26.
 
 **Low priority, not a live candidate (owner rulings R10 and A3, 2026-11-16):** gold's low is set by 7 AM PST on 73.1% of days (+6.0 SE above a driftless baseline) while its high is at chance (67.0%), 2021–2026. That span was mostly rising, and "low early, high late" is what upward drift produces, so the asymmetry may be drift, not an overnight-versus-daytime effect. Not worth specifying until it is tested against a drift-matched baseline (`docs/reports/timing_claims_sweep.md`).
 
@@ -142,7 +142,7 @@ print sizes in "pips" that are wrong by a factor of 10,000.
 
 | Step | What | Where |
 |---|---|---|
-| A1 | Give `markup_swings.py` a unit table (`XAU_USD: 1.0`, labelled "dollars") instead of the FX-only pip rule. Print the live price with two decimals for gold | `studies/markup_swings.py` + a test |
+| A1 | Give `markup_swings.py` a unit table (`XAU_USD: 1.0`, labelled "dollars") instead of the FX-only pip rule. Print the live price with two decimals for gold | `studies/shared_tools/markup_swings.py` + a test |
 | A2 | **Removed by owner ruling 2026-12-10** (the idea log was deleted). As planned: let the idea log accept `XAU_USD` as a **paper-only** instrument, with its own unit and a spread **marked unmeasured** until Phase E | (deleted) |
 | A3 | A short gold section in the markup playbook: zone width ≤ about half a day's move (≈ $45 now), "held" = about half a day's move away, ignore wicks in the 2 PM PT break, screenshot names `XAUUSD_W47_start.png` | `markups/README.md` (after O3) |
 
@@ -183,7 +183,7 @@ no entries, no R, no claim that anything pays.** Each uses 2006–2013 and
 | C1 | How far does gold move per day, 4 hours and hour, in percent of price, per era and today? | ATR as percent of price | Makes eras comparable; turns "$45 zones" into a rule that still works when gold is at $3,000 or $6,000 |
 | C2 | When price closes beyond a confirmed daily swing (3 candles each side), how often is it back inside within 3 days? By how far the break went (in daily ranges). **Upside and downside breaks separately** | The markup's swing rule (`docs/specs/gold_breakout_study_spec.md`) | Tells you whether to trust a breakout or expect a fake |
 | C3 | How deep does gold's first pullback go (23.6 / 38.2 / 50 / 61.8%)? **Pullbacks in rallies vs bounces in falls** | The first-pullback leg detector (`docs/specs/first_pullback_study_spec.md` §4) | Where to put zones and stops on a gold fib |
-| C4 | Do US CPI, jobs and Fed days give gold bigger ranges? How much of the day-0 move is kept by days 1, 3 and 5? | A paired baseline around each release (same weekday, ±28 days). A 2005–2013 US event table exists (`studies/us_events_2005_2013.csv`); a 2021–2026 table must be assembled and checked | Whether to stand aside, or hold, around US news |
+| C4 | Do US CPI, jobs and Fed days give gold bigger ranges? How much of the day-0 move is kept by days 1, 3 and 5? | A paired baseline around each release (same weekday, ±28 days). A 2005–2013 US event table exists (`studies/event_tables/us_events_2005_2013.csv`); a 2021–2026 table must be assembled and checked | Whether to stand aside, or hold, around US news |
 | C5 | Do falls behave differently from rallies? Speed (percent per day), length in days, and how deep the counter-moves go | New, using C3's legs | The core of trading both directions: a short may need different stops and targets from a long |
 | C6 | How big are weekend gaps, and how often does one jump past the smallest allowed stop (0.3 of a day's move)? | New | Whether a swing trade can hold over a weekend |
 

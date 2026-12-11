@@ -1,4 +1,4 @@
-"""Pins studies/gold_fetch_guard.py and studies/gold_oanda_client.py (moved
+"""Pins studies/shared_tools/gold_fetch_guard.py and studies/shared_tools/gold_oanda_client.py (moved
 verbatim 2026-12-10), the guards every gold data fetch passes through
 (data_map_spec §3, §11.2, §11.6): the sealed-block edges, the STUDY window
 guard, the modern-request and modern-receipt guards, refusal of a data
@@ -11,7 +11,8 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "studies"))
+from _paths import use_studies  # noqa: E402
+use_studies()  # every study folder on the import path
 import gold_fetch_guard as G  # noqa: E402
 import gold_oanda_client as P  # noqa: E402
 
@@ -57,6 +58,27 @@ def test_modern_receipt_check():
 def test_data_dir_inside_repo_is_refused():
     with pytest.raises(G.Refused, match="outside the repo"):
         G._outside_repo(os.path.join(ROOT, "studies", "archive"))
+
+
+def test_data_dir_anywhere_in_the_project_is_refused():
+    # The guard lives in studies/shared_tools/ since 2026-12-10; "the repo" is
+    # still the whole project, not the folder above the guard.
+    with pytest.raises(G.Refused, match="outside the repo"):
+        G._outside_repo(os.path.join(ROOT, "docs", "data"))
+
+
+@pytest.mark.parametrize("mod,args", [("gold_15_minute_study_data", ()),
+                                      ("gold_subhourly_study_data", ("M5",)),
+                                      ("gold_subhourly_used_data", ())])
+def test_fetchers_refuse_an_out_dir_in_the_project(mod, args, monkeypatch):
+    import importlib
+    m = importlib.import_module(mod)
+
+    def no_folder(*a, **k):  # a guard that let the path through must not create it
+        raise RuntimeError("guard let a project folder through")
+    monkeypatch.setattr(m.os, "makedirs", no_folder)
+    with pytest.raises(SystemExit, match="outside the repo"):
+        m.fetch(os.path.join(ROOT, "docs", "data"), *args)
 
 
 def test_time_format_round_trip():

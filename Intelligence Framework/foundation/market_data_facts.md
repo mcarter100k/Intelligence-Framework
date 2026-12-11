@@ -93,6 +93,6 @@ DESCRIPTIVE, 2021–2026 only (a trending, volatile span).
     - The only gaps are Dec 24–26 and Dec 31–Jan 2.
   - **What the "old convention" actually is:** 14–101 *extra* weekend-session D1 candles a year (and their H4/H1), on top of a complete grid.
   - **Evidence (arithmetic match only):** H4 rows ÷ D1 rows with weekend candles counted gives 4.71–5.75, matching "~4.8–5.7". Raw D1 rows are 331–361 for 2005–2012, matching "330–360". The census method was never recorded, so the explanation is INFERRED.
-  - **"Unusable until converted" still holds in one respect:** the weekend candles need a rule (approved 2026-10-22: `docs/specs/study_weekend_candle_spec.md` §6, applied by `studies/history_study_convert.py`).
+  - **"Unusable until converted" still holds in one respect:** the weekend candles need a rule (approved 2026-10-22: `docs/specs/study_weekend_candle_spec.md` §6, applied by `studies/shared_tools/history_study_convert.py`).
   - Source: the data map §11.3.
 - **2026-12-10 — this file was cut to gold (owner ruling).** See the note at the top.

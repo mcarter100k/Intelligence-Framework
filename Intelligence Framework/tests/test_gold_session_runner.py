@@ -1,5 +1,5 @@
-"""Pins the helpers of studies/gold_session_runner.py and
-studies/gold_session_data.py (moved verbatim 2026-12-10;
+"""Pins the helpers of studies/timing_and_move_size/gold_session_runner.py and
+studies/timing_and_move_size/gold_session_data.py (moved verbatim 2026-12-10;
 docs/specs/gold_session_study_spec.md): block tiling, hour index, the
 earliest-bar tie rule, block shares, the Q4 thresholds, the fold-bar set, the
 boundary-step and evenness readings, the ATR copy against the live
@@ -13,7 +13,8 @@ import sys
 from datetime import date, datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "studies"))
+from _paths import use_studies  # noqa: E402
+use_studies()  # every study folder on the import path
 import gold_session_runner as M  # noqa: E402
 import gold_session_data as S  # noqa: E402
 import history_study_convert as C  # noqa: E402

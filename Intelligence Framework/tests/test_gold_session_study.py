@@ -1,4 +1,4 @@
-"""Pins studies/gold_session_study.py to docs/specs/gold_session_study_spec.md:
+"""Pins studies/timing_and_move_size/gold_session_study.py to docs/specs/gold_session_study_spec.md:
 only the named inputs are rebound, and gold's complete day is the FX day
 minus exactly the 17:00 New York hour. Restores every rebinding afterwards."""
 import os
@@ -9,7 +9,8 @@ from zoneinfo import ZoneInfo
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "studies"))
+from _paths import use_studies  # noqa: E402
+use_studies()  # every study folder on the import path
 import gold_session_study as G  # noqa: E402
 import gold_session_data as D  # noqa: E402
 import gold_session_runner as M  # noqa: E402
@@ -61,7 +62,7 @@ def test_code_pins_still_hold():
 
 def test_code_pins_refuse_a_changed_runner(tmp_path):
     for name in G.CODE_PINS:
-        src = open(os.path.join(ROOT, "studies", name), "rb").read()
+        src = open(use_studies().find(name), "rb").read()
         (tmp_path / name).write_bytes(src)
     G.check_code_pins(str(tmp_path))
     with open(tmp_path / "gold_session_runner.py", "ab") as fh:
