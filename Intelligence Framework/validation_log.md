@@ -3793,3 +3793,30 @@ and the permanent deletion of the archive's GBP files.
   `main`, Thu 10 Dec 2026 11:00 AM PT, against live OANDA. Both exited 0
   with empty stderr and the project UNCHANGED by hash. The two BRIEFINGs
   were byte-identical. No protected file changed.
+
+## 2026-12-10 — BRK-1b runner docstring: the last named non-gold pair removed (owner: "remove the GBP mention from the runner docstring too")
+
+Branch `feat/brk1b-docstring`. One line of the module docstring of
+`studies/gold_breakout_drivers_v2_study.py` changed, so the file's sha256
+changed. The code did not change.
+
+- **Runner sha256, old → new:**
+  `56d010ed2291b8e56131ca876e7889eba40a747e1825c8e9b9cf18a43310f22f` →
+  `45e636959d0b6021c0eb3a529db8da0504eb1d63e10815720cb543637744d8d5`.
+  The R61 result (`studies/gold_breakout_drivers_v2_result.md`) was
+  produced by the old file and records the old sha; it is left verbatim.
+  The old file is `main` at `9188488` in git history.
+- **Same code:** the two files' ASTs, with the module docstring removed,
+  are identical. Control: flipping one leg's sign in the new file made the
+  comparison report a difference.
+- **Not re-run:** the frozen run is run-once and its result stands; no
+  number in R61 depends on a docstring.
+- **Still naming the pair, on purpose:** this log's earlier entries (it is
+  append-only). The result file and the spec name no non-gold pair.
+- **Gate 1:** full suite on the branch, 1013 passed, 2 skipped.
+- **Gate 2:** Thu 10 Dec 2026 3:51 PM PT. `reality_run.py script … counts`
+  on the real archive, old runner (`main`) and new runner (branch): both
+  exited 0 with empty stderr and the project UNCHANGED by hash; the two
+  outputs were byte-identical (5555 bytes). `reality_run.py briefing`,
+  branch and `main`, against live OANDA: both exited 0, empty stderr, no
+  failure marker, UNCHANGED; the BRIEFINGs were byte-identical.
