@@ -1,7 +1,7 @@
 # Reorganizing `studies/` into plain-English topic folders: design
 
-**Date:** 2026-12-10. **Status:** DRAFT for the owner's approval. Nothing is
-moved until the owner approves this document.
+**Date:** 2026-12-10. **Status:** APPROVED by the owner 2026-12-10 ("yes, approved, go ahead").
+Build plan: `docs/specs/studies_reorganization_plan.md`.
 **Branch:** `feat/studies-reorganize` (worktree `/Users/quis/wt-studies-reorganize`).
 **Baseline:** `main` at `faeacc9`, full suite 1,015 passed (2026-12-10, this session).
 
@@ -303,6 +303,10 @@ questions. None needed the owner; each was settled as follows (my calls):
    anything else stops the merge (section 9.5).
 Added from the review: the data-fetch scripts' project-root check
 (section 8.6).
+Found while planning: the pinned session runner imports history_study_convert
+from its own folder; it is started only through gold_session_study.py (its
+usage line), which loads study_paths first, so the runner stays byte-identical
+and is not started directly (the plan's Task 3 test lists it).
 
 ## 13. Left to the builder
 
