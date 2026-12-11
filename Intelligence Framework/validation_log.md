@@ -4024,3 +4024,20 @@ A path listed as moved does not count. Body lines keep their words (§4.2).
   of exempt files.
 - The installed skill keeps the old paths until `foundation/build_skill.sh`
   is run from main after merge.
+
+---
+
+## 2026-12-11 — Studies reorganization: one test failed on merged main, fixed before push
+
+**What happened.** After the local merge (489db24, 1:25 PM PT) the suite on
+main gave 1 failed, 1043 passed: `test_every_study_folder_is_known`. The live
+checkout holds an empty, git-ignored `studies/data_cache/` folder, which a
+worktree never has, and the test counted it as an unknown study folder. The
+branch run (1042 passed) could not have seen this. Nothing had been pushed.
+
+**Fix.** The test now counts only folders that hold at least one file (git
+keeps no empty folders). New test `test_an_empty_folder_is_not_a_study_folder`
+failed first (helper missing), then passed; it also shows that one file in a
+leftover folder makes it count again, so a real unknown folder is still caught.
+With an empty `studies/data_cache/` planted in the worktree: 8 passed.
+The empty folder itself is left in place (the owner's to delete).
