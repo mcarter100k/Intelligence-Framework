@@ -10,7 +10,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "studies"))
 sys.path.insert(0, ROOT)
-import gold_ltf_structure_study as G  # noqa: E402
+import gold_lower_timeframe_structure_study as G  # noqa: E402
 from market_basics import _detect_engulfing  # noqa: E402
 
 UTC = timezone.utc
@@ -183,5 +183,5 @@ def test_pullback_outcome_counts_a_bar_doing_both_as_reversed():
 
 
 def test_drift_baseline_for_down_is_the_negated_up_baseline():
-    src = open(os.path.join(ROOT, "studies", "gold_ltf_structure_study.py")).read()
+    src = open(os.path.join(ROOT, "studies", "gold_lower_timeframe_structure_study.py")).read()
     assert "base_v[h][-1] = ([-x for x in up[h][0]],)" in src

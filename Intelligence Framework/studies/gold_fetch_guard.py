@@ -1,5 +1,5 @@
 """gold_fetch_guard.py — the embargo-guarded OANDA fetches the gold data sets
-are pulled through (brk1_data.py, gold_m15_study_data.py and the
+are pulled through (dollar_and_real_yield_data.py, gold_15_minute_study_data.py and the
 gold_subhourly_* fetchers).
 
   STUDY fetch   fetch(cl, instrument, gran): mid candles 2005 -> 2013-12-30 in

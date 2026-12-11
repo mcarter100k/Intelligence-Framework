@@ -1,4 +1,5 @@
-"""ccd1_level_break_budget.py — owner ruling P2 (2026-11-17). Report-only.
+"""level_break_alert_budget.py — counts how often an arrival level then closes through, and the weekly alert total.
+Owner ruling P2 (2026-11-17). Report-only. (Was ccd1_level_break_budget.py.)
 
 Gold, 2021-04-27 -> 2026-09-09, the chosen ARRIVAL list (ruling M3: daily
 swings, range boundaries, prior session, prior week; tolerance 0.10). Counts
@@ -8,7 +9,7 @@ release-warning estimate (3 a week after ruling N2; one live week, not a
 measurement). An arrival and a break of the same level in the same hour are
 one alert (§17). Counts only, no outcome.
 
-usage: python3 ccd1_level_break_budget.py <intel_study_archives root>
+usage: python3 level_break_alert_budget.py <intel_study_archives root>
 """
 import os, statistics, sys
 from collections import Counter
@@ -16,8 +17,8 @@ from datetime import timedelta
 
 W = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, W)
-import ccd1_arrival_calibration as A
-import ccd1_prototype as P
+import alert_arrival_calibration as A
+import alert_levels_prototype as P
 
 TOL = 0.10
 KINDS = A.LISTS["no 4-hour swings"]

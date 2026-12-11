@@ -1,9 +1,9 @@
-"""Arrival and cooldown logic of studies/ccd1_arrival_calibration.py (spec §13.3)."""
+"""Arrival and cooldown logic of studies/alert_arrival_calibration.py (spec §13.3)."""
 import os, sys
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "studies"))
-import ccd1_arrival_calibration as A
+import alert_arrival_calibration as A
 
 T0 = datetime(2026, 1, 5, tzinfo=timezone.utc)
 

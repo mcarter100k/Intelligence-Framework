@@ -1,4 +1,4 @@
-"""ccd1_arrival_calibration.py — fire-rate calibration of the ARRIVAL alert
+"""alert_arrival_calibration.py — fire-rate calibration of the ARRIVAL alert
 (docs/specs/configuration_detector_spec.md §13 and §15, addendum commit 3f83bcc,
 written before any count). Report-only.
 
@@ -8,7 +8,7 @@ of tolerance and level list. This is not a hypothesis test: no outcome is
 computed, and nothing after an arrival bar is read except the closes that
 re-arm a level (spec §15).
 
-usage: python3 ccd1_arrival_calibration.py <intel_study_archives root>
+usage: python3 alert_arrival_calibration.py <intel_study_archives root>
 """
 import bisect, hashlib, os, statistics, sys
 from collections import Counter, defaultdict
@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 W = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, W)
 sys.path.insert(0, os.path.dirname(W))
-import ccd1_prototype as P
+import alert_levels_prototype as P
 from market_basics import compute_atr_series
 
 NY = ZoneInfo("America/New_York")

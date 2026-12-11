@@ -3,7 +3,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "studies"))
-import gold_gls1_volatility as V  # noqa: E402
+import gold_lower_timeframe_volatility as V  # noqa: E402
 
 
 def test_tercile_cuts_split_nine_values_three_ways():

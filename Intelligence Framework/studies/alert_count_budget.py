@@ -1,4 +1,5 @@
-"""ccd1_gold_alert_budget.py — owner ruling M3 (2026-11-17). Report-only.
+"""alert_count_budget.py — counts how many gold alerts a week each level list would send.
+Owner ruling M3 (2026-11-17). Report-only. (Was ccd1_gold_alert_budget.py.)
 
 Gold only. For each of the four §15 level lists at tolerance 0.10: ARRIVAL fires
 per trading week on 2021-04-27 -> 2026-09-09, merged week by week with BREAK
@@ -7,7 +8,7 @@ ALERT budget (the morning BRIEFING is not counted, ruling M2). Pre-release
 warnings have no 2021-2026 calendar history and are added as a stated
 estimate, never as a measurement. Counts only, no outcome.
 
-usage: python3 ccd1_gold_alert_budget.py <intel_study_archives root>
+usage: python3 alert_count_budget.py <intel_study_archives root>
 """
 import os, statistics, sys
 from collections import Counter
@@ -15,8 +16,8 @@ from datetime import timedelta
 
 W = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, W)
-import ccd1_arrival_calibration as A
-import ccd1_prototype as P
+import alert_arrival_calibration as A
+import alert_levels_prototype as P
 
 TOL = 0.10
 RELEASE_EST = 2     # gold pre-release warnings a week: live calendar, week of 2026-11-16 (3 US releases, 1 inside the morning window)

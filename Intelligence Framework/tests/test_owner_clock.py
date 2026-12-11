@@ -117,7 +117,7 @@ def test_market_closed_note():
 
 
 def test_sweep_gold_alert_replay_renderer():
-    import ccd1_arrival_lastweek as R
+    import alert_arrival_last_week as R
     shown = _swept(R.pt)
     assert shown[18] == "Wed 04 Nov 6:00 PM PT"
 

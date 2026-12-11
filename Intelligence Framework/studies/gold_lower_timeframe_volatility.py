@@ -1,7 +1,7 @@
 """GLS-1 ruling H3 input (2026-11-17), 2021-2026 USED only. Report-only.
 No trade outcome is computed.
 
-usage: python3 -I gold_gls1_volatility.py <archive_dir> <subhourly_dir>
+usage: python3 -I gold_lower_timeframe_volatility.py <archive_dir> <subhourly_dir>
 
 Volatility at each 4-hour setup (the G1 setups): the daily ATR known at the
 setup (gold_pullback_detector.bar_context), in dollars and as a share of the
@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import gold_gls1_inputs as I  # noqa: E402
+import gold_lower_timeframe_inputs as I  # noqa: E402
 from gold_move_size_study import load  # noqa: E402
 from gold_pullback_depth_study import FILES, era_bars  # noqa: E402
 

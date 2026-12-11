@@ -1,4 +1,4 @@
-"""ccd1_prototype.py — report-only prototype of the CCD-1 detector definition
+"""alert_levels_prototype.py — report-only prototype of the CCD-1 detector definition
 (docs/specs/configuration_detector_spec.md, PROPOSED, commit bcc444a plus
 amendment 1 of 2026-11-17, before any data run: every
 threshold below is copied from that file and nothing here changes one).
@@ -10,8 +10,8 @@ screen. Counts only: no outcome, no R, nothing after the event bar is read
 except to space episodes.
 
 usage:
-  python3 ccd1_prototype.py example            # live OANDA bars, read-only (run via reality_run.py)
-  python3 ccd1_prototype.py counts <archive>   # <archive> = ~/intel_study_archives/research_archive_legs
+  python3 alert_levels_prototype.py example            # live OANDA bars, read-only (run via reality_run.py)
+  python3 alert_levels_prototype.py counts <archive>   # <archive> = ~/intel_study_archives/research_archive_legs
 """
 import bisect, os, sys
 from datetime import datetime, timedelta, timezone

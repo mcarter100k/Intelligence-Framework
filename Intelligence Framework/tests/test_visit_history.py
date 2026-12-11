@@ -3,7 +3,7 @@ test_visit_history.py
 ─────────────────────
 Pins owner rulings R1-R3 of 2026-11-18 (docs/specs/configuration_detector_spec.md
 §14.1) on a level's touch and hold counts, as computed by
-studies/ccd1_arrival_lastweek.history:
+studies/alert_arrival_last_week.history:
 
   R1  a touch is every continuous visit inside the 0.10 ATR band, not every
       ARRIVAL (the re-arm cooldown limits alerts, not the count)
@@ -25,8 +25,8 @@ for _d in ("studies",):
     if os.path.join(ROOT, _d) not in sys.path:
         sys.path.insert(0, os.path.join(ROOT, _d))
 
-import ccd1_arrival_calibration as A
-import ccd1_arrival_lastweek as R
+import alert_arrival_calibration as A
+import alert_arrival_last_week as R
 
 P, ATR = 100.0, 10.0               # band 99..101; break margin 1.0; re-arm 5.0
 T0 = datetime(2026, 11, 2, tzinfo=timezone.utc)

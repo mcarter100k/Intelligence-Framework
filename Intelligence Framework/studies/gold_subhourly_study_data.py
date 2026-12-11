@@ -1,7 +1,7 @@
 """Gold 5- and 30-minute mid candles for the 2006-2013 STUDY span, for GPF-2
 (docs/specs/gold_pullback_tf_spec.md, prerequisite P1). Outcome-free: it
 fetches, hashes and checks candles; it computes no trade. The 15-minute file
-came from gold_m15_study_data.py (GPF-1).
+came from gold_15_minute_study_data.py (GPF-1).
 
 usage:
   python3 -I gold_subhourly_study_data.py fetch <out_dir> <M5|M30>       (needs OANDA credentials)

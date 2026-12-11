@@ -1,4 +1,5 @@
-"""ccd1_arrival_lastweek.py — owner ruling N4 (2026-11-17). Report-only.
+"""alert_arrival_last_week.py — replays the gold ARRIVAL alert over the last seven days of live bars.
+Owner ruling N4 (2026-11-17). Report-only. (Was ccd1_arrival_lastweek.py.)
 
 Replays the chosen ARRIVAL alert (spec §13; ruling M3: daily swings, range
 boundaries, prior session, prior week; tolerance 0.10 x simple ATR) over the
@@ -16,8 +17,8 @@ from zoneinfo import ZoneInfo
 W = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, W)
 sys.path.insert(0, os.path.dirname(W))
-import ccd1_arrival_calibration as A
-import ccd1_prototype as P
+import alert_arrival_calibration as A
+import alert_levels_prototype as P
 import oanda_feed as F
 from display_time import to_display
 

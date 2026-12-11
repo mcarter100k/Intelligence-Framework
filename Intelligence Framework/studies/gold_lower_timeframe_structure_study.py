@@ -2,8 +2,8 @@
 (docs/specs/gold_ltf_structure_spec.md v5, commit af63c76). 2021-2026 USED only.
 
 usage:
-  python3 -I gold_ltf_structure_study.py counts <archive_dir> <subhourly_dir> <fred_DFEDTARU.csv>
-  python3 -I gold_ltf_structure_study.py full   <archive_dir> <subhourly_dir> <fred_DFEDTARU.csv>
+  python3 -I gold_lower_timeframe_structure_study.py counts <archive_dir> <subhourly_dir> <fred_DFEDTARU.csv>
+  python3 -I gold_lower_timeframe_structure_study.py full   <archive_dir> <subhourly_dir> <fred_DFEDTARU.csv>
 
 counts prints population sizes only (setups, entries, missed, wait buckets,
 volatility terciles, pattern occurrences, swing points, pullback legs): nothing
@@ -28,8 +28,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import gold_pullback_detector as FP  # noqa: E402  R48's detector and daily context, unchanged
-import gold_gls1_inputs as I  # noqa: E402  swings, structure breaks, sub-hourly loader (tested)
-import gold_gls1_window_financing as WF  # noqa: E402  first valid entry, sessions, rates (tested)
+import gold_lower_timeframe_inputs as I  # noqa: E402  swings, structure breaks, sub-hourly loader (tested)
+import gold_lower_timeframe_window_financing as WF  # noqa: E402  first valid entry, sessions, rates (tested)
 from gold_breakout_study import newcombe, wilson  # noqa: E402
 from gold_move_size_study import load  # noqa: E402  hash- and exam-checked loader
 from gold_pullback_depth_study import FILES, era_bars, side_arrays  # noqa: E402

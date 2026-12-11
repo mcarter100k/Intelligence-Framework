@@ -1,11 +1,11 @@
-"""Positive control and near misses for studies/ccd1_prototype.py (the CCD-1
+"""Positive control and near misses for studies/alert_levels_prototype.py (the CCD-1
 definition, spec bcc444a). A synthetic chart built to meet every condition
 must be detected; each near miss must fail on the condition it breaks."""
 import os, sys
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "studies"))
-import ccd1_prototype as P
+import alert_levels_prototype as P
 
 T0 = datetime(2026, 1, 5, 0, 0, tzinfo=timezone.utc)
 

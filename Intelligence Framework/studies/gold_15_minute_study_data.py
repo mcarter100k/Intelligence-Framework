@@ -3,8 +3,8 @@
 fetches, hashes and checks candles; it computes no trade.
 
 usage:
-  python3 -I gold_m15_study_data.py fetch <out_dir>                (needs OANDA credentials)
-  python3 -I gold_m15_study_data.py verify <out_dir> <archive_dir>
+  python3 -I gold_15_minute_study_data.py fetch <out_dir>                (needs OANDA credentials)
+  python3 -I gold_15_minute_study_data.py verify <out_dir> <archive_dir>
 
 fetch pulls through gold_fetch_guard.guard in 7-day windows (OANDA's
 5,000-candle cap), from the archive's first STUDY hour (2006-03-20 00:00Z) to

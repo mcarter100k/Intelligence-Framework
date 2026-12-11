@@ -1,4 +1,4 @@
-"""BRK-1 data fetch guards (studies/brk1_data.py; gold_breakout_drivers_v2_spec.md §2)."""
+"""BRK-1 data fetch guards (studies/dollar_and_real_yield_data.py; gold_breakout_drivers_v2_spec.md §2)."""
 import os
 import sys
 from datetime import date
@@ -6,7 +6,7 @@ from datetime import date
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "studies"))
-import brk1_data as B  # noqa: E402
+import dollar_and_real_yield_data as B  # noqa: E402
 
 HEAD = "observation_date,DFII10\n"
 

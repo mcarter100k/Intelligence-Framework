@@ -1,9 +1,9 @@
-"""brk1_data.py — the two data sets BRK-1 added, which BRK-1b uses (docs/specs/gold_breakout_drivers_v2_spec.md §2;
+"""dollar_and_real_yield_data.py — the two data sets BRK-1 added, which BRK-1b uses (docs/specs/gold_breakout_drivers_v2_spec.md §2;
 owner approval Wed 9 Dec 2026: "yes to all three").
 
 usage:
-  python3 -I brk1_data.py eurusd <leg_data_dir>     # OANDA credentials in the environment
-  python3 -I brk1_data.py fred <fred_dir>
+  python3 -I dollar_and_real_yield_data.py eurusd <leg_data_dir>     # OANDA credentials in the environment
+  python3 -I dollar_and_real_yield_data.py fred <fred_dir>
 
 eurusd   EUR_USD mid bars at D, H4 and H1 into <leg_data_dir>/{study,modern}/, through the same
          two guarded fetches the other dollar legs and gold were fetched with: the STUDY fetch

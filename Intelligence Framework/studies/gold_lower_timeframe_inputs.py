@@ -1,7 +1,7 @@
 """GLS-1 inputs fixed before any outcome is measured (rulings F3, F4, F6,
 2026-11-17). 2021-2026 USED data only. Report-only, prints only.
 
-usage: python3 -I gold_gls1_inputs.py <archive_dir> <subhourly_dir>
+usage: python3 -I gold_lower_timeframe_inputs.py <archive_dir> <subhourly_dir>
 
 1. F3 scale ratio: daily ATR (the 14-session convention, sessions before the
    bar's own) divided by the 4-hour bar's trailing median range (the prior 14

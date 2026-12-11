@@ -4,7 +4,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "studies"))
-import gold_gls1_window_financing as W  # noqa: E402
+import gold_lower_timeframe_window_financing as W  # noqa: E402
 
 UTC = timezone.utc
 T0 = datetime(2024, 3, 5, 12, 0, tzinfo=UTC)          # a Tuesday

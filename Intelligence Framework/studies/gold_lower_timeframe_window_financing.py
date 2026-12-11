@@ -1,7 +1,7 @@
 """GLS-1 inputs for rulings G2 and G4 (2026-11-17), 2021-2026 USED only.
 Report-only, prints only. No trade outcome (R) is computed.
 
-usage: python3 -I gold_gls1_window_financing.py <archive_dir> <subhourly_dir> <fred_DFEDTARU.csv>
+usage: python3 -I gold_lower_timeframe_window_financing.py <archive_dir> <subhourly_dir> <fred_DFEDTARU.csv>
 
 G2: for every 4-hour structure break (the G1 setup), the time from the setup
     to the first valid 30/15/5-minute entry: the first structure break on that
@@ -30,7 +30,7 @@ from zoneinfo import ZoneInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import gold_gls1_inputs as I  # noqa: E402  swings, structure breaks, data loading
+import gold_lower_timeframe_inputs as I  # noqa: E402  swings, structure breaks, data loading
 from gold_move_size_study import load  # noqa: E402
 from gold_pullback_depth_study import FILES, era_bars  # noqa: E402
 from gold_rule_costs import held_nights  # noqa: E402

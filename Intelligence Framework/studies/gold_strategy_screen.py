@@ -1,4 +1,6 @@
-"""gold_program_screen.py — owner rulings E1/E2/E7 (2026-11-17). Report-only.
+"""gold_strategy_screen.py — counts how often each proposed gold rule occurs, and how long one holds.
+Owner rulings E1/E2/E7 (2026-11-17). Report-only. (Was gold_program_screen.py; its report is
+docs/reports/gold_program_screen.md.)
 
 Part 1 (E1, E2): episode counts on gold's 2006-2013 STUDY bars for every proposed
 rule. Counts only: no outcome, no R. Replication rules (R37/R38, R43, R44) reuse

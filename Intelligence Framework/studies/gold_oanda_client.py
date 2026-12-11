@@ -1,5 +1,5 @@
 """gold_oanda_client.py — the minimal OANDA v3 candles client the gold data
-fetchers use (gold_fetch_guard.py, brk1_data.py, gold_m15_study_data.py and
+fetchers use (gold_fetch_guard.py, dollar_and_real_yield_data.py, gold_15_minute_study_data.py and
 the gold_subhourly_* fetchers): a retrying GET of instrument candles, the
 .env reader, and the RFC3339 time format both ways.
 
