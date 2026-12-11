@@ -64,7 +64,7 @@ def pull(cl):
 
 
 def fetch(out_dir):
-    if os.path.abspath(out_dir).startswith(os.path.dirname(HERE) + os.sep):
+    if os.path.abspath(out_dir).startswith(study_paths.PROJECT_ROOT + os.sep):
         raise SystemExit("refused: out_dir must be outside the repo")
     os.makedirs(out_dir, exist_ok=True)
     cl = P.Client(dict(os.environ))

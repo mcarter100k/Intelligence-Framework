@@ -49,8 +49,10 @@ def test_find_refuses_a_name_in_two_folders(tmp_path):
         SP.find("x.py", str(tmp_path), ("a", "b"))
 
 
-def test_import_puts_each_folder_on_the_path_once():
+def test_import_puts_each_folder_on_the_path_once(monkeypatch):
+    # Checked on a controlled path: other modules loaded during a full run may
+    # add shared_tools again on their own, which is harmless.
     want = [os.path.join(SP.STUDIES_DIR, f) for f in SP.STUDY_FOLDERS]
-    for p in want:
-        assert sys.path.count(p) == 1, p
-    assert sorted(want, key=sys.path.index) == want
+    monkeypatch.setattr(sys, "path", ["x", want[3], "y", want[3]])
+    SP._add_folders_to_import_path()
+    assert sys.path == want + ["x", "y"]

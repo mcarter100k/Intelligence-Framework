@@ -60,6 +60,27 @@ def test_data_dir_inside_repo_is_refused():
         G._outside_repo(os.path.join(ROOT, "studies", "archive"))
 
 
+def test_data_dir_anywhere_in_the_project_is_refused():
+    # The guard lives in studies/shared_tools/ since 2026-12-10; "the repo" is
+    # still the whole project, not the folder above the guard.
+    with pytest.raises(G.Refused, match="outside the repo"):
+        G._outside_repo(os.path.join(ROOT, "docs", "data"))
+
+
+@pytest.mark.parametrize("mod,args", [("gold_15_minute_study_data", ()),
+                                      ("gold_subhourly_study_data", ("M5",)),
+                                      ("gold_subhourly_used_data", ())])
+def test_fetchers_refuse_an_out_dir_in_the_project(mod, args, monkeypatch):
+    import importlib
+    m = importlib.import_module(mod)
+
+    def no_folder(*a, **k):  # a guard that let the path through must not create it
+        raise RuntimeError("guard let a project folder through")
+    monkeypatch.setattr(m.os, "makedirs", no_folder)
+    with pytest.raises(SystemExit, match="outside the repo"):
+        m.fetch(os.path.join(ROOT, "docs", "data"), *args)
+
+
 def test_time_format_round_trip():
     t = u(2024, 3, 5, 14, 0)
     assert P.iso(t) == "2024-03-05T14:00:00.000000000Z"

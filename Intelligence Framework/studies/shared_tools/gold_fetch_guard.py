@@ -25,6 +25,7 @@ from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import study_paths  # noqa: E402  the project root
 import gold_oanda_client as P  # noqa: E402  (client, iso, parse)
 
 NY = ZoneInfo("America/New_York")
@@ -112,7 +113,7 @@ def sha(path):
 
 
 def _outside_repo(path):
-    repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    repo = study_paths.PROJECT_ROOT
     if os.path.abspath(path).startswith(repo + os.sep):
         raise Refused("refused: archive and data directories must be outside the repo")
 
