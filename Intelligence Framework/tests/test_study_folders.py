@@ -24,10 +24,23 @@ def _study_files(ext=".py"):
     return sorted(out)
 
 
+def _folders_holding_files(studies_dir):
+    """The folders directly under studies_dir that hold at least one file (caches aside)."""
+    out = set()
+    for d in os.listdir(studies_dir):
+        top = os.path.join(studies_dir, d)
+        if d == "__pycache__" or not os.path.isdir(top):
+            continue
+        for _, dirs, files in os.walk(top):
+            dirs[:] = [x for x in dirs if x != "__pycache__"]
+            if files:
+                out.add(d)
+                break
+    return out
+
+
 def test_every_study_folder_is_known():
-    on_disk = {d for d in os.listdir(STUDIES)
-               if os.path.isdir(os.path.join(STUDIES, d)) and d != "__pycache__"}
-    assert set(SP.STUDY_FOLDERS) == on_disk
+    assert set(SP.STUDY_FOLDERS) == _folders_holding_files(STUDIES)
 
 
 def test_no_loose_files_in_studies():
@@ -113,3 +126,15 @@ def test_event_table_defaults_resolve():
     assert GFH1.load_releases("unused", "USED")
     assert BRK.load_releases("unused", "USED")
     assert BRK.load_release_events("unused", "USED")
+
+
+def test_an_empty_folder_is_not_a_study_folder(tmp_path):
+    """git keeps no empty folders, so a leftover one (the live checkout has an
+    empty, ignored studies/data_cache) is not a study folder. One file makes it one."""
+    (tmp_path / "shared_tools").mkdir()
+    (tmp_path / "shared_tools" / "a.py").write_text("")
+    (tmp_path / "leftover").mkdir()
+    (tmp_path / "leftover" / "__pycache__").mkdir()
+    assert _folders_holding_files(str(tmp_path)) == {"shared_tools"}
+    (tmp_path / "leftover" / "b.py").write_text("")
+    assert _folders_holding_files(str(tmp_path)) == {"shared_tools", "leftover"}
