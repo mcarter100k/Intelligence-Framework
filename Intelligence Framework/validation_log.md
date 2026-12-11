@@ -3820,3 +3820,134 @@ changed. The code did not change.
   outputs were byte-identical (5555 bytes). `reality_run.py briefing`,
   branch and `main`, against live OANDA: both exited 0, empty stderr, no
   failure marker, UNCHANGED; the BRIEFINGs were byte-identical.
+
+## 2026-12-11 — Studies reorganized into topic folders (owner: "B, go ahead", then "yes, approved, go ahead")
+
+Branch `feat/studies-reorganize`, from `main` at `faeacc9`. Design
+`docs/specs/studies_reorganization_design.md`, plan
+`docs/specs/studies_reorganization_plan.md`. No study's logic, numbers or
+output changed; no live module, scheduled script, launchd file or ledger
+changed.
+
+- **What moved:** all 82 files of `studies/` (README aside) into 11 topic
+  folders (`shared_tools`, `event_tables`, `getting_data`,
+  `timing_and_move_size`, `pullbacks_and_fibs`, `lower_timeframe_structure`,
+  `breakouts_and_levels`, `news_and_releases`, `candle_patterns`,
+  `briefing_alert_design`, `rule_screens`), with `git mv`. 21 coded names
+  became plain ones (`ccd1_*` → `alert_*`, `gold_gls1_*`/`gold_ltf_*` →
+  `gold_lower_timeframe_*`, `brk1_data.py` → `dollar_and_real_yield_data.py`,
+  `gold_m15_study_data.py` → `gold_15_minute_study_data.py`,
+  `gold_program_screen.py` → `gold_strategy_screen.py`, `leg_data_report.md`
+  → `gold_and_dollar_data_report.md`), and 7 test files to match.
+  `studies/MOVED_FILES.md` lists every old path; this log's earlier entries,
+  the frozen specs, two dated reports and the run records inside result files
+  keep their old paths on purpose.
+- **How studies find each other now:** `studies/shared_tools/study_paths.py`
+  (project root, the folder list, `find(name)`). Each study changed only its
+  header loader lines, its project-root and event-table path lines, renamed
+  import lines and its module docstring; named exceptions: `check_code_pins`
+  in `gold_session_study.py` now finds the pinned files through
+  `study_paths.find`, and `GFH1_RUNNER_SHA` in `gold_fib_holds_v2_study.py`
+  follows the moved GFH-1 runner.
+- **Line-level check:** every changed line of the 53 moved `.py` files,
+  `faeacc9` → branch, classified: loader 98, mutation-script paths 76,
+  module docstring 83, root path 48, event table 38, renamed import 22,
+  named exception 10, **other 0**. Control: a planted one-character body
+  change (`MIN_YEAR_N = 19`) was reported as 2 "other" lines.
+- **Pinned and unchanged:** `gold_session_runner.py`, `gold_session_data.py`
+  and `history_study_convert.py` are byte-identical (git R100) and equal their
+  `CODE_PINS`; so are the three detectors, `gold_rule_costs.py` and
+  `broker_financing_probe.py`.
+- **GFH-1 runner fingerprint, old → new:**
+  `39d3a439c0b4f60d6c0fc3023ef694731b8d46ec295c3dd002be457f7ebbedc6` →
+  `e217029e1eec7bcee7d7ae57d15133896b8b3fee3c36567a13eab5688240b5cf`
+  (only its spec-path, event-table and loader lines changed). The existing
+  test `test_pinned_gfh1_runner_is_the_file_on_disk` failed on the move until
+  the pin was updated. GFH-2's full mode is run-once and was not re-run.
+- **A weakness the move introduced, and fixed:** the data-fetch guard and the
+  three 15-minute/subhourly fetchers measured "the repo" as the folder above
+  their own, which after the move was `studies/`; tests showed all four
+  letting a `docs/data` output folder through. They now use
+  `study_paths.PROJECT_ROOT`, and tests refuse an output folder anywhere in
+  the project (with `os.makedirs` stubbed so a failing guard writes nothing).
+- **Not re-run:** run-once studies stay as run; only their non-final modes
+  were compared (below).
+- **Gate 1:** full suite on the branch, **1038 passed, 2 skipped** (the two
+  skips are the ledger-header tests; the worktree holds no ledgers). New
+  tests: `test_study_paths.py` (6), `test_study_folders.py` (7),
+  `test_plain_file_descriptions.py` (2), `test_no_dangling_study_paths.py`
+  (4), and one each in `test_gold_levels.py`, `test_week_ahead.py` and
+  `test_gold_fetch_guard.py` (+3 parametrized). Each was shown able to fail
+  on a planted fault: unknown folder, duplicate file name, old loader line,
+  old mutation-script path, event-table default in the study's own folder,
+  old live-import prefixes, old fetch-guard root, old session-report path,
+  a jargon first line (and the same check on `faeacc9` found exactly the four
+  files the design named), a dangling path in a document, a deleted or wrong
+  MOVED_FILES row, and removed de-duplication in `study_paths`.
+- **Gate 2 (reality runs, all through `scripts/reality_run.py`, each exit 0,
+  empty stderr, project UNCHANGED by hash):** eight studies run from `main`
+  at 11:58 AM PT and from the branch at 12:49 PM PT, Fri 11 Dec 2026, on the
+  real archives: `gold_move_size_study`, `gold_breakout_study`,
+  `gold_pullback_depth_study`, `alert_arrival_calibration`,
+  `alert_levels_prototype counts`, `gold_release_window_study counts` and
+  `gold_fib_holds_v2_study check` printed byte-identical output;
+  `gold_session_study` differed only in its two "run start (UTC)" lines (and
+  passed its code-pin check through `study_paths.find`).
+  `gold_fib_holds_mutants.py` from its new folder: "42 of 42 caught", stdout
+  identical to `main`'s. `reality_run.py briefing`, `main` then branch, 12:51
+  PM PT: no failure marker, both 1300 bytes, byte-identical.
+- **Live path:** sha256 of the 9 live modules, `scripts/launchd/*`, the
+  scheduled wrappers and every script they call (26 files) identical on
+  `main` and the branch (control: a mismatched pair was reported different).
+  The branch's only CSV changes are the four event tables, moved unchanged
+  (R100).
+- **Fingerprints of the 45 study files whose bytes changed** (the old bytes
+  stay at `faeacc9` in git history):
+
+| File (new path) | sha256 at faeacc9 | sha256 now | Lines that changed |
+|---|---|---|---|
+| `studies/getting_data/dollar_and_real_yield_data.py` | `7c6e2861dbaff5db6e3fd089afb663f2c1185648855252184d0c8c42970bd37f` | `4357cb63617f06d97788af30f9d5ffba726c66f9529d4106c1ff21f9c45f51f9` | loader, module-docstring |
+| `studies/candle_patterns/candle_pattern_occurrence.py` | `ad7e70d9e92e55beaecffda81282d03b347dc8ac93976cbb69b6d8157791b8de` | `d4f773025bf16a3441b3fbad86c65756025e0413a66fce35247d07464c63ba71` | loader, root-path |
+| `studies/briefing_alert_design/alert_arrival_calibration.py` | `ecf80d3a89a4eebcd692a61dfed1531752d6bfb97acec9a1dd3493997042c273` | `bac8d0d10f7b3fb25fa7b2e566feb1a1ccf2828972ef06407e7ab83806fbdcc5` | loader, module-docstring, renamed-import, root-path |
+| `studies/briefing_alert_design/alert_arrival_last_week.py` | `bb3d38c7ce3130074d10c2f52c99180cf3495c8c27ad1955813f6e43d25c2354` | `7bce30b11664534b1c977e768a2f1aa69e120001462eb191a47e90f530d4d56c` | loader, module-docstring, renamed-import, root-path |
+| `studies/briefing_alert_design/alert_count_budget.py` | `db02c9d05c567c3a23494c5fc230615c43444587c0da145fb5230155a6d86cb3` | `c9651b5397605a7e09d18cf62a19a31c3ca7027403b26524d637d790e7f86fc1` | loader, module-docstring, renamed-import |
+| `studies/briefing_alert_design/level_break_alert_budget.py` | `078ffbe51eecc1e5c647fecd25e8b9af0a37b5c0ee716a15f33b4c0897398941` | `9bb03c93d81446bf0a4a8825c524dafeb21ab1aca6ceb3f9ac6515c8eb375284` | loader, module-docstring, renamed-import |
+| `studies/briefing_alert_design/alert_levels_prototype.py` | `9634cbca51303057174821baad5ac09af55d9f20094632f5ff6b3daa65bb357f` | `149e8c3988643f1b6f0d26a5d86c6ccac33ff12582ec78d28383c5221a9e04db` | loader, module-docstring, root-path |
+| `studies/news_and_releases/gold_2026_release_reactions.py` | `80a72581cd9b8f5da4f1227049597995e766718ab0d59b3aaa78fc2623c9b8c7` | `f75bcb69d073e6132607c56a6ad3d9b86bfb8adfd3f90a891ac39d30a10dd565` | event-table, loader, root-path |
+| `studies/breakouts_and_levels/gold_breakout_drivers_v2_mutants.py` | `8a3e2cddf036660c310ce337e0f6c8378681a76319466a7629b06f178960735a` | `c9f77347e0f5e9f0b71ae185cb6f9c478b82f83cadfdd585f6e49f4a5d21f627` | module-docstring, mutants-path |
+| `studies/breakouts_and_levels/gold_breakout_drivers_v2_study.py` | `45e636959d0b6021c0eb3a529db8da0504eb1d63e10815720cb543637744d8d5` | `c9e17aa586ec8efee694b346cf6f992644226956437ace5ea5a4a0a746de14cf` | event-table, loader, root-path |
+| `studies/breakouts_and_levels/gold_breakout_study.py` | `1f04a0c994c7f543a71e50c46be462f88bc1e6247337202ed390094a6d9d3327` | `5584d01f65210727c10b175b4fb5624334a16faa593cc7c7c96910f9516e5626` | loader |
+| `studies/pullbacks_and_fibs/gold_entry_all_setups.py` | `27995a2d3590ba3611e50612d43f7b00f36512c013ff1b99a91c3aa23f3c7e20` | `0beb560a93f31daf213377d40de30fced310fa2ac425002cfb5cea5f9cba3f6e` | loader |
+| `studies/shared_tools/gold_fetch_guard.py` | `ad3b9d59df1007b415b25674a70969569fe88d355542781f5c2a839bba8adbfb` | `a8ef8e76efae2f6d14035faaed7d5e637d3f15e5b158dc1cf455834babc34e1a` | loader, module-docstring, root-path |
+| `studies/pullbacks_and_fibs/gold_fib_holds_mutants.py` | `2e151d7b781c8c9488d4297416c36342ba1b91c0db9425d03fb75686480350a5` | `a85cd175ec901835c82bd98260bdad3c67d1a36b877543dfc78506bca8670420` | module-docstring, mutants-path |
+| `studies/pullbacks_and_fibs/gold_fib_holds_study.py` | `39d3a439c0b4f60d6c0fc3023ef694731b8d46ec295c3dd002be457f7ebbedc6` | `e217029e1eec7bcee7d7ae57d15133896b8b3fee3c36567a13eab5688240b5cf` | event-table, loader, root-path |
+| `studies/pullbacks_and_fibs/gold_fib_holds_v2_mutants.py` | `09235b3c874f00ee2e2c5fafc6e5fbad8fc255da66c963541ada5c77d79a5642` | `6ff9f942f2071d92d38cb77d69ad55cda0e70836684e4ed1e11786ada067e22a` | module-docstring, mutants-path |
+| `studies/pullbacks_and_fibs/gold_fib_holds_v2_study.py` | `eb87e0a503a1aad721341d4203639d209b3fbe6117768c79380b55b70ea6a0d2` | `0090160a28398f15ca65f198abf23b4852a6fb2af8a6f74acb05db9d98131781` | loader, named-exception, root-path |
+| `studies/pullbacks_and_fibs/gold_fib_retest_mutants.py` | `a19bdbd42e4bac86600722bae2d6f16e2195167d8f658b47e31b7bee563da14d` | `8c78c355eeee83b6fe3fd35b9064b564be3d2c260f3b57d0b1e94c4681b5d1e3` | module-docstring, mutants-path |
+| `studies/pullbacks_and_fibs/gold_fib_retest_study.py` | `8b168cfc02378293034e181a40c40dfc7c2078cad3db65fefa1c0cf76de6d21d` | `afa2c1ce67f01c72d12d989afbcfa5299d6c8dd73177a4b68e6cd273dcce1f3a` | event-table, loader, root-path |
+| `studies/lower_timeframe_structure/gold_lower_timeframe_inputs.py` | `09fac74bae88212f67983bf879c57fa0de71987aab99950ab7462c00ecae3ad8` | `177054b5ec5a3aaf5af0048bea00f976c5d40a9f046e83f47a2809085c373675` | loader, module-docstring |
+| `studies/lower_timeframe_structure/gold_lower_timeframe_volatility.py` | `fb0d269f437d57dfda15dfc960aedffa14b2735e95afee2a9bbb4f4f5038e678` | `799b753da53d1e047bb214c3c839c825f04c68ba553e78ad51bcf698068ba758` | loader, module-docstring, renamed-import |
+| `studies/lower_timeframe_structure/gold_lower_timeframe_window_financing.py` | `7b0b8e66c25593ab77fdcfd3f76aeb40fb761cc5c2e507541c9a23b8bc57a538` | `e6f8f45931a6fea850e0d0f89a2afc10daf3163bdca7deaf47284d4bcd355c72` | loader, module-docstring, renamed-import |
+| `studies/lower_timeframe_structure/gold_lower_timeframe_structure_study.py` | `2d3b17021921ca606a76813de70522a328fd892db39805b196589c94057caa0c` | `59d273811bc076b28d25d1fcbb5c58c3651f710828e76c1affd92b597ac56daa` | loader, module-docstring, renamed-import |
+| `studies/getting_data/gold_15_minute_study_data.py` | `8a150060aee8d9d7befc821de30934f413cfb9694ee5d9f368052aae3ba9a368` | `f67335617801b7297ff6bca3bcd51b158165f865349c4373c0f73b82ea447005` | loader, module-docstring, root-path |
+| `studies/timing_and_move_size/gold_morning_window_study.py` | `9ee6d59d17688e85bba23c2afcc5e59eca48b5c0772066c44bf60e61bf9188d1` | `344bf34a587e92dc1898b9eee5f5661bd753dbcf78f64a369795e169f6a3fdee` | event-table, loader, root-path |
+| `studies/timing_and_move_size/gold_move_size_study.py` | `ce8465ecc10b1bbf4944fe524c04aa560b04406f8b489b48dac5cb42c51e7e02` | `fe4c0239b60761de18f8f68bbf93202f06579db094bddaa85d3e079365b4dc14` | loader |
+| `studies/shared_tools/gold_oanda_client.py` | `f9ec63b665f4a0c9197b2eb8f873b6087f4d71e96fc248236704e8dc93f19c24` | `dac7d6544c7cf41945729be2f445d08a910a8006e251b3fcf797504a7e5f6b47` | module-docstring |
+| `studies/rule_screens/gold_strategy_screen.py` | `892871896f9a027215783be77dfd1a4a7af5d4757021fd32bd35a825550a007a` | `ea3d74b80210bf3a8775789aad9f1d93f209de417a41e2cfe9a95728e433a1e9` | loader, module-docstring, root-path |
+| `studies/pullbacks_and_fibs/gold_pullback_depth_study.py` | `c855e3b1986db6dd471e0ca97a34c961b0d45e08c405d19637e909fdecbec51e` | `c12392376bd7674d266554f845fc5128394e7a1ae0942b65c76f3a0140970797` | loader |
+| `studies/pullbacks_and_fibs/gold_pullback_fib_mutants.py` | `bfae9a75e2251be7fe3ecde26d1b33d287dcfd884dc57c9c6a93c1b6c99d90b2` | `0c9126a3a1797a442ea22f2cbe01ffd9fc900c88cd5c75137a3224c6d7213166` | module-docstring, mutants-path |
+| `studies/pullbacks_and_fibs/gold_pullback_fib_study.py` | `f56a8a007be49dc5097d4c85624de44691bac814e9c3f2f134c8d36862777423` | `cbf592eb6232bb7c26fa286c1715d4ee66f94969bec748ae247577c502b7af90` | loader, root-path |
+| `studies/pullbacks_and_fibs/gold_pullback_tf_mutants.py` | `d81ad90424c4799541e583929209043b69da00ed5fffa8314c2e9635c1d67527` | `a70141c81ba1dd2a09cea08e036fd0e31b846158f80e289de87366533793457f` | module-docstring, mutants-path |
+| `studies/pullbacks_and_fibs/gold_pullback_tf_study.py` | `7126741e6e0aab9cd12785bea6a4e550c78a9cbc3d23c285aa14d0c298309208` | `13c53ed4adb3c96b0af272cd7b4f5e3fac594e7b7df57ded7df43f16b60c8d24` | loader, root-path |
+| `studies/news_and_releases/gold_release_window_study.py` | `43632a7168988f6901bdb9e52233adbb1aded4b44e48b036b79eae5eff7aadc5` | `ef524a2fe47205e9e1ba9c25806b7ca2e53677fe1f30abfa4cc0422570370ee1` | event-table, loader, root-path |
+| `studies/breakouts_and_levels/gold_round_levels_study.py` | `20bcfbaee93639633fc47aa2f461b3eb5c800d3e760ae8d4d6a8b6965885c17f` | `9b7ff8e4db34d1f7f75567d410cc9ac1b6990032d26d5b3cdf813a679d9f8366` | event-table, loader, root-path |
+| `studies/timing_and_move_size/gold_session_study.py` | `06dcb8de98956973862f86bf5654b2007ed41e1fa1c412b377778fa84466f0dc` | `1a8810e83989c2d7749a623a5d25d0fca6f97f4aa1b2ea24df58eab89d6a40bb` | loader, named-exception |
+| `studies/getting_data/gold_spread_windows.py` | `820a4ef8803c09ef3a6643aeda442091d3db8d3202baac79d1dd2530628215a9` | `8f705bb4fcd6deb02be40a7be0d9fdf073d6fac7df18096bbf5b1b4a6b78f25c` | loader, root-path |
+| `studies/pullbacks_and_fibs/gold_structure_entry_mutants.py` | `39d216444e7402c15434601626214276b6f0a727da55093d050191327ae576d1` | `bf09ffd294b827b5868d6d2f3e50ebdb3a6c9b6ee95546f7e87270818ac8d92e` | module-docstring, mutants-path |
+| `studies/pullbacks_and_fibs/gold_structure_entry_study.py` | `f92869661296cda61306d92513d11736ebe8e1fd7ebed83813ac186d5506b204` | `58daef19f1d63e1d97333b5b73c85be13d3055cfbdf8123f9bfc5ec7a374030f` | loader, root-path |
+| `studies/getting_data/gold_subhourly_probe.py` | `f9d3f53c4be1d1a9e16aa39ed2a3a169b0de7fab2cc2971f105dd708ded0a262` | `cfda590565309f9858d77eebb21b3559f4b617633782033af673e658ea82e801` | module-docstring |
+| `studies/getting_data/gold_subhourly_study_data.py` | `ef41dee1fd4c188582bcdfc3c69f60267d837dc1ad39f9cb0104d3e46a90d58c` | `0d8a7fec9ec0d1e8403cdae4f2d3ed3fb56eb6ecf44a05a0e8e9379c43d12570` | loader, module-docstring, root-path |
+| `studies/getting_data/gold_subhourly_used_data.py` | `2cc049d2134786f690598a2d29345c10ca063ae835f6fecd6bc922139cec4952` | `d89d2ab046b81e59169dab195dca7cc365e6506682cece160070b5f1fe86c3b6` | loader, root-path |
+| `studies/shared_tools/markup_swings.py` | `480b45bbaf23e3e36bad087237403ad02ed2e485c7871b59e368aeca08ed3347` | `df581ceee3a7d2a09052e5670156180f67fbae4a0f9920f69cfb7faf6e0bd8fc` | loader, root-path |
+| `studies/getting_data/metals_availability_probe.py` | `9d0467b21e66f5c84e8e89cd6f9a5f6d322fe8d4d6fd92eea82be8f9274d3f3e` | `c06edf4543035352386941d3b833d4b2c7e2040508add5ce8ce25555deff40f8` | loader, root-path |
+| `studies/timing_and_move_size/timing_claims_sweep.py` | `c913d43f319a25a4e042367553a451834e76242bd35f783cf9240eabd7af2974` | `6d108eb31ed2b1639b0513601e597a27fc75a1cfc30e74d5792de344cc609eb2` | loader |
