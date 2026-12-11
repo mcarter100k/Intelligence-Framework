@@ -1,8 +1,8 @@
 """
 test_gold_detectors.py — the three detectors the gold studies reuse, moved
-verbatim on 2026-12-10 into studies/gold_pullback_detector.py (R37/R38/R39/R48
-first pullback), studies/gold_hourly_break_detector.py (R43 hourly two-close
-breakout) and studies/gold_level_break_detector.py (R44 daily/weekly level
+verbatim on 2026-12-10 into studies/shared_tools/gold_pullback_detector.py (R37/R38/R39/R48
+first pullback), studies/shared_tools/gold_hourly_break_detector.py (R43 hourly two-close
+breakout) and studies/shared_tools/gold_level_break_detector.py (R44 daily/weekly level
 breaks). The checks are the detector checks of the original studies' own
 self-tests, unchanged, as assertions. Synthetic bars only; no files, no network.
 """

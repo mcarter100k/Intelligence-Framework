@@ -29,9 +29,9 @@ not a trading rule; **refuted** means a rule was tested and lost;
 | `gold_oanda_client.py`, `gold_fetch_guard.py` | Read-only OANDA candle client, and fetches that refuse the sealed 2014–2021 data |
 | `history_study_convert.py` | The approved weekend-candle rule for the 2006–2013 data (code-pinned: never edit) |
 | `gold_rule_costs.py` | How many financing nights a held trade pays |
-| `gold_pullback_detector.py` | Finds gold's first pullback after a big move (R39, R48, R50) |
-| `gold_hourly_break_detector.py` | The hourly two-close breakout (R43) |
-| `gold_level_break_detector.py` | Breaks of daily and weekly levels (R44) |
+| `gold_pullback_detector.py` | Finds gold's first pullback after a big move (R48, R50) |
+| `gold_hourly_break_detector.py` | The hourly two-close breakout |
+| `gold_level_break_detector.py` | Breaks of daily and weekly levels |
 | `markup_swings.py` | The swing-high and swing-low rule the weekly chart markup uses |
 
 ## event_tables/: the release calendars studies read
@@ -65,10 +65,10 @@ times for 2006–2013.
 | Study | Question | Files | Verdict |
 |---|---|---|---|
 | R48 (2026-11-16) | How deep does gold's first pullback go? | `gold_pullback_depth_study.py`, `gold_pullback_depth_report.md` | Descriptive: most reach 38.2%; not tradeable |
-| R52 (2026-12-06) | The owner's break-and-retest with Fibonacci targets | `gold_fib_retest_study.py`, `_result.md`, `_mutants.py` | Inconclusive: no edge shown |
+| R52 (2026-12-06) | The owner's break-and-retest with Fibonacci targets | `gold_fib_retest_study.py`, `_result.md`, `_mutants.py` | Inconclusive, right at the refuted line: no edge shown |
 | R53 (2026-12-07) | The owner's pullback into the Fibonacci with a 15-minute entry | `gold_pullback_fib_study.py`, `_result.md`, `_mutants.py` | Inconclusive: the 15-minute entry did no better than a resting order at 38.2% |
-| R54 (2026-12-07) | Which entry timeframe beats a resting order? | `gold_pullback_tf_study.py`, `_result.md`, `_mutants.py` | None did (5-minute refuted, the rest inconclusive) |
-| R55 (2026-12-08) | The owner's structure entry with a structure stop | `gold_structure_entry_study.py`, `_result.md`, `_mutants.py`; side check `gold_entry_all_setups.py` | Refuted as pre-registered |
+| R54 (2026-12-07) | Which entry timeframe beats a resting order? | `gold_pullback_tf_study.py`, `_result.md`, `_mutants.py` | None did: 5-minute A refuted; 5-minute C, 30-minute A and C, and 1-hour A inconclusive; 1-hour C insufficient (12 pairs) |
+| R55 (2026-12-08) | The owner's structure entry with a structure stop | `gold_structure_entry_study.py`, `_result.md`, `_mutants.py`; side check `gold_entry_all_setups.py` | Refuted as pre-registered, qualified: the comparison was biased against the structure entry, so it is not shown to be worse; neither entry made money |
 | R58, GFH-1 (2026-12-09) | Do pullbacks hold at Fibonacci levels more than at the prices next to them? | `gold_fib_holds_study.py`, `_result.md`, `_mutants.py` | Descriptive: no, they do not |
 | R59, GFH-2 (2026-12-09) | GFH-1 again on weekend-corrected bars | `gold_fib_holds_v2_study.py`, `_result.md`, `_mutants.py` | R58 stands |
 
@@ -84,7 +84,7 @@ times for 2006–2013.
 |---|---|---|---|
 | R45 (2026-11-14) | Do gold's breaks of a daily swing hold? | `gold_breakout_study.py`, `gold_breakout_report.md` | Descriptive: a wick through failed 2 in 3 times in 2021–26; a daily close beyond still came back inside about 4 in 10 times |
 | R56 (2026-12-09) | Do round numbers stop gold? | `gold_round_levels_study.py`, `_result.md` | Descriptive: no barrier this data can see |
-| R61, BRK-1b (2026-12-10; replaces R60) | What is around gold's breakouts, and does it change whether they hold? | `gold_breakout_drivers_v2_study.py`, `_result.md`, `_mutants.py`; data from `getting_data/dollar_and_real_yield_data.py` | Descriptive: the dollar and the big trend do not change how often 4-hour breaks hold |
+| R61, BRK-1b (2026-12-10; replaces R60) | What is around gold's breakouts, and does it change whether they hold? | `gold_breakout_drivers_v2_study.py`, `_result.md`, `_mutants.py`; data from `getting_data/dollar_and_real_yield_data.py` | Descriptive: the dollar and the big trend do not change how often 4-hour breaks hold, once direction and size are allowed for |
 
 ## news_and_releases/: gold around US releases
 

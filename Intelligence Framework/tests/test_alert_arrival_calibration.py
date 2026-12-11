@@ -1,4 +1,4 @@
-"""Arrival and cooldown logic of studies/alert_arrival_calibration.py (spec §13.3)."""
+"""Arrival and cooldown logic of studies/briefing_alert_design/alert_arrival_calibration.py (spec §13.3)."""
 import os, sys
 from datetime import datetime, timedelta, timezone
 

@@ -1,5 +1,5 @@
 """
-test_markup_swings.py — studies/markup_swings.py, the weekly markup's swing
+test_markup_swings.py — studies/shared_tools/markup_swings.py, the weekly markup's swing
 prices (foundation/chart_reading_method.md §2; docs/gold_plan.md Phase A1).
 
 No network: requests.get and the credential helpers are replaced with a fake

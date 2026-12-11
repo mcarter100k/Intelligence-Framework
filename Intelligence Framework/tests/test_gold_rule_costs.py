@@ -1,5 +1,5 @@
 """
-test_gold_rule_costs.py — studies/gold_rule_costs.held_nights, the financing
+test_gold_rule_costs.py — studies/shared_tools/gold_rule_costs.held_nights, the financing
 rule for the gold specs. An exit at exactly 17:00 New York is not charged for
 the night it did not hold.
 """

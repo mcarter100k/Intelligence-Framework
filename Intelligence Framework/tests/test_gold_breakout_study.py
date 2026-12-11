@@ -1,5 +1,5 @@
 """
-test_gold_breakout_study.py — studies/gold_breakout_study.py
+test_gold_breakout_study.py — studies/breakouts_and_levels/gold_breakout_study.py
 (docs/specs/gold_breakout_study_spec.md §6). Synthetic bars only; no real
 gold statistic is computed here.
 

@@ -1,5 +1,5 @@
 """
-test_gold_structure_entry.py — studies/gold_structure_entry_study.py
+test_gold_structure_entry.py — studies/pullbacks_and_fibs/gold_structure_entry_study.py
 (docs/specs/gold_structure_entry_spec.md §8). Synthetic bars only.
 """
 import os

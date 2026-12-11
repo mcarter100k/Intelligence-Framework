@@ -1,5 +1,5 @@
 """
-test_gold_morning_window.py — studies/gold_morning_window_study.py
+test_gold_morning_window.py — studies/timing_and_move_size/gold_morning_window_study.py
 (docs/specs/gold_morning_window_spec.md §9). Synthetic H1 and D bars only; no
 real gold statistic is computed here.
 

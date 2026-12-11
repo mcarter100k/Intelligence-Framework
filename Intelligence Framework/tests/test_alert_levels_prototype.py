@@ -1,4 +1,4 @@
-"""Positive control and near misses for studies/alert_levels_prototype.py (the CCD-1
+"""Positive control and near misses for studies/briefing_alert_design/alert_levels_prototype.py (the CCD-1
 definition, spec bcc444a). A synthetic chart built to meet every condition
 must be detected; each near miss must fail on the condition it breaks."""
 import os, sys

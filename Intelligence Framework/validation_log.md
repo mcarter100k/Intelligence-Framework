@@ -3951,3 +3951,76 @@ changed.
 | `studies/shared_tools/markup_swings.py` | `480b45bbaf23e3e36bad087237403ad02ed2e485c7871b59e368aeca08ed3347` | `df581ceee3a7d2a09052e5670156180f67fbae4a0f9920f69cfb7faf6e0bd8fc` | loader, root-path |
 | `studies/getting_data/metals_availability_probe.py` | `9d0467b21e66f5c84e8e89cd6f9a5f6d322fe8d4d6fd92eea82be8f9274d3f3e` | `c06edf4543035352386941d3b833d4b2c7e2040508add5ce8ce25555deff40f8` | loader, root-path |
 | `studies/timing_and_move_size/timing_claims_sweep.py` | `c913d43f319a25a4e042367553a451834e76242bd35f783cf9240eabd7af2974` | `6d108eb31ed2b1639b0513601e597a27fc75a1cfc30e74d5792de344cc609eb2` | loader |
+
+---
+
+## 2026-12-11 — Studies reorganization: fixes from the independent review
+
+An independent reviewer read the whole branch (faeacc9..1c9c7e2) after the
+entry above. It found nothing critical and one important problem; one of its
+minor points was re-graded to important on effect. Both were fixed on the
+branch before merge, each with a test that failed first.
+
+**1. The studies map stated four verdicts more strongly than the record.**
+`studies/README.md` says its verdicts are copied in short from
+`foundation/research_findings.md`. Four were not:
+- R52 dropped "at the REFUTED line".
+- R54 called every cell but 5-minute inconclusive. The record has 1-hour C
+  INSUFFICIENT (12 pairs).
+- R55 dropped "qualified": the comparison was biased against the structure
+  entry, and it is not shown to be worse.
+- R61 dropped "once direction and size are allowed for".
+
+The map also cited R39, R43 and R44, which are not rows on record (they were
+removed 2026-12-10). All are corrected. The new `tests/test_studies_map.py`
+requires every R-number the map cites to be a row on record. It also requires
+every short verdict to keep the record verdict's status words (REFUTED,
+INCONCLUSIVE, INSUFFICIENT, SUPPORTED, DESCRIPTIVE, UNINFORMATIVE, SUPERSEDED)
+and its listed qualifiers.
+
+**2. Old study paths left in study docstrings and in tests.**
+- Three study docstrings named old paths. One was a usage line that fails if
+  copied: `python3 -I studies/candle_pattern_occurrence.py`.
+- Twenty test files named their study by its old path, or by a path that
+  never existed (the alert calibration study named without its folder, written
+  by this reorganization's rename step).
+
+All now name current paths. Two new tests in `tests/test_no_dangling_study_paths.py`
+require every studies/... path in a study's docstring, and in tests, to exist.
+A path listed as moved does not count. Body lines keep their words (§4.2).
+
+**Evidence (all observed Fri Dec 11 2026, 1:00–1:15 PM PT, branch worktree):**
+- RED first. The map tests failed on R39/R43/R44 and on R52/R54/R55/R61. The
+  path tests failed on 4 docstring paths and 24 test paths.
+- GREEN after the fix.
+- Mutation checks. Each was confirmed applied (`git diff --numstat` 1/1),
+  then restored (`git diff --numstat` empty, `__pycache__` cleared), and the
+  test went green again:
+  - R54 verdict reverted: caught.
+  - "(R43)" re-cited: caught.
+  - One test docstring path reverted: caught.
+  - One study docstring path reverted: caught.
+- **Code unchanged in the three study files.** Their syntax trees, with
+  docstrings blanked, are identical before and after. The control (a planted
+  extra statement) was reported as DIFF for all three. The only docstring the
+  code reads is `gold_morning_window_study.py`'s, which is printed on a usage
+  error and now names the current paths. Normal output cannot change.
+- Full suite: **1042 passed, 2 skipped**. The skips are the two ledger-header
+  tests, which have no gitignored ledger in a worktree.
+
+**New fingerprints** (sha256; "before" is the table above):
+
+| File | Before (1c9c7e2) | After | Change |
+|---|---|---|---|
+| `studies/candle_patterns/candle_pattern_occurrence.py` | `d4f773025bf16a3441b3fbad86c65756025e0413a66fce35247d07464c63ba71` | `ca37579e594b1387676f3c3cc24f9ce0a54bae87f733bce01240a71d9e4d79ab` | module-docstring |
+| `studies/news_and_releases/gold_2026_release_reactions.py` | `f75bcb69d073e6132607c56a6ad3d9b86bfb8adfd3f90a891ac39d30a10dd565` | `edd8a52320e655beb436b11db9eda65885260b0dd1af3919fad7799c32c736af` | module-docstring |
+| `studies/timing_and_move_size/gold_morning_window_study.py` | `344bf34a587e92dc1898b9eee5f5661bd753dbcf78f64a369795e169f6a3fdee` | `fedba593001cd7fc13daed1dcd8badd365c4c99c61db73ffd8bde66b4d69f604` | module-docstring |
+
+**Deferred, not fixed (reviewer's minors):**
+- `tests/_paths.STUDY_DIRS` is unused, and computing it puts the study folders
+  on every test's import path. No module names collide today.
+- The new tests have textual blind spots: how the mutation scripts write
+  their mutants, unusual spellings of an event-table default, and the imports
+  of exempt files.
+- The installed skill keeps the old paths until `foundation/build_skill.sh`
+  is run from main after merge.

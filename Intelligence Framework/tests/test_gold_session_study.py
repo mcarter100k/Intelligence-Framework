@@ -1,4 +1,4 @@
-"""Pins studies/gold_session_study.py to docs/specs/gold_session_study_spec.md:
+"""Pins studies/timing_and_move_size/gold_session_study.py to docs/specs/gold_session_study_spec.md:
 only the named inputs are rebound, and gold's complete day is the FX day
 minus exactly the 17:00 New York hour. Restores every rebinding afterwards."""
 import os

@@ -1,4 +1,4 @@
-"""Pins studies/gold_fetch_guard.py and studies/gold_oanda_client.py (moved
+"""Pins studies/shared_tools/gold_fetch_guard.py and studies/shared_tools/gold_oanda_client.py (moved
 verbatim 2026-12-10), the guards every gold data fetch passes through
 (data_map_spec §3, §11.2, §11.6): the sealed-block edges, the STUDY window
 guard, the modern-request and modern-receipt guards, refusal of a data

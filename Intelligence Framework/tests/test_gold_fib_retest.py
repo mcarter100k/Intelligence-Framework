@@ -1,5 +1,5 @@
 """
-test_gold_fib_retest.py — studies/gold_fib_retest_study.py
+test_gold_fib_retest.py — studies/pullbacks_and_fibs/gold_fib_retest_study.py
 (docs/specs/gold_fib_retest_spec.md §9). Synthetic bars only; no real gold
 statistic is computed here.
 """

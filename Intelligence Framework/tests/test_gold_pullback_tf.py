@@ -1,5 +1,5 @@
 """
-test_gold_pullback_tf.py — studies/gold_pullback_tf_study.py
+test_gold_pullback_tf.py — studies/pullbacks_and_fibs/gold_pullback_tf_study.py
 (docs/specs/gold_pullback_tf_spec.md §8). Synthetic bars only.
 """
 import os

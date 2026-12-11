@@ -8,11 +8,11 @@ chosen after the first look at the data. Descriptive only: counts of candle
 shapes, no outcomes, no R, no edge claimed.
 
 usage:
-  python3 -I studies/candle_pattern_occurrence.py live
+  python3 -I studies/candle_patterns/candle_pattern_occurrence.py live
       stdlib only (the framework's Python). The live rule
       (market_basics._detect_engulfing, imported read-only): how many of
       its refusals missed the open line by less than a small amount.
-  <python with TA-Lib> -I studies/candle_pattern_occurrence.py talib
+  <python with TA-Lib> -I studies/candle_patterns/candle_pattern_occurrence.py talib
       every TA-Lib pattern function, exact definitions, on gold. TA-Lib has
       no package for the framework's Python 3.14 (2026-11-30); the recorded
       run used TA-Lib 0.8.1 under Python 3.9.6.

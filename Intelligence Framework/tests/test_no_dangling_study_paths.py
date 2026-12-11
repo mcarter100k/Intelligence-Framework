@@ -124,7 +124,8 @@ FILE_ENDINGS = (".py", ".md", ".csv", ".json", ".txt", ".sh")
 
 
 def _as_file(path):
-    """`studies/gold_rule_costs.held_nights` names a function in studies/gold_rule_costs.py."""
+    """`studies/shared_tools/gold_rule_costs.held_nights` names a function in
+    studies/shared_tools/gold_rule_costs.py."""
     name = path.rsplit("/", 1)[-1]
     if "." in name and "*" not in name and not name.endswith(FILE_ENDINGS):
         return path.rsplit("/", 1)[0] + "/" + name.split(".", 1)[0] + ".py"
@@ -183,3 +184,33 @@ def test_every_file_that_moved_is_listed():
     assert len(FAEACC9_STUDY_FILES) == 82
     gone = [p for p in FAEACC9_STUDY_FILES if not os.path.exists(os.path.join(ROOT, p))]
     assert sorted(p for p in gone if p not in moved) == []
+
+
+def _paths_that_do_not_exist(text):
+    return sorted({p for p in (_as_file(m.rstrip(".,)`'\"")) for m in PATH.findall(text))
+                   if not _exists(p)})
+
+
+def test_study_docstrings_name_paths_that_exist():
+    """A study's docstring is how it is run and read: its usage lines and the
+    files it names use the paths as they are now, not paths listed as moved.
+    (Body lines, such as a printed label, keep their words: §4.2.)"""
+    import ast
+    bad = []
+    for p in glob.glob(os.path.join(ROOT, "studies", "**", "*.py"), recursive=True):
+        doc = ast.get_docstring(ast.parse(open(p, encoding="utf-8").read())) or ""
+        bad += [(os.path.relpath(p, ROOT), q) for q in _paths_that_do_not_exist(doc)]
+    assert sorted(bad) == []
+
+
+def test_tests_name_study_paths_that_exist():
+    """Tests cite the study they pin by its current path. This file is left
+    out: its list of every study file before the reorganization names old
+    paths by design."""
+    bad = []
+    for p in glob.glob(os.path.join(ROOT, "tests", "*.py")):
+        if os.path.basename(p) == "test_no_dangling_study_paths.py":
+            continue
+        bad += [(os.path.basename(p), q)
+                for q in _paths_that_do_not_exist(open(p, encoding="utf-8").read())]
+    assert sorted(bad) == []

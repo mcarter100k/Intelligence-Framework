@@ -18,9 +18,9 @@ Implementation notes (each follows the spec; recorded so the run can be read):
   bars opening 07:00-12:00 PT; the exit is the 12:00 bar's close (1:00 PM PT).
 - The day's session is history_study_convert.session_day of its 04:00 PT bar
   (the same Pacific date); ATR and the 6-month trend use only sessions before it.
-- Release day: a session with NFP or CPI in studies/us_events_2005_2013.csv.
+- Release day: a session with NFP or CPI in studies/event_tables/us_events_2005_2013.csv.
   FOMC day: the session holding any statement date in
-  studies/fomc_statement_times_2006_2013.csv (session_day of the statement time,
+  studies/event_tables/fomc_statement_times_2006_2013.csv (session_day of the statement time,
   2:15 PM ET where the time is blank), whatever the time.
 - §4.2 order: the base rule gives the full-sample verdict and the verdict
   without FOMC days; if they differ the cell is INCONCLUSIVE (FOMC condition).

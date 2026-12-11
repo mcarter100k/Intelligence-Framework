@@ -1,5 +1,5 @@
-"""Pins the helpers of studies/gold_session_runner.py and
-studies/gold_session_data.py (moved verbatim 2026-12-10;
+"""Pins the helpers of studies/timing_and_move_size/gold_session_runner.py and
+studies/timing_and_move_size/gold_session_data.py (moved verbatim 2026-12-10;
 docs/specs/gold_session_study_spec.md): block tiling, hour index, the
 earliest-bar tie rule, block shares, the Q4 thresholds, the fold-bar set, the
 boundary-step and evenness readings, the ATR copy against the live

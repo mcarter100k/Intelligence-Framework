@@ -3,7 +3,7 @@ CPI and jobs reports (descriptive, report-only; learning data, never evidence).
 
 usage: python3 -I gold_2026_release_reactions.py     (run via scripts/reality_run.py)
 
-Release dates and times: studies/us_events_2026.csv (each row sourced).
+Release dates and times: studies/event_tables/us_events_2026.csv (each row sourced).
 Prices: OANDA XAU_USD mid candles (M5, H4, D), fetched read-only.
 
 Prints, per release:

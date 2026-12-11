@@ -3,7 +3,7 @@ test_visit_history.py
 ─────────────────────
 Pins owner rulings R1-R3 of 2026-11-18 (docs/specs/configuration_detector_spec.md
 §14.1) on a level's touch and hold counts, as computed by
-studies/alert_arrival_last_week.history:
+studies/briefing_alert_design/alert_arrival_last_week.history:
 
   R1  a touch is every continuous visit inside the 0.10 ATR band, not every
       ARRIVAL (the re-arm cooldown limits alerts, not the count)

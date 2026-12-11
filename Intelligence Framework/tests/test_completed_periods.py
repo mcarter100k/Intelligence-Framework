@@ -41,13 +41,13 @@ REGISTRY = [
     ("every bar series", "oanda_feed._get_bars",
      "the forming candle (complete=False) is dropped", "test_feed_drops_the_forming_candle"),
     ("prior session, prior week, simple 14-day ATR, daily swings, 4-hour swings, range edges",
-     "studies/alert_arrival_calibration.level_sets (the gold alert path)",
+     "studies/briefing_alert_design/alert_arrival_calibration.level_sets (the gold alert path)",
      "session_index places an hour past the last daily bar in a session not yet listed; "
      "4-hour bars count only once closed",
      "test_gold_levels_are_the_same_from_live_and_archive_shaped_data"),
     ("prior_sh / prior_sl (and latest_sh / latest_sl)", "market_basics._detect_structure",
      "swings confirmed by closes of the feed's closed bars only", "test_feed_drops_the_forming_candle"),
-    ("prior session index", "studies/alert_arrival_calibration.session_index",
+    ("prior session index", "studies/briefing_alert_design/alert_arrival_calibration.session_index",
      "an hour past the last bar's 24-hour span is the session in progress",
      "tests/test_alert_arrival_calibration.py::test_session_index_treats_an_hour_past_the_last_daily_bar_as_a_new_session"),
 ]

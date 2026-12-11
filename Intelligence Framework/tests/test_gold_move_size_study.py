@@ -1,5 +1,5 @@
 """
-test_gold_move_size_study.py — studies/gold_move_size_study.py
+test_gold_move_size_study.py — studies/timing_and_move_size/gold_move_size_study.py
 (docs/specs/gold_move_size_study_spec.md §6). Synthetic bars only; no real
 gold statistic is computed here.
 """
