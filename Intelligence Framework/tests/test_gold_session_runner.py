@@ -13,7 +13,8 @@ import sys
 from datetime import date, datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "studies"))
+from _paths import use_studies  # noqa: E402
+use_studies()  # every study folder on the import path
 import gold_session_runner as M  # noqa: E402
 import gold_session_data as S  # noqa: E402
 import history_study_convert as C  # noqa: E402

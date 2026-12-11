@@ -12,7 +12,8 @@ from datetime import timedelta
 import pytest
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(_ROOT, "studies"))
+from _paths import use_studies  # noqa: E402
+use_studies()  # every study folder on the import path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gold_structure_entry_study as S  # noqa: E402
 import test_gold_pullback_fib as P  # noqa: E402

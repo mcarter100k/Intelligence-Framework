@@ -28,7 +28,8 @@ import pytest
 import requests
 
 sys.path.insert(0, _ROOT)
-sys.path.insert(0, os.path.join(_ROOT, "studies"))
+from _paths import use_studies  # noqa: E402
+use_studies()  # every study folder on the import path
 
 import oanda_feed
 import alert_arrival_calibration as A
@@ -55,7 +56,8 @@ REGISTRY = [
 # period. A new key matching these, in a scanned file, needs a REGISTRY entry.
 MARKERS = re.compile(r'["\'](prev_\w+|prior_\w+|previous_\w+|yesterday_\w+|last_(?:closed|completed)_\w+|'
                      r'current_(?:week|month|day|session)_\w+|(?:asian|session)_(?:high|low)|PDAY|PWEEK)["\']')
-SCANNED = ["market_basics.py", "studies/alert_arrival_calibration.py", "studies/alert_levels_prototype.py"]
+SCANNED = ["market_basics.py", "studies/briefing_alert_design/alert_arrival_calibration.py",
+           "studies/briefing_alert_design/alert_levels_prototype.py"]
 COVERED_NAMES = {"prior_sh", "prior_sl", "PDAY", "PWEEK"}
 # Names the scanner matches that are not market periods (name: reason).
 NOT_A_PERIOD = {}

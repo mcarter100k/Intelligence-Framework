@@ -53,7 +53,7 @@ MAX_PER_SIDE = 6
 TREND_SESSIONS = 65                        # first_pullback_study_spec.md §4.3
 REACTIONS_FILE = os.path.join("docs", "reports", "gold_spec_remediation_2026-11-16.md")
 REACTIONS_SOURCE = (f"{REACTIONS_FILE} Appendix B (verbatim output of "
-                    f"studies/gold_2026_release_reactions.py)")
+                    f"studies/news_and_releases/gold_2026_release_reactions.py)")
 LEARNING = "2026 learning data, not evidence"
 
 # Calendar titles (ForexFactory, as calendar_fetch stores them) that are the
@@ -69,7 +69,7 @@ RELEASE_NAMES = {"FOMC": "a Fed rate decision", "CPI": "a CPI report", "NFP": "a
 # The clock: (UTC start hour, UTC end hour or None, text, source). Hours are
 # the gold session study's fixed UTC hours, rendered in PT for the coming week
 # (the study's table is on the winter clock).
-SESSION_REPORT = "studies/gold_session_report.md"
+SESSION_REPORT = "studies/timing_and_move_size/gold_session_report.md"
 CLOCK_UTC = (
     (12, 16, "carries a median 67% of the day's range (2021–2026, descriptive)", SESSION_REPORT),
     (13, 14, "the single busiest hour, moving about 2.8 times the quietest hour "
@@ -82,7 +82,7 @@ BREAK_TEXT = ("gold's daily break: no prices. The spread on the last bar before 
               "is wider than mid-session (median $0.66 against $0.46; 1 bar in 10 "
               "above $1.54; Sep 14 – Nov 13 2026)")
 BREAK_SOURCE = ("validation_log.md 2026-11-16 GOLD SPEC REMEDIATION "
-                "(studies/gold_spread_windows.py)")
+                "(studies/getting_data/gold_spread_windows.py)")
 
 # US market holidays and early closes. Every row is from a cited calendar,
 # read on Sat 21 Nov 2026, never from memory. Columns: date, name, NYSE stocks,
@@ -115,7 +115,7 @@ EVIDENCE = (
     ("Gold's 4–8 AM PT hours carry a median 67% of the day's whole range, far "
      "beyond what chance gives (2021–2026). Movement is likely then; which way "
      "is not known.", "TESTED descriptive",
-     "studies/gold_session_report.md; docs/reports/timing_claims_sweep.md"),
+     "studies/timing_and_move_size/gold_session_report.md; docs/reports/timing_claims_sweep.md"),
     ("Trading the 4–7 AM PT move's direction, or against it, to 1:00 PM PT lost "
      "after costs in both versions (1,718 days each, 2006–2013).", "REFUTED",
      "foundation/research_findings.md R49"),

@@ -13,9 +13,9 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from _paths import ROOT as _ROOT
+from _paths import use_studies
 _spec = importlib.util.spec_from_file_location(
-    "history_study_convert", os.path.join(_ROOT, "studies", "history_study_convert.py"))
+    "history_study_convert", use_studies().find("history_study_convert.py"))
 conv = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(conv)
 

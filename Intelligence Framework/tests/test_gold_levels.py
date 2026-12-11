@@ -21,8 +21,8 @@ import pytest
 
 from _paths import ROOT
 
-if os.path.join(ROOT, "studies") not in sys.path:
-    sys.path.insert(0, os.path.join(ROOT, "studies"))
+from _paths import use_studies  # noqa: E402
+use_studies()  # every study folder on the import path
 
 import alert_arrival_calibration as A
 import alert_arrival_last_week as R

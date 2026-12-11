@@ -2,7 +2,8 @@
 import os, sys
 from datetime import datetime, timedelta, timezone
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "studies"))
+from _paths import use_studies  # noqa: E402
+use_studies()  # every study folder on the import path
 import alert_arrival_calibration as A
 
 T0 = datetime(2026, 1, 5, tzinfo=timezone.utc)

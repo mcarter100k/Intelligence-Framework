@@ -3,7 +3,8 @@ import os
 import sys
 from datetime import datetime, timedelta, timezone
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "studies"))
+from _paths import use_studies  # noqa: E402
+use_studies()  # every study folder on the import path
 import gold_lower_timeframe_window_financing as W  # noqa: E402
 
 UTC = timezone.utc

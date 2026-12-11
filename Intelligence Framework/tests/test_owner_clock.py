@@ -24,9 +24,11 @@ import pytest
 from _paths import ROOT
 from display_time import to_display
 
-for _d in ("scripts", "studies"):                 # the gold alert replay renderer
+for _d in ("scripts",):
     if os.path.join(ROOT, _d) not in sys.path:
         sys.path.insert(0, os.path.join(ROOT, _d))
+from _paths import use_studies  # noqa: E402
+use_studies()  # the gold alert replay renderer
 
 LA = ZoneInfo("America/Los_Angeles")
 STYLES = ("full", "time", "day_time", "day_date")

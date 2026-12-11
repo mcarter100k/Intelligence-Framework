@@ -12,7 +12,8 @@ import sys
 import pytest
 
 from _paths import ROOT
-sys.path.insert(0, os.path.join(ROOT, "studies"))
+from _paths import use_studies  # noqa: E402
+use_studies()  # every study folder on the import path
 import candle_pattern_occurrence as cpo  # noqa: E402
 from market_basics import _detect_engulfing  # noqa: E402
 

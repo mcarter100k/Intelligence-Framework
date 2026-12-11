@@ -11,7 +11,8 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "studies"))
+from _paths import use_studies  # noqa: E402
+use_studies()  # every study folder on the import path
 import gold_fetch_guard as G  # noqa: E402
 import gold_oanda_client as P  # noqa: E402
 

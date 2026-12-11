@@ -18,7 +18,8 @@ from zoneinfo import ZoneInfo
 import pytest
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(_ROOT, "studies"))
+from _paths import use_studies  # noqa: E402
+use_studies()  # every study folder on the import path
 import gold_morning_window_study as S  # noqa: E402
 from gold_rule_costs import held_nights  # noqa: E402
 

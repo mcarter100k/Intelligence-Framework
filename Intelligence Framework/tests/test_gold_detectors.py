@@ -12,7 +12,8 @@ import sys
 from datetime import date, datetime, timedelta, timezone
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(_ROOT, "studies"))
+from _paths import use_studies  # noqa: E402
+use_studies()  # every study folder on the import path
 import gold_pullback_detector as FP  # noqa: E402
 import gold_hourly_break_detector as B1  # noqa: E402
 import gold_level_break_detector as B2  # noqa: E402

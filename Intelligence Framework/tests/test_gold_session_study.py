@@ -9,7 +9,8 @@ from zoneinfo import ZoneInfo
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "studies"))
+from _paths import use_studies  # noqa: E402
+use_studies()  # every study folder on the import path
 import gold_session_study as G  # noqa: E402
 import gold_session_data as D  # noqa: E402
 import gold_session_runner as M  # noqa: E402
@@ -61,7 +62,7 @@ def test_code_pins_still_hold():
 
 def test_code_pins_refuse_a_changed_runner(tmp_path):
     for name in G.CODE_PINS:
-        src = open(os.path.join(ROOT, "studies", name), "rb").read()
+        src = open(use_studies().find(name), "rb").read()
         (tmp_path / name).write_bytes(src)
     G.check_code_pins(str(tmp_path))
     with open(tmp_path / "gold_session_runner.py", "ab") as fh:
