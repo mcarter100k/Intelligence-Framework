@@ -17,7 +17,7 @@ ruled it gold only that day; that earlier work is in git history.
 | project root | The live code (the Python modules below), the evidence ledgers (`*.csv`) and `validation_log.md` |
 | `scripts/` | The scheduled jobs (`scheduled_*.sh`, `weekly_heartbeat.sh`), their helpers, and the verification tools. See [scripts/README.md](scripts/README.md) |
 | `tests/` | The test suite. Run it with `python -m pytest -q` from the project root. `conftest.py` stays at the root so its evidence guard covers the whole project |
-| `studies/` | Research scripts and their reports: the methodology record, never imported by the live code and never deleted. See [studies/README.md](studies/README.md) |
+| `studies/` | Research scripts and their reports: the methodology record, never imported by the live code and never deleted. Sorted into topic folders; the map is [studies/README.md](studies/README.md), and [studies/MOVED_FILES.md](studies/MOVED_FILES.md) says where older paths went |
 | `docs/` | Specs (one per change to protected code, committed before the change was built: [docs/specs/README.md](docs/specs/README.md)), the gold plan, the capability inventory and reports |
 | `foundation/` | The curated knowledge base that builds the `trading-foundation` skill |
 | `markups/` | The owner's weekly gold markups, the markup playbook and the forward-calls log |

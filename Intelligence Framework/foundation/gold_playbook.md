@@ -41,7 +41,7 @@ Labels: **TESTED** (pre-registered rule, honest N, verdict), **DESCRIPTIVE**
 - **4–7 AM PT is gold's day.** The 5 AM hour is the busiest ($14.4 a bar,
   2021–26 average). The 4–8 AM overlap carries a median **67%** of the day's
   range. There is a second bump at 5 PM PT (Asia open). The quietest hours
-  are 1 PM and 8 PM. DESCRIPTIVE, `studies/gold_session_report.md`.
+  are 1 PM and 8 PM. DESCRIPTIVE, `studies/timing_and_move_size/gold_session_report.md`.
 - **"The day's low is in by 7 AM PT" (73%)** is beyond chance (+6.0 SE), but
   it may be the uptrend's drift. **"The high is in by 7 AM" (67%) equals
   chance.** UNINFORMATIVE, timing claims sweep.

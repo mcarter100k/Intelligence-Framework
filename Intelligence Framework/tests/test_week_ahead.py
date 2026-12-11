@@ -655,3 +655,9 @@ def test_gold_reopens_3pm_pt_sunday():
     # 2026-11-21: this was 5:00 PM New York (2:00 PM PT) before.
     opens = W.week_open(datetime(2026, 11, 23).date())
     assert opens.astimezone(ZoneInfo("America/Los_Angeles")).strftime("%a %d %b %I:%M %p") == "Sun 22 Nov 03:00 PM"
+
+
+def test_week_ahead_session_report_path_exists():
+    # The session report moved into studies/timing_and_move_size/ on 2026-12-10;
+    # a stale path would drop that section of the plan without saying why.
+    assert os.path.isfile(os.path.join(ROOT, W.SESSION_REPORT)), W.SESSION_REPORT

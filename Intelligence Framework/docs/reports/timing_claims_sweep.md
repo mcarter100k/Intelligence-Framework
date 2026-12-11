@@ -32,7 +32,7 @@ inference).
 
 ## Results
 
-### Gold (XAU/USD), 2021–2026, 1,325 complete days (`studies/gold_session_report.md`)
+### Gold (XAU/USD), 2021–2026, 1,325 complete days (`studies/timing_and_move_size/gold_session_report.md`)
 
 | Claim | Observed | Uniform | Vol-shaped | Diff (SE) | Flag |
 |---|---|---|---|---|---|
@@ -63,7 +63,7 @@ low in the same block 9.5% vs 2.2% (+9.0 SE).
 1. **Gold: "by 7 AM PST the day's high is already set on 67% of days"** equals
    chance (+0.6 SE). It is a correct measurement with no information in it.
    Spec GMW-1 no longer cites it. It is not a numbered entry in
-   `research_findings.md`; it appears in `studies/gold_session_report.md`, the
+   `research_findings.md`; it appears in `studies/timing_and_move_size/gold_session_report.md`, the
    capability inventory's gold section and the specs index line for the gold
    session study.
 
