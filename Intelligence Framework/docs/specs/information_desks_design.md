@@ -1,6 +1,6 @@
 # The information desks: design
 
-**Date:** 2026-12-12. **Status:** DRAFT, awaiting the owner's approval.
+**Date:** 2026-12-12. **Status:** APPROVED by the owner 2026-12-14 ("yes, approved, go ahead"), all nine calls in §10 as written. Build plan: `docs/specs/information_desks_plan.md`.
 **Branch:** `feat/information-desks` (worktree `/Users/quis/wt-information-desks`).
 **Baseline:** `main` at `421f8e5`, full suite 1,045 passed (observed 2026-12-11, in the session that merged it).
 
