@@ -121,6 +121,7 @@ with the commit that removed each (`git show <commit>^:<path>` shows the file).
 | `studies/history_monday_open_check.py` | `35f320b` (gold-only cleanup) |
 | `studies/m15_study_data.py` | `35f320b` (gold-only cleanup; gold's is `studies/getting_data/gold_15_minute_study_data.py`) |
 | `studies/stage2_gate_report.md` | `35f320b` (gold-only cleanup) |
+| `studies/data_cache/` | never tracked: an empty, git-ignored leftover folder in the live checkout, deleted 2026-12-11 on the owner's word ("yes, delete the empty folder"); nothing creates it |
 | `studies/gold_news_continuation_result.md` | named in a spec, never created |
 | `studies/gold_trend_pullback_result.md` | named in a spec, never created |
 | `studies/post_release_continuation_result.md` | named in a spec, never created |
