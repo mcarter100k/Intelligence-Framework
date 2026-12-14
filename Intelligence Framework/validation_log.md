@@ -4041,3 +4041,34 @@ failed first (helper missing), then passed; it also shows that one file in a
 leftover folder makes it count again, so a real unknown folder is still caught.
 With an empty `studies/data_cache/` planted in the worktree: 8 passed.
 The empty folder itself is left in place (the owner's to delete).
+
+---
+
+## 2026-12-14 — CORRECTION: main has failed two tests since the empty folder was deleted
+
+**The overclaim.** On 2026-12-11 main at 421f8e5 was reported green (1,045
+passed) and pushed. That run was real, but it was made while the live checkout
+still held the empty folder the entry above names. The folder was deleted
+afterwards on the owner's word, and the suite was not run again. From that
+moment main failed two tests, and so did every worktree made from it.
+
+**Observed 2026-12-14** (live checkout, main at 421f8e5, and again in a
+worktree): `tests/test_no_dangling_study_paths.py`, 2 failed, 4 passed.
+`test_every_named_study_path_exists_or_is_listed` objected to the folder path
+in the entry above; `test_tests_name_study_paths_that_exist` objected to the
+same path in a comment in `tests/test_study_folders.py`. Both tests were
+right: the path no longer exists. No live code is involved; the scheduled
+jobs do not run tests.
+
+**Fix** (branch `fix/data-cache-path-tests`). The folder is listed in
+`studies/MOVED_FILES.md` under "Removed earlier", with why it has no commit
+(it was never tracked). The test comment no longer names the path. This log
+is append-only, so the entry above keeps its words. Nothing creates the
+folder: a search of the project's code found no other mention.
+
+**Checks.** Before: 2 failed (above). After: the two test files, 14 passed;
+full suite in the worktree, count in the commit that adds this entry.
+
+**Lesson kept.** A full run made before a deletion says nothing about the
+tree after it. The suite is run again after any change to the checkout,
+including removing a file git does not track.
