@@ -71,8 +71,21 @@ def test_every_scheduled_wrapper_runs_the_guard():
     # 4 -> 5 on 2026-11-19: scheduled_briefing.sh (configuration_detector_spec §14.2).
     # 5 -> 6 on 2026-12-10: scheduled_release_actuals.sh (release_actuals_spec D4).
     # 6 -> 4 on 2026-12-10: two wrappers removed (owner ruling: gold only).
-    assert len(wrappers) == 4
+    # 4 -> 5 on 2026-12-14: scheduled_desks.sh (information_desks_plan.md, detail 4,
+    #   approved by the owner 2026-12-16). It is the one wrapper that does NOT run
+    #   the guard: it sends no notification at all, and off main it does not run.
+    #   Its own main-only check is asserted below and exercised in
+    #   test_desks_wrapper.py; the other four still must run the guard.
+    assert len(wrappers) == 5
+    desks = [w for w in wrappers if os.path.basename(w) == "scheduled_desks.sh"]
+    assert len(desks) == 1
+    body = open(desks[0]).read()
+    assert 'symbolic-ref --short -q HEAD' in body and '"$BRANCH" != "main"' in body
+    assert body.index('"$BRANCH" != "main"') < body.index("scripts/run_desks.py run"), \
+        "the branch check must come before the desks run"
     for w in wrappers:
+        if w in desks:
+            continue
         body = open(w).read()
         assert '. "$PROJ/scripts/live_guard.sh"' in body, w
         assert 'live_guard "$LOG"' in body, w

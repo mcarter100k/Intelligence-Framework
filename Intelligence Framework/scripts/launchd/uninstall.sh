@@ -6,7 +6,8 @@ for name in \
     com.quis.intelligence.calendar \
     com.quis.intelligence.heartbeat \
     com.quis.intelligence.briefing \
-    com.quis.intelligence.release-actuals; do
+    com.quis.intelligence.release-actuals \
+    com.quis.intelligence.desks; do
     plist="$DEST/${name}.plist"
     if [ -f "$plist" ]; then
         launchctl unload -w "$plist" 2>/dev/null || true
