@@ -8,6 +8,7 @@ logs/
 calendar.csv
 notification_log.csv
 release_actuals_log.csv
+desk_reports.csv
 studies/data_cache/
 *.orphaned-*
 backups/

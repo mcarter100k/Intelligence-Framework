@@ -39,6 +39,7 @@ PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EVIDENCE = [
     "notification_log.csv",      # docs/specs/notification_ledger_spec.md
     "release_actuals_log.csv",   # release_actuals.py (release_actuals_spec.md)
+    "desk_reports.csv",          # desks/report.py (information_desks_design.md)
 ]
 
 
