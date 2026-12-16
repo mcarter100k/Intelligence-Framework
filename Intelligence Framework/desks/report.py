@@ -1,5 +1,5 @@
 """
-report.py — the desk report row, its ledger and the once-a-day check.
+report.py — the desk report row, its ledger, the once-a-day check and the page.
 
 Every desk returns one DeskReport per run. The six of a run are written to
 desk_reports.csv, append-only, through ledger_io
@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 import csv
 import os
 
+import display_time
 import ledger_io
 
 FIELDS = ["run_time_utc", "desk", "rule_id", "status", "lean", "facts",
@@ -129,3 +130,79 @@ def write_reports(reports: List[DeskReport], run_time: datetime,
         for report in reports:
             ledger_io.append_row(path, FIELDS, to_row(report, run_time, gold_price))
     return True
+
+
+# ── the page ─────────────────────────────────────────────────────────────────
+
+NAMES = {"rates": "RATES", "dollar": "DOLLAR", "positioning": "POSITIONING",
+         "chart": "CHART", "news": "NEWS", "evidence": "EVIDENCE"}
+CLOSING = ("These leans are untested rule outputs, one from each desk. They are not a "
+           "recommendation, and nothing has validated them.")
+NOTE_LIMIT = 300
+# Instrument codes that can appear in a source's error text, in plain words.
+CODES = (("XAU_USD", "gold"), ("USD_JPY", "dollar-yen"), ("EUR_USD", "euro-dollar"),
+         ("AUD_USD", "Australian dollar"))
+
+
+def plain_note(note: str) -> str:
+    """An error note as the page shows it: no instrument code, no raw
+    underscore name, not longer than a few lines. The ledger keeps the note
+    as it was."""
+    for code, words in CODES:
+        note = note.replace(code, words)
+    note = note.replace("_", " ").strip()
+    return note if len(note) <= NOTE_LIMIT else note[:NOTE_LIMIT].rstrip() + "…"
+
+
+def _block(desk: str, row: Optional[Dict[str, str]]) -> List[str]:
+    name = NAMES[desk]
+    if row is None:
+        return [f"{name} — no report today."]
+    status, facts = row.get("status", ""), (row.get("facts") or "").strip()
+    if status == NO_DATA:
+        lines = [f"{name} — NO DATA: this desk could not read its source today."]
+        note = plain_note(row.get("note") or "")
+        if note:
+            lines.append(f"  {note}")
+        if facts:
+            lines.append(f"  {facts}")
+        return lines
+    if status == STALE:
+        lines = [f"{name} — STALE: the newest figure is too old to use."]
+        if facts:
+            lines.append(f"  {facts}")
+        return lines
+    if desk in LEAN_DESKS:
+        lines = [f"{name} — lean: {row.get('lean', '')}", f"  {facts}"]
+        reason = (row.get("reason") or "").strip()
+        if reason:
+            lines.append(f"  Why: {reason}")
+        return lines
+    return [f"{name} — facts only", f"  {facts}"]
+
+
+def render_page(rows: List[Dict[str, str]]) -> str:
+    """The day's reports as the owner reads them. rows: one day's ledger rows."""
+    by_desk = {row.get("desk"): row for row in rows}
+    first = rows[0] if rows else {}
+    when = display_time.to_display(first.get("run_time_utc", ""))
+    price = (first.get("gold_price") or "").strip()
+    lines = [f"GOLD INFORMATION DESKS — {when}" if when else "GOLD INFORMATION DESKS — no report today"]
+    try:
+        lines.append(f"Gold when this was written: ${float(price):,.2f}")
+    except ValueError:
+        lines.append("Gold's price could not be read when this was written.")
+    for desk in DESKS:
+        lines.append("")
+        lines.extend(_block(desk, by_desk.get(desk)))
+    lines += ["", CLOSING]
+    return "\n".join(lines) + "\n"
+
+
+def write_page(text: str, path: str = PAGE) -> None:
+    """The page is a convenience copy, not a ledger: it is replaced each run."""
+    folder = os.path.dirname(path)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)

@@ -105,3 +105,98 @@ def test_the_writer_uses_ledger_io_only():
 
 def test_a_date_is_said_in_words():
     assert R.say_day(date(2026, 12, 11)) == "Fri 11 Dec" and R.say_day(date(2026, 12, 4)) == "Fri 4 Dec"
+
+
+# ── the page ─────────────────────────────────────────────────────────────────
+
+def _rows(**override):
+    reps = [R.DeskReport("rates", "RATES_v1", R.OK, R.UP, "Rates facts.", "Rates reason.", "2026-12-11", "s"),
+            R.DeskReport("dollar", "DOLLAR_v1", R.OK, R.NO_VIEW, "Dollar facts.", "Dollar reason.", "2026-12-11", "s"),
+            R.no_data("positioning", "POSITIONING_v1", "s", override.get("note", "request timed out")),
+            R.DeskReport("chart", "CHART_v1", R.STALE, "", "Chart facts.", "", "2026-12-08", "s"),
+            R.DeskReport("news", "NEWS_FACTS_v1", R.OK, "", "News facts.", "", "2026-12-10", "s"),
+            R.DeskReport("evidence", "EVIDENCE_FACTS_v1", R.OK, "", "Evidence facts.", "", "2026-12-11", "s")]
+    return [R.to_row(r, T, override.get("price", 3726.25)) for r in reps]
+
+
+def test_the_page_passes_the_plain_english_floor():
+    page = R.render_page(_rows())
+    assert not BANNED.search(page) and not BANNED_RAW.search(page)
+    for hidden in ("RATES_v1", "DOLLAR_v1", "POSITIONING_v1", "CHART_v1", "FACTS", "XAU", "USD"):
+        assert hidden not in page
+
+
+def test_the_page_shows_the_run_time_in_twelve_hour_pt_and_the_price():
+    page = R.render_page(_rows())
+    assert page.splitlines()[0] == "GOLD INFORMATION DESKS — Mon 14 Dec 2026 3:36 AM PT"
+    assert "$3,726.25" in page
+
+
+def test_an_ok_lean_desk_shows_its_lean_facts_and_reason():
+    block = R.render_page(_rows()).split("RATES")[1].split("DOLLAR")[0]
+    assert "lean: up" in block and "Rates facts." in block and "Why: Rates reason." in block
+
+
+def test_a_failed_desk_reads_as_failed_and_never_as_no_view():
+    page = R.render_page(_rows())
+    block = page.split("POSITIONING")[1].split("CHART")[0]
+    assert "NO DATA" in block and "request timed out" in block and "no view" not in block and "lean" not in block
+    stale = page.split("CHART")[1].split("NEWS")[0]
+    assert "STALE" in stale and "lean" not in stale and "Chart facts." in stale
+
+
+def test_a_technical_error_note_is_shown_without_codes_or_raw_names():
+    note = ("request timed out (D XAU_USD, 3 attempts); url "
+            "daily_treasury_real_yield_curve EUR_USD USD_JPY AUD_USD")
+    page = R.render_page(_rows(note=note))
+    assert not BANNED_RAW.search(page) and "XAU" not in page and "USD" not in page
+    assert "request timed out (D gold, 3 attempts)" in page
+
+
+def test_a_very_long_error_note_is_cut_short_on_the_page():
+    page = R.render_page(_rows(note="x" * 1000))
+    assert "x" * 301 not in page and "x" * 200 in page
+
+
+def test_a_failed_desk_that_still_has_facts_shows_them():
+    rows = _rows()
+    rows[5] = R.to_row(R.DeskReport("evidence", "EVIDENCE_FACTS_v1", R.NO_DATA, "", "Reminders.", "",
+                                    "", "s", "request timed out"), T, 3726.25)
+    block = R.render_page(rows).split("EVIDENCE")[1]
+    assert "NO DATA" in block and "Reminders." in block and "facts only" not in block
+
+
+def test_no_view_is_shown_only_for_a_desk_that_looked():
+    assert "DOLLAR — lean: no view" in R.render_page(_rows())
+
+
+def test_fact_desks_say_facts_only_and_the_page_ends_with_the_warning():
+    page = R.render_page(_rows())
+    assert "NEWS — facts only" in page and page.rstrip().endswith(R.CLOSING)
+    assert "not a recommendation" in R.CLOSING and "untested" in R.CLOSING
+
+
+def test_a_missing_price_is_said_in_words():
+    page = R.render_page(_rows(price=None))
+    assert "Gold's price could not be read when this was written." in page and "$" not in page
+
+
+def test_a_desk_with_no_row_is_named():
+    assert "EVIDENCE — no report today" in R.render_page(_rows()[:5])
+
+
+def test_desks_appear_in_the_fixed_order_whatever_order_the_rows_are_in():
+    page = R.render_page(list(reversed(_rows())))
+    spots = [page.index(R.NAMES[d] + " —") for d in R.DESKS]
+    assert spots == sorted(spots)
+
+
+def test_a_page_with_no_rows_says_so():
+    page = R.render_page([])
+    assert "no report today" in page and page.rstrip().endswith(R.CLOSING)
+
+
+def test_write_page_makes_its_folder(tmp_path):
+    p = tmp_path / "logs" / "desks" / "latest.txt"
+    R.write_page("x\n", str(p))
+    assert p.read_text() == "x\n"
