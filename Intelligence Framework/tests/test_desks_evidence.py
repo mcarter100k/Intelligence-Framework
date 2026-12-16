@@ -100,6 +100,12 @@ def test_releases_at_the_same_minute_share_one_window():
     assert "No stand-aside window was measured" not in f
 
 
+def test_the_wider_window_wins_when_two_kinds_share_a_minute():
+    cal = [_cal("2026-12-14 19:00", "CPI m/m"), _cal("2026-12-14 19:00", "Federal Funds Rate")]
+    f = evidence.report(_data(cal=cal), NOW).facts
+    assert "175 minutes" in f and "35 minutes after" not in f
+
+
 def test_the_window_is_twenty_four_hours():
     assert "No high-impact US release is due" in evidence.report(_data(cal=[_cal("2026-12-15 11:37", "CPI m/m")]), NOW).facts
     assert "CPI m/m" in evidence.report(_data(cal=[_cal("2026-12-15 11:36", "CPI m/m")]), NOW).facts

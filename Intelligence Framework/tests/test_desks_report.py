@@ -151,6 +151,9 @@ def test_a_technical_error_note_is_shown_without_codes_or_raw_names():
     page = R.render_page(_rows(note=note))
     assert not BANNED_RAW.search(page) and "XAU" not in page and "USD" not in page
     assert "request timed out (D gold, 3 attempts)" in page
+    # BANNED_RAW only sees a name with ONE underscore; a longer raw name
+    # (daily_treasury_real_yield_curve) passes it, so the page is checked directly.
+    assert "_" not in page and "daily treasury real yield curve" in page
 
 
 def test_a_very_long_error_note_is_cut_short_on_the_page():
