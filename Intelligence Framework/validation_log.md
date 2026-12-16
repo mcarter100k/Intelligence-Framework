@@ -4210,3 +4210,62 @@ run above used the full path.
   and `fresh: desk_reports.csv`.
 - A real source failure showing as NO DATA on the live page has not happened
   and should not be manufactured.
+
+---
+
+## 2026-12-16 — The information desks: independent review, four fixes (branch `feat/information-desks`, not merged)
+
+A fresh reviewer read the whole branch (commits d98f927..77acc34), ran the
+suite (1266 passed, 3 skipped) and three probes of its own, and changed
+nothing. Verdict: **ready to merge with fixes.** No critical finding. It
+confirmed the four rules match the design for sign, threshold, look-back and
+the bar compared; that no failed path can carry a lean; and, with four real
+processes started together eight times, that overlapping runs leave six rows.
+
+**The entry above overclaimed in two places; corrected here.**
+- It said the Evidence desk's volatility cut points were pinned to "its
+  finding's row". R50's row does not print them. They are recorded in
+  `docs/specs/gold_ltf_structure_spec.md` §1.4 and the test now pins them
+  there.
+- Its claim 9 ("the heartbeat reads a failing desk as NEEDS ATTENTION") was
+  true, but the heartbeat also read ONE stale desk-day as NEEDS ATTENTION,
+  which the design does not want (two or more days). Not tested until the
+  reviewer's probe.
+
+| # | Finding | What was done | Evidence |
+|---|---|---|---|
+| 1 | One STALE desk-day made the heartbeat read NEEDS ATTENTION (the day line used the word STALE, which the heartbeat alarms on); one NO DATA day did not | The day line says "too old". Only a SHORTFALL line can alarm | New test read the heartbeat's own pattern from the script: failed first, passes now; mutant M44 caught |
+| 2 | The Evidence desk said "no release is due" from a calendar weeks out of date or empty, while the News desk called the same calendar stale; and it had no age limit on its candles | An empty or week-old calendar reads "releases due are unknown"; candles more than 4 days old make the desk STALE with no third named | Five new test cases failed first, pass now; mutants M43, M45 caught |
+| 3 | The dollar and positioning rules compare a figure rounded to 2 places, so +0.4967% counts as 0.5% | Not changed: it is the plan's detail 1, approved by the owner. Now written into the design §5 and each rule's docstring, and pinned by tests | Mutants M41, M42 caught. **Owner to confirm before the job is installed: it cannot change afterwards without a new rule id** |
+| 4 | The cut points were said to be in R50's row | Docstring and test corrected (above) | Test failed first, passes now |
+
+**After the fixes.** Full suite on the branch at bcb4f33: `1278 passed, 3
+skipped, 3 deselected`. All 55 single-line mutants caught. Reality gate
+re-run 2026-12-16 11:20 AM PT on the final code: `exit code : 0`, `ledger
+copy created: desk_reports.csv`, `project files : UNCHANGED (verified by
+hash)`; header plus six rows, all OK (rates up, dollar down, positioning up,
+chart down); gold at $3,644.70; the live checkout still has no
+`desk_reports.csv`.
+
+**Deferred, not fixed (the reviewer's minors; each is the owner's to
+schedule):**
+- A crash between the six appends leaves a partial day that no later run
+  completes. The page and heartbeat show it as "no report".
+- If git itself fails on the live checkout, the wrapper runs the desks
+  without a log line. The desks wrapper also has no "live code modified"
+  check of its own; the briefing's guard reports that ten minutes later.
+- A broken due check logs every 5 minutes with no reason text.
+- When the desks job is uninstalled or stopped, the file-age check still
+  reads `desk_reports.csv` as stale. Installing after Friday 2:00 PM PT
+  gives one SHORTFALL on the first Sunday.
+- Positioning does not check its two reports are one week apart; the dollar
+  desk does not check its three pairs' candles are the same days.
+- The 2-year rate is shown without its date.
+- The News desk leaves out a figure its source could not supply without
+  saying so; a week with no high-impact US release leaves it STALE.
+- A long network error is shown on the page cleaned but not in plain words.
+- A run by hand before 3:35 AM PT uses up the day's set.
+- The Evidence desk rounds to 3 places before comparing with the cut points;
+  the briefing does not, so the two could name different thirds exactly at a
+  boundary.
+- No test falls in daylight-saving time.
