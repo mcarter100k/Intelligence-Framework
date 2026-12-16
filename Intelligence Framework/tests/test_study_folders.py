@@ -129,8 +129,8 @@ def test_event_table_defaults_resolve():
 
 
 def test_an_empty_folder_is_not_a_study_folder(tmp_path):
-    """git keeps no empty folders, so a leftover one (the live checkout has an
-    empty, ignored studies/data_cache) is not a study folder. One file makes it one."""
+    """git keeps no empty folders, so a leftover one (the live checkout once held an
+    empty, ignored cache folder under studies) is not a study folder. One file makes it one."""
     (tmp_path / "shared_tools").mkdir()
     (tmp_path / "shared_tools" / "a.py").write_text("")
     (tmp_path / "leftover").mkdir()
