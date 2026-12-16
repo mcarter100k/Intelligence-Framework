@@ -11,7 +11,7 @@ import re
 from _paths import ROOT
 from _plain_english import BANNED
 
-FOLDERS = ("studies", "scripts")
+FOLDERS = ("studies", "scripts", "desks")     # desks added 2026-12-14
 
 
 def first_line_problem(src):

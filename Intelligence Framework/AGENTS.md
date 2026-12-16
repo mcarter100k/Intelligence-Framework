@@ -21,6 +21,7 @@ reads, the calendar it is built on, and the shared infrastructure under them):
 gold_briefing.py         gold_levels.py           market_basics.py
 oanda_feed.py            calendar_fetch.py        news_gate.py
 display_time.py          ledger_io.py             release_actuals.py
+desks/                   scripts/run_desks.py
 ```
 
 (History: `gold_levels.py` and `gold_briefing.py` were added 2026-11-19 per
@@ -30,8 +31,12 @@ calendar's coverage rule. `calendar_fetch.py` keeps high-impact US events
 only (2026-12-10).
 `release_actuals.py` added 2026-12-10 per docs/specs/release_actuals_spec.md
 ruling D4: it runs every minute under launchd and sends the NUMBERS
-notification after each covered US release. Protected-path specs become
-repo artifacts before building.)
+notification after each covered US release.
+`desks/` (every file in the folder) and `scripts/run_desks.py` added
+2026-12-14 per docs/specs/information_desks_design.md §10.6: the six
+information desks and their frozen lean rules. A lean rule is never edited;
+a change is a new rule id with its rows graded separately.
+Protected-path specs become repo artifacts before building.)
 
 **Frozen candidate specs.** Any future forward-test candidate is FROZEN once
 logging starts. Parameter changes are NEVER edited in place: any change starts
@@ -46,7 +51,8 @@ N=30. Never re-evaluated.
 
 **Data ledgers are evidence — append-only via their writers, never by hand:**
 `notification_log.csv` (gold_briefing reads it for ARRIVAL and LEVEL BREAK),
-`release_actuals_log.csv`, and everything under `logs/`. Agents never edit,
+`release_actuals_log.csv`, `desk_reports.csv` (the information desks' daily
+rows), and everything under `logs/`. Agents never edit,
 regenerate, or delete them. (One exception, by owner ruling 2026-12-10: every
 non-gold ledger, log, backup and row was permanently deleted, so the
 evidence on disk is gold only.)
@@ -225,13 +231,18 @@ from that rewrite on.
 
 ## Live entry points (what "reachable" means)
 
-launchd runs four jobs from `scripts/launchd/`:
+launchd runs five jobs from `scripts/launchd/`:
 - `briefing` — `scripts/scheduled_briefing.sh` → `gold_briefing.py`, the
   morning gold BRIEFING (5-minute catch-up slots, `scripts/briefing_catchup.py`).
 - `calendar` — `scripts/scheduled_calendar.sh` → `calendar_fetch.py`
   (Sunday; high-impact US events).
 - `release-actuals` — `scripts/scheduled_release_actuals.sh` →
   `release_actuals.py`, every minute (RAF-1).
+- `desks` — `scripts/scheduled_desks.sh` → `scripts/run_desks.py` → `desks/`,
+  the six information desks: one set of six rows in `desk_reports.csv` each
+  weekday morning gold is open, due from 3:35 AM PT (5-minute catch-up
+  slots). It sends no notification; a failing desk shows on its page
+  (`logs/desks/latest.txt`) and in Sunday's heartbeat.
 - `heartbeat` — `scripts/weekly_heartbeat.sh`, Sunday proof of life.
 
 launchd runs `/bin/bash` 3.2 (see `test_shell_syntax.py`). Anything not

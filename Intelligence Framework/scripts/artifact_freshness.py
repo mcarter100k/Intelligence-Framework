@@ -18,6 +18,11 @@ Exit 0 always (exit-0 discipline: the watcher never breaks the runs).
 
 Cadence basis (informed priors, revisit with operating data):
   calendar.csv    192h  — weekly fetch + midweek retry (scheduled_calendar.sh)
+  desk_reports.csv 120h — one set of rows each weekday gold is open
+                          (scheduled_desks.sh); Thursday 3:35 AM to Monday
+                          2:00 PM PT across a Friday closure is 106h. Whether
+                          the rows are any good is the desks' own heartbeat
+                          lines (desks/health.py), not this file-age check.
 
 READ-SIDE INVENTORY (added 2026-09-16).
 Every artifact the live path READS is accounted for here, either by
@@ -38,6 +43,7 @@ PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # (relative path, expected cadence in hours)
 CADENCES = [
     ("calendar.csv",  192),
+    ("desk_reports.csv", 120),
 ]
 
 

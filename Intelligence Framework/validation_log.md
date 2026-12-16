@@ -4072,3 +4072,200 @@ full suite in the worktree, count in the commit that adds this entry.
 **Lesson kept.** A full run made before a deletion says nothing about the
 tree after it. The suite is run again after any change to the checkout,
 including removing a file git does not track.
+
+---
+
+## 2026-12-16 — The information desks built (branch `feat/information-desks`, not merged)
+
+**What was built.** Six desks that each write one row every weekday morning
+gold is open to a new append-only ledger, `desk_reports.csv`, and a
+plain-English page, `logs/desks/latest.txt`. Design:
+`docs/specs/information_desks_design.md` (owner-approved 2026-12-14); plan:
+`docs/specs/information_desks_plan.md` (owner-approved 2026-12-16, "yes to
+both, go ahead").
+
+| Desk | Rule id | What it does |
+|---|---|---|
+| Rates | `RATES_v1` | 10-year real rate against five published days earlier; 0.05 points |
+| Dollar | `DOLLAR_v1` | The dollar against three currencies over five daily closes; 0.5% |
+| Positioning | `POSITIONING_v1` | Managed-money net long as a share of open interest, week over week; 1.0 point |
+| Chart | `CHART_v1` | Last daily close against the close 65 daily bars earlier |
+| News | `NEWS_FACTS_v1` | Facts only: the latest release figures and what is due |
+| Evidence | `EVIDENCE_FACTS_v1` | Facts only: the release window (R57), the volatility third (R50), four reminders |
+
+The four lean rules are frozen. They were written before any outcome was
+looked at and nothing has tested them: each lean is an INFORMED PRIOR, not a
+recommendation. Nothing grades them yet (that is the next project). The new
+code is `desks/` (eleven files), `scripts/run_desks.py`,
+`scripts/scheduled_desks.sh` and a fifth launchd schedule file. The job is
+NOT installed: nothing runs until the branch is merged and
+`scripts/launchd/install.sh` is run. No protected module was edited. The
+desks send no notification.
+
+### Claims
+
+| # | Claim | Status | Evidence | Could it fail? |
+|---|---|---|---|---|
+| 1 | The full suite passes on the branch | VERIFIED | 2026-12-16, worktree at f49f6be: `1266 passed, 3 skipped, 3 deselected` (the skips are the three ledger-header checks: a worktree has no ledgers) | The same suite gave 1 failed twice during the build (below) |
+| 2 | Each frozen threshold, sign and look-back is pinned by a test | VERIFIED | 50 single-line mutants, each confirmed applied (numstat 1/1), each restored from git with caches cleared: 48 caught on the first run | Two survived (below) |
+| 3 | The two surviving mutants are now caught | VERIFIED | M27 (the page's underscore cleaning) and M37 (the wider release window when two kinds share a minute): a test added for each, then both mutants CAUGHT; after restore the desks' test files gave `217 passed` | Yes: both survived first |
+| 4 | The three sources answer and parse | VERIFIED | `pytest -m integration tests/test_desks_sources.py`: `3 passed` against the real Treasury, CFTC and OANDA | The parsers refuse a reply that is not the table (11 unit cases) |
+| 5 | A real run writes six rows with real figures and changes nothing in the project | VERIFIED | Reality gate below | The first attempt ran nothing and was read as a failure (below) |
+| 6 | The page's rates figures match the Treasury's own table | VERIFIED | Fetched separately with curl: 12/15 2.77, 12/08 (the sixth published row) 2.88; 2-year 4.67. The page says 2.77%, 0.11 lower than 2.88%, 2-year 4.67% | A wrong look-back would show a different earlier figure (mutant M3) |
+| 7 | The page's volatility figure matches the briefing's | VERIFIED | The page: 2.84% of price, high third. This morning's briefing (`logs/latest_briefing.log`): "2.84% of price ... the high third" | Independent code paths |
+| 8 | The positioning figures match the CFTC's report | OBSERVED | 28.04% and 26.39%, the same as the reply saved 2026-12-14; not re-checked on the CFTC's own page today | n/a |
+| 9 | The heartbeat reads a failing desk as NEEDS ATTENTION | VERIFIED | The real `weekly_heartbeat.sh` under `/bin/bash` in a project copy: healthy week reads healthy; a desk NO DATA all week, no ledger, and a broken check each read NEEDS ATTENTION | Mutants M21, M22, M36 |
+| 10 | The scheduled job writes six rows before the briefing | PENDING | Gate 3 below | n/a |
+
+### Reality gate (Gate 2), 2026-12-16 11:02 AM PT
+
+`scripts/reality_run.py script <worktree>/scripts/run_desks.py run --code <worktree>`.
+The tool reported `exit code : 0`, `ledger copy created: desk_reports.csv`,
+`project files : UNCHANGED (verified by hash)`. The temp folder's ledger held
+the header and six rows, all `OK`, all stamped `2026-12-16T19:02:08Z` with
+gold at 3634.80. The live checkout had no `desk_reports.csv` and no
+`logs/desks/` afterwards. The page it printed:
+
+```
+GOLD INFORMATION DESKS — Wed 16 Dec 2026 11:02 AM PT
+Gold when this was written: $3,634.80
+
+RATES — lean: up
+  The 10-year real rate was 2.77% on Tue 15 Dec, 0.11 lower than five published days earlier (2.88%). The 2-year rate was 4.67%.
+  Why: The real rate fell 0.05 or more.
+
+DOLLAR — lean: down
+  The dollar was up 1.26% over five daily closes to Tue 15 Dec, averaged across three currencies: up 0.66% against the yen, up 0.94% against the euro, up 2.19% against the Australian dollar.
+  Why: The dollar rose 0.5% or more.
+
+POSITIONING — lean: up
+  Money managers' net long position in gold futures was 28.04% of all open contracts in the report for Tue 8 Dec, 1.65 points higher than the report before (26.39%).
+  Why: The net long share rose 1.0 point or more in a week.
+
+CHART — lean: down
+  Gold closed at $3,703.68 on Tue 15 Dec. Thirteen weeks earlier, on Tue 15 Sep, it closed at $4,293.89.
+  Why: Gold's last daily close is below its close 13 weeks earlier.
+
+NEWS — facts only
+  Latest release figures, from Thu 10 Dec 5:30 AM PT: Core CPI m/m 0.2% against a forecast of 0.2% (surprise 0.0); Core CPI y/y 2.9% against a forecast of 2.9% (surprise 0.0); CPI m/m -0.1% against a forecast of -0.1% (surprise 0.0); CPI y/y 3.7% against a forecast of 3.7% (surprise 0.0). No high-impact US release is due before the next briefing.
+
+EVIDENCE — facts only
+  No high-impact US release is due in the next 24 hours. Gold's 14-day average daily range is 2.84% of price: the high third by the measured cut points (R50). A trade on gold's busy morning move (4–7 AM PT, held to 1 PM PT) was tested and REFUTED: the move neither carries on nor reverses by enough to pay the spread (R49). On gold, Fibonacci levels do not hold more often than the prices next to them (R58). On the pullback-into-the-Fibonacci setup, no entry signal on a 5-minute to 1-hour chart beat simply resting an order at the level (R53–R55). Round-number prices showed no barrier that the data can see (R56).
+
+These leans are untested rule outputs, one from each desk. They are not a recommendation, and nothing has validated them.
+```
+
+**A first attempt that ran nothing.** The plan gave the script as a relative
+path. The tool resolves it against the folder it is called from, so Python
+could not open the file: the tool printed `exit code : 2` and "UNCHANGED".
+Exit 2 is also the tool's own code for "the project changed", so only the
+saved error text showed which it was. Nothing was fetched or written. The
+run above used the full path.
+
+### Found during the build
+
+- **An existing test and the approved plan disagreed.**
+  `test_every_scheduled_wrapper_runs_the_guard` required every scheduled
+  wrapper to call the live-branch guard. The plan has the desks wrapper check
+  the branch itself, send nothing, and not run off `main`. The test now
+  counts five wrappers, exempts `scheduled_desks.sh` by name with the reason,
+  and asserts its own main-only check comes before the run. Cost: the desks
+  wrapper has no "live code modified" check of its own. **For team review.**
+- **The heartbeat must run without pandas.** The heartbeat's tests run it
+  under the system Python, which has neither pandas nor requests. The desks'
+  health lines therefore live in `desks/health.py`, which reads only the
+  ledger, and a test pins that importing the command line pulls in no source.
+- **The plain-English pattern has a blind spot.** `BANNED_RAW` matches a
+  name with one underscore and passes a name with two or more
+  (`daily_treasury_real_yield_curve`). Found when a mutant survived. The
+  desks' page is checked for any underscore directly. The floor itself was
+  not changed: that needs the owner's authorization.
+- **OANDA's real error text would have broken the page.** Its failure note
+  names the instrument code. The page now shows error notes with codes put in
+  words and underscores removed; the ledger keeps the note untouched.
+
+### Builder's calls beyond the plan (each can be changed)
+
+1. In the first 10 days of January, if the new year's Treasury table cannot
+   be read, last year's table is used (the stale check still applies). On the
+   first trading morning of a year the new table has no rows yet.
+2. The R49 reminder says "4–7 AM PT, held to 1 PM PT", as the finding's row
+   does. The design said "4–8 AM" and "carry most of the range"; the row
+   holds neither.
+3. Releases at the same minute share one stand-aside sentence, and a measured
+   name gives the whole minute its measured window (the Fed's statement and
+   its rate decision are one moment).
+4. A calendar that reads but holds no event is NO DATA for the news desk.
+5. A STALE block on the page shows the desk's own sentence naming the newest
+   date.
+6. One commit (f49f6be, two tests only) was made after running only its two
+   test files; the full suite was run immediately after and passed.
+
+### Gate 3 — PENDING LIVE CONFIRMATION
+
+- The first scheduled desks run after merge and install writes six rows to
+  the live `desk_reports.csv` before that morning's 3:45 AM PT briefing, and
+  `logs/desks_<date>.log` shows the page with `exit 0`.
+- The first Sunday heartbeat after install shows a `desks (last 7d):` line
+  and `fresh: desk_reports.csv`.
+- A real source failure showing as NO DATA on the live page has not happened
+  and should not be manufactured.
+
+---
+
+## 2026-12-16 — The information desks: independent review, four fixes (branch `feat/information-desks`, not merged)
+
+A fresh reviewer read the whole branch (commits d98f927..77acc34), ran the
+suite (1266 passed, 3 skipped) and three probes of its own, and changed
+nothing. Verdict: **ready to merge with fixes.** No critical finding. It
+confirmed the four rules match the design for sign, threshold, look-back and
+the bar compared; that no failed path can carry a lean; and, with four real
+processes started together eight times, that overlapping runs leave six rows.
+
+**The entry above overclaimed in two places; corrected here.**
+- It said the Evidence desk's volatility cut points were pinned to "its
+  finding's row". R50's row does not print them. They are recorded in
+  `docs/specs/gold_ltf_structure_spec.md` §1.4 and the test now pins them
+  there.
+- Its claim 9 ("the heartbeat reads a failing desk as NEEDS ATTENTION") was
+  true, but the heartbeat also read ONE stale desk-day as NEEDS ATTENTION,
+  which the design does not want (two or more days). Not tested until the
+  reviewer's probe.
+
+| # | Finding | What was done | Evidence |
+|---|---|---|---|
+| 1 | One STALE desk-day made the heartbeat read NEEDS ATTENTION (the day line used the word STALE, which the heartbeat alarms on); one NO DATA day did not | The day line says "too old". Only a SHORTFALL line can alarm | New test read the heartbeat's own pattern from the script: failed first, passes now; mutant M44 caught |
+| 2 | The Evidence desk said "no release is due" from a calendar weeks out of date or empty, while the News desk called the same calendar stale; and it had no age limit on its candles | An empty or week-old calendar reads "releases due are unknown"; candles more than 4 days old make the desk STALE with no third named | Five new test cases failed first, pass now; mutants M43, M45 caught |
+| 3 | The dollar and positioning rules compare a figure rounded to 2 places, so +0.4967% counts as 0.5% | Not changed: it is the plan's detail 1, approved by the owner. Now written into the design §5 and each rule's docstring, and pinned by tests | Mutants M41, M42 caught. **Owner to confirm before the job is installed: it cannot change afterwards without a new rule id** |
+| 4 | The cut points were said to be in R50's row | Docstring and test corrected (above) | Test failed first, passes now |
+
+**After the fixes.** Full suite on the branch at bcb4f33: `1278 passed, 3
+skipped, 3 deselected`. All 55 single-line mutants caught. Reality gate
+re-run 2026-12-16 11:20 AM PT on the final code: `exit code : 0`, `ledger
+copy created: desk_reports.csv`, `project files : UNCHANGED (verified by
+hash)`; header plus six rows, all OK (rates up, dollar down, positioning up,
+chart down); gold at $3,644.70; the live checkout still has no
+`desk_reports.csv`.
+
+**Deferred, not fixed (the reviewer's minors; each is the owner's to
+schedule):**
+- A crash between the six appends leaves a partial day that no later run
+  completes. The page and heartbeat show it as "no report".
+- If git itself fails on the live checkout, the wrapper runs the desks
+  without a log line. The desks wrapper also has no "live code modified"
+  check of its own; the briefing's guard reports that ten minutes later.
+- A broken due check logs every 5 minutes with no reason text.
+- When the desks job is uninstalled or stopped, the file-age check still
+  reads `desk_reports.csv` as stale. Installing after Friday 2:00 PM PT
+  gives one SHORTFALL on the first Sunday.
+- Positioning does not check its two reports are one week apart; the dollar
+  desk does not check its three pairs' candles are the same days.
+- The 2-year rate is shown without its date.
+- The News desk leaves out a figure its source could not supply without
+  saying so; a week with no high-impact US release leaves it STALE.
+- A long network error is shown on the page cleaned but not in plain words.
+- A run by hand before 3:35 AM PT uses up the day's set.
+- The Evidence desk rounds to 3 places before comparing with the cut points;
+  the briefing does not, so the two could name different thirds exactly at a
+  boundary.
+- No test falls in daylight-saving time.

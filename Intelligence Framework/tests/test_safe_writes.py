@@ -64,7 +64,8 @@ def test_an_absent_ledger_is_recorded_absent_not_skipped(tmp_path):
 def test_the_gold_ledgers_are_the_evidence():
     """Owner ruling 2026-12-10, gold only (old list: the currency-pair ledgers,
     the trade journal and the job health state)."""
-    assert _backup_module().EVIDENCE == ["notification_log.csv", "release_actuals_log.csv"]
+    assert _backup_module().EVIDENCE == ["notification_log.csv", "release_actuals_log.csv",
+                                         "desk_reports.csv"]   # added 2026-12-14 (information_desks_design.md)
 
 
 def test_every_run_gets_its_own_backup_and_none_is_ever_overwritten(tmp_path):

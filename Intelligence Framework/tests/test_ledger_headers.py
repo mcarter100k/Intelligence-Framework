@@ -18,6 +18,7 @@ a guard that fails on a clean clone is a guard someone disables.
 """
 from _paths import ROOT
 import csv
+import importlib
 import os
 import sys
 
@@ -29,7 +30,7 @@ from _paths import ROOT as _ROOT
 def _schema(module_name, attr):
     if os.path.join(_ROOT, "scripts") not in sys.path:
         sys.path.insert(0, os.path.join(_ROOT, "scripts"))   # notification_ledger
-    mod = __import__(module_name)
+    mod = importlib.import_module(module_name)       # desks.report is in a package
     return list(getattr(mod, attr))
 
 
@@ -39,6 +40,8 @@ LEDGERS = [
     ("notification_log.csv",          "notification_ledger",      "FIELDS"),
     # docs/specs/release_actuals_spec.md
     ("release_actuals_log.csv",       "release_actuals",          "FIELDS"),
+    # docs/specs/information_desks_design.md
+    ("desk_reports.csv",              "desks.report",             "FIELDS"),
 ]
 
 

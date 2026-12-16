@@ -41,6 +41,10 @@ def _project(tmp_path):
     # (docs/specs/safe_ledger_writes_spec.md)
     shutil.copy(os.path.join(_ROOT, "ledger_io.py"), proj / "ledger_io.py")
     shutil.copy(os.path.join(_ROOT, "display_time.py"), proj / "display_time.py")
+    # the heartbeat's desk lines read the desk ledger (desks/health.py)
+    shutil.copy(os.path.join(_ROOT, "market_basics.py"), proj / "market_basics.py")
+    shutil.copytree(os.path.join(_ROOT, "desks"), proj / "desks",
+                    ignore=shutil.ignore_patterns("__pycache__"))
     (proj / "calendar.csv").write_text("time,currency,event,actual,forecast,previous,impact\n")
     (proj / "calendar_fetch.py").write_text("print('calendar ok')\n")
     git = lambda *a: subprocess.run(["git", "-C", str(proj), *a], check=True,
@@ -110,6 +114,32 @@ def _write_week_of_briefings(proj):
                 f.write(f"===== briefing {t:%Y-%m-%d %H:%M:%S} UTC =====\nGOLD BRIEFING\nexit 0\n\n")
 
 
+def _write_week_of_desks(proj, statuses=None):
+    """Six desk rows at 3:36 AM PT on each trading day of the last 8 days,
+    written by the desks' own writer, so the installed desks job reads as
+    healthy (information_desks_design.md §6). `statuses` ({desk: status})
+    makes a desk fail every day."""
+    from datetime import datetime, timedelta, timezone
+    from zoneinfo import ZoneInfo
+    import market_basics
+    import desks.report as R
+    rules = {"rates": "RATES_v1", "dollar": "DOLLAR_v1", "positioning": "POSITIONING_v1",
+             "chart": "CHART_v1", "news": "NEWS_FACTS_v1", "evidence": "EVIDENCE_FACTS_v1"}
+    reports = []
+    for desk in R.DESKS:
+        if (statuses or {}).get(desk) == R.NO_DATA:
+            reports.append(R.no_data(desk, rules[desk], "s", "request timed out"))
+        else:
+            reports.append(R.DeskReport(desk, rules[desk], R.OK, R.UP if desk in R.LEAN_DESKS else "",
+                                        "Facts.", "Why.", "2026-12-11", "s"))
+    pt, now = ZoneInfo("America/Los_Angeles"), datetime.now(timezone.utc)
+    for back in range(8, -1, -1):
+        day = (now.astimezone(pt) - timedelta(days=back)).date()
+        t = datetime(day.year, day.month, day.day, 3, 36, tzinfo=pt)
+        if t <= now and market_basics.is_trading_day(day):
+            R.write_reports(reports, t, 3700.0, str(proj / "desk_reports.csv"))
+
+
 def _install_schedule(tmp_path):
     agents = tmp_path / "home" / "Library" / "LaunchAgents"
     agents.mkdir(parents=True, exist_ok=True)
@@ -135,6 +165,7 @@ def _heartbeat_project(tmp_path):
     _install_skills(tmp_path, proj)
     _install_schedule(tmp_path)
     _write_week_of_briefings(proj)
+    _write_week_of_desks(proj)
     return proj
 
 
@@ -301,3 +332,44 @@ def test_a_stale_calendar_still_makes_the_heartbeat_need_attention(tmp_path):
     _run(tmp_path, proj, "weekly_heartbeat.sh")
     assert "STALE: calendar.csv" in _log(proj, "heartbeat")
     assert "NEEDS ATTENTION | " in _notes(tmp_path)
+
+
+# ── the information desks in the heartbeat (information_desks_design.md §6) ──
+
+def test_a_healthy_week_of_desk_reports_keeps_the_heartbeat_healthy(tmp_path):
+    proj = _heartbeat_project(tmp_path)
+    _run(tmp_path, proj, "weekly_heartbeat.sh")
+    log, notes = _log(proj, "heartbeat"), _notes(tmp_path)
+    assert re.search(r"^desks \(last 7d\): .*all six OK", log, re.M), log
+    assert "fresh: desk_reports.csv" in log and "DESK CHECK UNAVAILABLE" not in log
+    assert "healthy |" in notes and "NEEDS ATTENTION" not in notes
+
+
+def test_a_desk_failing_all_week_makes_the_heartbeat_need_attention(tmp_path):
+    """The file is fresh (written every day), so only the desk lines can see it."""
+    proj = _heartbeat_project(tmp_path)
+    os.remove(proj / "desk_reports.csv")
+    _write_week_of_desks(proj, {"rates": "NO DATA"})
+    _run(tmp_path, proj, "weekly_heartbeat.sh")
+    log, notes = _log(proj, "heartbeat"), _notes(tmp_path)
+    assert "fresh: desk_reports.csv" in log
+    assert re.search(r"^desks: SHORTFALL — rates failed on \d of \d days", log, re.M), log
+    assert "NEEDS ATTENTION | desks: SHORTFALL" in notes
+
+
+def test_no_desk_ledger_with_the_job_installed_needs_attention(tmp_path):
+    proj = _heartbeat_project(tmp_path)
+    os.remove(proj / "desk_reports.csv")
+    _run(tmp_path, proj, "weekly_heartbeat.sh")
+    log = _log(proj, "heartbeat")
+    assert "STALE: desk_reports.csv — MISSING" in log
+    assert "desks: SHORTFALL — no desk report has ever been written" in log
+    assert "NEEDS ATTENTION" in _notes(tmp_path)
+
+
+def test_a_broken_desk_check_makes_the_heartbeat_need_attention(tmp_path):
+    proj = _heartbeat_project(tmp_path)
+    (proj / "scripts" / "run_desks.py").write_text("raise RuntimeError('boom')\n")
+    _run(tmp_path, proj, "weekly_heartbeat.sh")
+    assert "desks: DESK CHECK UNAVAILABLE (boom)" in _log(proj, "heartbeat")
+    assert "NEEDS ATTENTION" in _notes(tmp_path)

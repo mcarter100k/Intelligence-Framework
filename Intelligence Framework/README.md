@@ -15,6 +15,7 @@ ruled it gold only that day; that earlier work is in git history.
 | Folder | What is in it |
 |---|---|
 | project root | The live code (the Python modules below), the evidence ledgers (`*.csv`) and `validation_log.md` |
+| `desks/` | The information desks: six sources of gold information (rates, the dollar, positioning, the chart, news, the evidence), each writing one row every weekday morning to `desk_reports.csv`. Live code, protected like the root modules (docs/specs/information_desks_design.md) |
 | `scripts/` | The scheduled jobs (`scheduled_*.sh`, `weekly_heartbeat.sh`), their helpers, and the verification tools. See [scripts/README.md](scripts/README.md) |
 | `tests/` | The test suite. Run it with `python -m pytest -q` from the project root. `conftest.py` stays at the root so its evidence guard covers the whole project |
 | `studies/` | Research scripts and their reports: the methodology record, never imported by the live code and never deleted. Sorted into topic folders; the map is [studies/README.md](studies/README.md), and [studies/MOVED_FILES.md](studies/MOVED_FILES.md) says where older paths went |
@@ -25,7 +26,8 @@ ruled it gold only that day; that earlier work is in git history.
 
 The live modules stay flat at the root on purpose. The scheduled jobs run
 them by file name, their ledger paths are relative to the root, and the
-verification tool copies root-level ledgers only.
+verification tool copies root-level ledgers only. The one exception is the
+`desks/` folder, a package of its own; its ledger still sits at the root.
 
 ## The live modules
 
@@ -36,6 +38,7 @@ verification tool copies root-level ledgers only.
 - `calendar_fetch.py` → `calendar.csv`: the weekly economic calendar, run by `scripts/scheduled_calendar.sh`.
 - `news_gate.py`: the calendar's coverage rule (docs/specs/news_gate_spec.md).
 - `release_actuals.py` → `release_actuals_log.csv`: the actual figures of US CPI, jobs and Fed releases, run every minute by `scripts/scheduled_release_actuals.sh` (docs/specs/release_actuals_spec.md).
+- `desks/` → `desk_reports.csv`: the six information desks, run once each weekday morning from 3:35 AM PT by `scripts/scheduled_desks.sh` through `scripts/run_desks.py`. Four desks give a lean (up, down or no view) from a frozen rule; two give facts only. The leans are untested rule outputs, not recommendations; nothing grades them yet. The day's page is `logs/desks/latest.txt` (docs/specs/information_desks_design.md).
 - `display_time.py`: the one place a time becomes human-readable (Pacific, 12-hour).
 - `ledger_io.py`: every ledger write goes through it (locked, crash-safe).
 
