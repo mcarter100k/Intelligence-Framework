@@ -31,6 +31,12 @@ LIVE_CORE = [
     "ledger_io.py",           # protected 2026-09-30; missing here until 2026-10-18
     "release_actuals.py",     # protected 2026-12-10, release_actuals_spec.md D4
 ]
+# The information desks: a protected FOLDER (2026-12-14,
+# information_desks_design.md §10.6). Every .py file in it is live core, so a
+# new desk file is scanned from the day it is added.
+DESK_FILES = sorted("desks/" + f for f in os.listdir(os.path.join(_ROOT, "desks"))
+                    if f.endswith(".py"))
+LIVE_CORE += DESK_FILES + ["scripts/run_desks.py"]
 # Artifacts a live module only ever WRITES — nothing on the live path
 # reads them back, so a freshness cadence would watch a one-way street.
 # Adding to this list is a classification decision, not a drive-by edit.
@@ -57,13 +63,30 @@ def _agents_protected_block():
     """The module names in AGENTS.md's PROTECTED code block."""
     text = open(os.path.join(_ROOT, "AGENTS.md"), encoding="utf-8").read()
     block = text.split("## PROTECTED", 1)[1].split("```", 2)[1]
-    return set(re.findall(r"\b[a-z_]+\.py\b", block))
+    names = set(re.findall(r"(?<![/\w])[a-z_]+\.py\b", block))        # root-level modules
+    names |= set(re.findall(r"(?<![/\w])scripts/[a-z_]+\.py\b", block))
+    if re.search(r"(?<![/\w])desks/(?!\w)", block):                   # the folder: every file in it
+        names |= set(DESK_FILES)
+    return names
 
 
 def test_live_core_is_exactly_the_agents_md_protected_list():
     """LIVE_CORE is what the guards scan; AGENTS.md is what review protects.
     They drifted once: ledger_io.py was protected but never scanned."""
     assert set(LIVE_CORE) == _agents_protected_block()
+
+
+def test_the_desks_folder_is_in_the_protected_block():
+    """The desks are protected as a folder plus their command line, and the
+    scan really covers the folder's files (a folder name that matched nothing
+    would protect nothing)."""
+    text = open(os.path.join(_ROOT, "AGENTS.md"), encoding="utf-8").read()
+    block = text.split("## PROTECTED", 1)[1].split("```", 2)[1]
+    assert "desks/" in block and "scripts/run_desks.py" in block
+    assert {"desks/report.py", "desks/sources.py", "desks/runner.py", "desks/health.py",
+            "desks/rates.py", "desks/dollar.py", "desks/positioning.py", "desks/chart.py",
+            "desks/news.py", "desks/evidence.py", "desks/__init__.py"} <= set(DESK_FILES)
+    assert set(DESK_FILES) <= _agents_protected_block()
 
 
 def test_every_live_artifact_is_inventoried():

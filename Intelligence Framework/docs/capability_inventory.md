@@ -54,11 +54,12 @@ rulings are open).
 
 | Area | Status | What we have / what's missing |
 |---|---|---|
-| US real interest rates | MISSING | Widely reported as the main driver, with a reported break in 2022–2024. A free public series exists (FRED); not fetched |
-| US dollar | PARTIAL | USD pairs are on the account with history. BRK-1b (R61) tagged gold's breaks by the dollar basket's same-bar move: no tag SUPPORTED. No standing gold-vs-dollar measure |
+| The information desks | HAVE (2026-12-14) | Six desks each write one row every weekday morning to `desk_reports.csv`, and a page to `logs/desks/latest.txt`: rates, the dollar, positioning and the chart each give a lean (up, down or no view) from a rule frozen before any outcome was looked at; news and the evidence give facts only. The leans are untested rule outputs, not graded yet and not a recommendation. Design: `docs/specs/information_desks_design.md` |
+| US real interest rates | HAVE (2026-12-14), a daily desk report with an untested lean rule; not graded yet | The 10-year real rate from the US Treasury's daily tables, against five published days earlier (the rates desk). Widely reported as the main driver, with a reported break in 2022–2024 |
+| US dollar | HAVE (2026-12-14), a daily desk report with an untested lean rule; not graded yet | The dollar's five-day change against the yen, the euro and the Australian dollar (the dollar desk); a measure of the dollar, never something to trade. BRK-1b (R61) tagged gold's breaks by the dollar basket's same-bar move: no tag SUPPORTED |
 | Fed expectations | MISSING | |
 | Central-bank and ETF buying | MISSING | Slow, monthly; context for the monthly and weekly read only |
-| Positioning (futures traders) | MISSING | Weekly public report (CFTC); not fetched |
+| Positioning (futures traders) | HAVE (2026-12-14), a daily desk report with an untested lean rule; not graded yet | Managed-money net long as a share of open contracts, week over week, from the CFTC's weekly futures-only report (the positioning desk). The report changes once a week, so the daily lean repeats |
 | A written gold macro read | MISSING | Nothing records a weekly gold macro read |
 
 ## Trading it
