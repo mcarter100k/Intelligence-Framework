@@ -4,7 +4,8 @@ positioning.py — the positioning desk: futures traders' net position in gold.
 Frozen rule POSITIONING_v1 (docs/specs/information_desks_design.md §5).
 From the CFTC's weekly Disaggregated report, futures only, COMEX gold: the
 managed-money net long (long minus short) as a share of open interest, in
-the newest report against the report before. A rise of 1.0 point or more
+the newest report against the report before. The change is rounded to 2
+decimal places (the figure as it is read) before it is compared. A rise of 1.0 point or more
 leans up for gold, a fall of 1.0 point or more leans down, otherwise no view.
 
 The rule leans WITH the traders (longs rising = up). The opposite reading

@@ -43,6 +43,16 @@ def test_the_rule_its_signs_and_its_boundary(jpy, eur, aud, lean):
     assert rep.desk == "dollar" and rep.data_as_of == "2026-12-11"
 
 
+def test_the_basket_is_compared_after_rounding_to_two_places():
+    """Plan detail 1, approved by the owner: the rule compares the figure as
+    it is read. A basket of +0.4967% reads 0.50% and leans down; +0.4933%
+    reads 0.49% and is no view. (Review finding 3: pinned, and written into
+    the design, before the first row exists.)"""
+    assert dollar.report(_data(1.49, 0.0, 0.0), NOW).lean == R.DOWN        # 0.4967 -> 0.50
+    assert dollar.report(_data(1.48, 0.0, 0.0), NOW).lean == R.NO_VIEW     # 0.4933 -> 0.49
+    assert "0.50%" in dollar.report(_data(1.49, 0.0, 0.0), NOW).facts
+
+
 def test_the_frozen_numbers():
     assert (dollar.THRESHOLD, dollar.LOOK_BACK, dollar.STALE_DAYS) == (0.5, 5, 4)
     assert dollar.PAIRS == (("USD_JPY", +1, "the yen"), ("EUR_USD", -1, "the euro"),

@@ -5,7 +5,8 @@ Frozen rule DOLLAR_v1 (docs/specs/information_desks_design.md §5). For each
 of three pairs the last completed daily close is compared with the close
 five daily closes earlier, signed so that a stronger dollar is positive
 (the yen pair as it is, the euro and Australian dollar pairs inverted). The
-basket is the plain average of the three. 0.5% or more lower leans up for
+basket is the plain average of the three, rounded to 2 decimal places (the
+figure as it is read) before it is compared. 0.5% or more lower leans up for
 gold, 0.5% or more higher leans down, otherwise no view. The direction
 follows the widely reported relationship (the dollar moves against gold);
 it is an INFORMED PRIOR that nothing here has tested.

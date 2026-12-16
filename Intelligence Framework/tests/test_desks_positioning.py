@@ -36,6 +36,15 @@ def test_the_rule_and_its_boundary(new, old, lean):
     assert rep.desk == "positioning" and rep.data_as_of == "2026-12-08"
 
 
+def test_the_change_is_compared_after_rounding_to_two_places():
+    """Plan detail 1: a change of 0.996 points reads 1.00 and leans up; 0.994
+    reads 0.99 and is no view. (Review finding 3.)"""
+    w = lambda d, net: S.Week(d, net + 20000, 20000, 100000)
+    old = w(date(2026, 12, 1), 27000)
+    assert positioning.report([w(date(2026, 12, 8), 27996), old], NOW).lean == R.UP
+    assert positioning.report([w(date(2026, 12, 8), 27994), old], NOW).lean == R.NO_VIEW
+
+
 def test_the_frozen_numbers():
     assert (positioning.THRESHOLD, positioning.STALE_DAYS) == (1.0, 10)
 

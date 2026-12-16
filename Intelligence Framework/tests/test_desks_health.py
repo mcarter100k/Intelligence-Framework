@@ -65,6 +65,38 @@ def test_one_bad_day_is_shown_but_is_not_a_shortfall():
     assert len(lines) == 1 and "Tue 8 Dec positioning NO DATA" in lines[0]
 
 
+def _attention():
+    """The heartbeat's own NEEDS ATTENTION pattern, read from the script."""
+    import re
+    src = open(os.path.join(ROOT, "scripts", "weekly_heartbeat.sh")).read()
+    return re.compile(src.split("ATTN='")[1].split("'")[0])
+
+
+@pytest.mark.parametrize("status", [R.NO_DATA, R.STALE])
+def test_one_bad_day_of_either_kind_does_not_make_the_heartbeat_need_attention(status):
+    """Review finding 1: the day line said "STALE", a word the heartbeat
+    treats as NEEDS ATTENTION, so one stale day alarmed and one NO DATA day
+    did not. Only a SHORTFALL line (two or more days) may alarm."""
+    _week({d: ({"positioning": status} if d == WEEK[1] else {}) for d in WEEK})
+    lines = health.heartbeat_lines(SUN)
+    assert len(lines) == 1 and "Tue 8 Dec positioning" in lines[0]
+    assert not _attention().search("\n".join(lines)), lines
+
+
+def test_two_bad_days_do_make_the_heartbeat_need_attention():
+    plan = {d: {} for d in WEEK}
+    plan[WEEK[1]] = plan[WEEK[3]] = {"positioning": R.STALE}
+    _week(plan)
+    assert _attention().search("\n".join(health.heartbeat_lines(SUN)))
+
+
+def test_no_healthy_or_expected_state_line_reads_as_needing_attention():
+    _week({d: {} for d in WEEK})
+    for lines in (health.heartbeat_lines(SUN), health.heartbeat_lines(SUN, installed=False),
+                  health.heartbeat_lines(SUN, stopped=True)):
+        assert not _attention().search("\n".join(lines)), lines
+
+
 def test_a_desk_failing_on_two_days_is_a_shortfall():
     plan = {d: {} for d in WEEK}
     plan[WEEK[1]] = {"positioning": R.NO_DATA}
@@ -72,7 +104,7 @@ def test_a_desk_failing_on_two_days_is_a_shortfall():
     _week(plan)
     lines = health.heartbeat_lines(SUN)
     assert lines[1:] == ["desks: SHORTFALL — positioning failed on 2 of 5 days (no run 0, no data 1, stale 1)"]
-    assert "Thu 10 Dec positioning STALE" in lines[0]
+    assert "Thu 10 Dec positioning too old" in lines[0]
 
 
 def test_two_desks_failing_get_a_line_each():

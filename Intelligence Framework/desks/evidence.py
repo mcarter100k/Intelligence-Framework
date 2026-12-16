@@ -10,22 +10,31 @@ what was measured, none of which is a direction
   - which volatility third gold is in, by R50's cut points;
   - four standing reminders (R49, R58, R53–R55, R56).
 
-Every figure here is copied from its finding's row in
-foundation/research_findings.md, and tests/test_desks_evidence.py pins each
-line to that row. Change a sentence's figures only when the record changes.
+Every figure here is copied from the record, and
+tests/test_desks_evidence.py pins each one to it. The reminders and the
+release windows come from their findings' rows in
+foundation/research_findings.md. The volatility cut points are R50's (the
+GLS-1 study), recorded in docs/specs/gold_ltf_structure_spec.md §1.4, not in
+its row; gold_briefing.py uses the same two numbers. Change a figure only
+when the record changes.
+
+"None due" is said only from a calendar that can show it. A calendar that is
+missing, empty or more than a week out of date says "unknown", as the news
+desk does with the same file (AGENTS.md rule 9).
 """
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Tuple
 
 import display_time
 from desks import news, sources
-from desks.report import NO_DATA, OK, DeskReport
+from desks.report import NO_DATA, OK, STALE, DeskReport, is_stale, pt_date, say_day
 
 DESK = "evidence"
 RULE_ID = "EVIDENCE_FACTS_v1"
 SOURCE = "foundation/research_findings.md, calendar.csv and OANDA daily gold candles"
 THIRD_CUTS = (1.206, 1.480)         # R50's cut points, percent of price; equal to gold_briefing's
 WINDOW_HOURS = 24
+STALE_DAYS = 4                      # daily candles, as the chart desk
 RANGE_DAYS = 14
 BARS = 20
 
@@ -99,9 +108,12 @@ def _names(names: List[str]) -> str:
 def _releases(calendar: Optional[List[Dict[str, str]]], now: datetime) -> str:
     if calendar is None:
         return "The calendar could not be read, so releases due are unknown."
+    timed = news.events(calendar)
+    if not timed or is_stale(pt_date(timed[-1][0]), pt_date(now), news.STALE_DAYS):
+        return "The calendar is empty or out of date, so releases due are unknown."
     until = now + timedelta(hours=WINDOW_HOURS)
     slots: Dict[datetime, List[str]] = {}
-    for t, row in news.events(calendar):
+    for t, row in timed:
         if now <= t <= until:
             slots.setdefault(t, []).append((row.get("event") or "").strip())
     if not slots:
@@ -131,6 +143,11 @@ def report(data: Dict, now: datetime) -> DeskReport:
         facts = (f"{releases} Gold's volatility third is unknown today: its daily candles "
                  f"could not be used. {reminders}")
         return DeskReport(DESK, RULE_ID, NO_DATA, "", facts, "", "", SOURCE, problem)
+    last = bars[-1].closed
+    if is_stale(last, pt_date(now), STALE_DAYS):
+        facts = (f"{releases} Gold's volatility third is unknown today: its newest daily "
+                 f"candle is from {say_day(last)}. {reminders}")
+        return DeskReport(DESK, RULE_ID, STALE, "", facts, "", last.isoformat(), SOURCE)
     third, pct = volatility_third(bars)
     facts = (f"{releases} Gold's {RANGE_DAYS}-day average daily range is {pct:.2f}% of price: "
              f"the {third} third by the measured cut points (R50). {reminders}")

@@ -130,6 +130,12 @@ they are INFORMED PRIORS, and may well be wrong. That is what grading is for.
 | `CHART_v1` | Gold's last completed daily close is above its close 65 daily bars earlier | below | exactly equal |
 
 Details the rules depend on:
+- **Rounding (added 2026-12-16, before any row was written; from the build
+  plan's detail 1, which the owner approved that day).** Each of the first
+  three rules compares the figure as it is read: the change rounded to 2
+  decimal places, then compared with the threshold. So a dollar basket of
+  +0.4967% reads 0.50% and leans down, and a positioning change of 0.996
+  points reads 1.00 and leans up. Pinned by test.
 - **Basket:** the equal-weight average of three percentage changes, each
   signed so that a stronger dollar is positive: USD/JPY as is, EUR/USD and
   AUD/USD inverted.

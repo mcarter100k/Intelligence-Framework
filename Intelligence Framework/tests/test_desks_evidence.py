@@ -1,8 +1,10 @@
 """
 test_desks_evidence.py — the evidence desk
 (docs/specs/information_desks_design.md §4.1): which tested facts apply right
-now. Facts only. Every figure it shows is pinned here to its finding's row in
-foundation/research_findings.md, so the desk cannot say more than the record.
+now. Facts only. Every figure it shows is pinned here to the record, so the
+desk cannot say more than the record: the reminders and the release windows
+to their findings' rows in foundation/research_findings.md, and the
+volatility cut points to R50's spec (its row does not print them).
 """
 from datetime import date, datetime, timedelta, timezone
 import os
@@ -118,9 +120,43 @@ def test_an_unreadable_calendar_is_said_in_words_not_as_none_due():
     assert rep.status == R.OK                       # the volatility third and reminders still stand
 
 
+@pytest.mark.parametrize("cal", [
+    [_cal("2026-11-20 13:30", "CPI m/m")],           # newest event weeks old
+    [_cal("2026-12-06 13:30", "CPI m/m")],           # 8 days old: the news desk's limit is 7
+    [],                                               # no events at all
+    [_cal("not a time", "CPI m/m")],                  # nothing with a readable time
+])
+def test_a_calendar_that_cannot_vouch_for_none_due_says_unknown(cal):
+    """Review finding 2: the same calendar made the news desk say STALE or NO
+    DATA while this desk said "none due" (AGENTS rule 9)."""
+    f = evidence.report(_data(cal=cal), NOW).facts
+    assert "releases due are unknown" in f and "No high-impact" not in f
+
+
+def test_a_calendar_a_week_old_can_still_say_none_due():
+    f = evidence.report(_data(cal=[_cal("2026-12-07 13:30", "CPI m/m")]), NOW).facts
+    assert "No high-impact US release is due in the next 24 hours." in f
+
+
+def test_old_candles_are_stale_and_name_no_third():
+    """Review finding 2: candles ending weeks ago gave OK and a third."""
+    old = _flat_bars(1000.0, 13.0, end=date(2026, 12, 9))            # 5 days before the run
+    rep = evidence.report(_data(bars=old), NOW)
+    assert rep.status == R.STALE and rep.data_as_of == "2026-12-09"
+    assert "third is unknown today" in rep.facts and "(R50)" not in rep.facts and "(R49)" in rep.facts
+    assert evidence.report(_data(bars=_flat_bars(1000.0, 13.0, end=date(2026, 12, 10))), NOW).status == R.OK
+
+
 def test_the_cut_points_are_r50s():
+    """R50 is the GLS-1 study; its row in the findings table does not print
+    the cut points. They are recorded in that study's spec, and the briefing
+    uses the same two numbers. (Review finding 4.)"""
     import gold_briefing
     assert evidence.THIRD_CUTS == gold_briefing.TERCILE_CUTS == (1.206, 1.480)
+    spec = open(os.path.join(ROOT, "docs", "specs", "gold_ltf_structure_spec.md"), encoding="utf-8").read()
+    assert "**1.206% / 1.480%**" in spec
+    assert "GLS-1" in _row("R50") and "gold_ltf_structure_spec.md" in _row("R50")
+    assert "gold_ltf_structure_spec.md" in evidence.__doc__
 
 
 @pytest.mark.parametrize("range_pct,third", [(1.205, "low"), (1.206, "middle"), (1.480, "middle"), (1.481, "high")])

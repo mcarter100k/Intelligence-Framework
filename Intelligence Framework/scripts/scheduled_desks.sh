@@ -10,8 +10,11 @@
 # The desks send NOTHING to the phone, on success or on failure. A failed
 # desk shows on the page and in Sunday's heartbeat. For the same reason this
 # wrapper checks the branch itself and does not call the live guard: on a
-# morning the live checkout is off main, the briefing has already said so,
-# and the desks simply do not run (unmerged code never writes evidence).
+# morning the live checkout is off main, the briefing's own guard says so
+# ten minutes later (3:45 AM PT), and the desks simply do not run (code on
+# another branch never writes evidence). Known cost: an unreviewed edit made
+# on main itself is not checked here; the briefing's guard reports it after
+# the desks have run.
 # Always exits 0 so launchd never enters an error state.
 
 # INTEL_PROJ exists for the behavioral tests only; launchd sets nothing,

@@ -7,6 +7,8 @@ the trading days with no run and the rows that were NO DATA or STALE, per
 desk (docs/specs/information_desks_design.md §6, "Health"). A desk that
 failed on two or more days reads SHORTFALL, which the heartbeat treats as
 NEEDS ATTENTION. A lean of "no view" is a desk that looked: never a failure.
+One bad day is shown and is not an alarm, so the day line uses no word the
+heartbeat's attention pattern matches.
 
 This module reads the ledger and nothing else. It imports no source, so the
 heartbeat can run it under a Python that has neither pandas nor requests.
@@ -70,7 +72,9 @@ def heartbeat_lines(now: datetime, ledger: str = LEDGER,
                 bad.append(f"{desk} NO DATA")
             elif status == STALE:
                 failed[desk].append((day, "stale"))
-                bad.append(f"{desk} STALE")
+                # Not the word STALE: the heartbeat treats that word as NEEDS
+                # ATTENTION, and one bad day is not one (only a SHORTFALL is).
+                bad.append(f"{desk} too old")
         parts.append(f"{R.say_day(day)} " + (", ".join(bad) if bad else "all six OK"))
 
     lines = [f"{head}: " + "; ".join(parts)]

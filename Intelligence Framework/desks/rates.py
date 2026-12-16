@@ -3,7 +3,8 @@ rates.py — the rates desk: the US 10-year real interest rate.
 
 Frozen rule RATES_v1 (docs/specs/information_desks_design.md §5). The newest
 published 10-year real rate is compared with the rate five published days
-earlier. 0.05 points or more lower leans up for gold, 0.05 or more higher
+earlier, the change rounded to 2 decimal places (the tables print 2).
+0.05 points or more lower leans up for gold, 0.05 or more higher
 leans down, otherwise no view. The direction follows the widely reported
 relationship (real rates move against gold); it is an INFORMED PRIOR that
 nothing here has tested.
