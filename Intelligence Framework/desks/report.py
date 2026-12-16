@@ -100,7 +100,7 @@ def read_ledger(path: str = LEDGER) -> List[Dict[str, str]]:
         return list(csv.DictReader(f))
 
 
-def _row_time(row: Dict[str, str]) -> Optional[datetime]:
+def row_time(row: Dict[str, str]) -> Optional[datetime]:
     try:
         return datetime.strptime(row.get("run_time_utc") or "",
                                  "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
@@ -113,7 +113,7 @@ def rows_for(rows: List[Dict[str, str]], day: date) -> List[Dict[str, str]]:
     belongs to no day."""
     out = []
     for row in rows:
-        when = _row_time(row)
+        when = row_time(row)
         if when is not None and pt_date(when) == day:
             out.append(row)
     return out

@@ -66,6 +66,15 @@ try:
 except Exception as e:
     lines.append(f"freshness: check unavailable ({e})")
 
+# 3b. the information desks, per trading day: all six OK, or which desks
+# were NO DATA or STALE, or no run (docs/specs/information_desks_design.md
+# §6). A fresh ledger full of NO DATA rows would pass the check above.
+try:
+    import run_desks
+    lines.extend(run_desks.heartbeat())
+except Exception as e:
+    lines.append(f"desks: DESK CHECK UNAVAILABLE ({e})")
+
 # 4. installed skills vs a fresh build of their source (owner ruling U1,
 # docs/specs/skill_freshness_spec.md). Reported, never repaired.
 try:
@@ -110,7 +119,7 @@ HB_STAMP="$(python3 -c 'from datetime import datetime, timezone; from display_ti
   echo "$REPORT"; echo; } >> "$LOG"
 
 # One-line summary for the notification: worst signal first.
-ATTN='MISSING|STALE|SHORTFALL|BRIEFING CHECK UNAVAILABLE|SKILL DRIFT|SKILL CHECK UNAVAILABLE|LIVE BRANCH|GUARD BLIND'
+ATTN='MISSING|STALE|SHORTFALL|BRIEFING CHECK UNAVAILABLE|DESK CHECK UNAVAILABLE|SKILL DRIFT|SKILL CHECK UNAVAILABLE|LIVE BRANCH|GUARD BLIND'
 if printf '%s\n' "$REPORT" | grep -qE "$ATTN"; then
     SUMMARY="NEEDS ATTENTION | $(printf '%s\n' "$REPORT" \
         | grep -E "$ATTN" | head -1)"

@@ -21,6 +21,11 @@ def test_cadence_table_pinned():
         ("calendar.csv",  192),
         # Old -> new 2026-12-10 (owner ruling: gold only): every other
         # cadence was removed with the files it watched.
+        ("desk_reports.csv", 120),
+        # Old -> new 2026-12-14 (information_desks_plan.md, detail 8): the
+        # desks' ledger has a live weekday writer, so it gets a cadence
+        # (rule 8). 120h: Thursday 3:35 AM to Monday 2:00 PM PT across a
+        # Friday closure is 106h.
     ]
 
 
