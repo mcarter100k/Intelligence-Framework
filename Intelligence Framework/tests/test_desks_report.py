@@ -101,3 +101,7 @@ def test_the_writer_uses_ledger_io_only():
     src = open(os.path.join(ROOT, "desks", "report.py")).read()
     assert "append_row" in src and "locked(" in src
     assert not re.search(r"open\([^)]*[\"'][wa]\+?[\"']", src.split("def write_page")[0])
+
+
+def test_a_date_is_said_in_words():
+    assert R.say_day(date(2026, 12, 11)) == "Fri 11 Dec" and R.say_day(date(2026, 12, 4)) == "Fri 4 Dec"

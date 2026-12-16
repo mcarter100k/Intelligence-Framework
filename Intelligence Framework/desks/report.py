@@ -70,6 +70,11 @@ def pt_date(now: datetime) -> date:
     return now.astimezone(PT).date()
 
 
+def say_day(day: date) -> str:
+    """A date as the owner reads it: Fri 11 Dec."""
+    return f"{day:%a} {day.day} {day:%b}"
+
+
 def to_row(report: DeskReport, run_time: datetime,
            gold_price: Optional[float]) -> Dict[str, str]:
     return {
