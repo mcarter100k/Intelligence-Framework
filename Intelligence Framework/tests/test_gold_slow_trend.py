@@ -5,6 +5,7 @@ monthly rule, its costs, every check behind the verdict, the sealed years refuse
 import csv
 import json
 import os
+import subprocess
 import sys
 from datetime import date, timedelta
 
@@ -64,11 +65,11 @@ def test_direction_is_unknown_without_the_price_a_year_before():
 
 
 def test_a_month_is_decided_entered_and_left_on_the_right_days():
-    rows = G.months(PX, G.month_ends(PX), flat_bills(0.005))
+    rows = G.months(PX, G.month_ends(PX), {**flat_bills(0.001), (1976, 2): 0.005})
     p = dict(PX)
     r = rows[0]
     assert (r.signal, r.enter, r.leave) == (date(1976, 1, 30), date(1976, 2, 2), date(1976, 3, 1))
-    assert r.gold == pytest.approx(p[r.leave] / p[r.enter] - 1 - 0.005)
+    assert r.gold == pytest.approx(p[r.leave] / p[r.enter] - 1 - 0.005) and r.bill == 0.005
     assert all(a.leave == b.enter for a, b in zip(rows, rows[1:]))           # no gap and no overlap
     assert rows[-1].leave == date(1980, 12, 1)                               # December's exit would be in 1981
 
@@ -118,7 +119,7 @@ def test_the_real_order_is_compared_with_every_shift_of_a_year_or_more():
     side = np.where(np.arange(120) // 10 % 2, 1., -1.)
     side[50:75] = 1.
     share, n = G.shifted_share(side, np.ones(120), side * 0.02)
-    assert (share, n) == (1.0, 97)
+    assert (share, n) == (1.0, 96)
     assert G.shifted_share(side, np.ones(120), -side * 0.02)[0] == 0.0
 
 
@@ -263,7 +264,7 @@ def test_the_report_gives_span_b_and_the_halves_their_own_months(archive):
 
 def test_each_line_of_the_comparison_is_what_it_says():
     d = date(2000, 1, 3)
-    rows = [G.Month(d, d, d, s, 0.5, g) for s, g in ((1, .04), (1, -.01), (-1, .03), (-1, -.05), (1, .02), (-1, -.02))]
+    rows = [G.Month(d, d, d, s, 0.5, g, 0.004) for s, g in ((1, .04), (1, -.01), (-1, .03), (-1, -.05), (1, .02), (1, -.02))]
     side, size, gold = G.arrays(rows)
     text = "\n".join(G.described("Made up", rows))
     cells = {r.split("|")[1].strip(): r.split("|")[2].strip() for r in text.splitlines() if r.startswith("|")}
@@ -272,7 +273,9 @@ def test_each_line_of_the_comparison_is_what_it_says():
         x = pos * gold - np.abs(pos) * .01 / 12 - .0005 * np.abs(np.diff(pos, prepend=0))
         assert cells[name] == f"{x.mean() * 12:+.1%}", name
     x = G.net(side, size, gold)
-    assert f"- Long months: 3, average {x[side > 0].mean():+.2%}" in text and f"- Short months: 3, average {x[side < 0].mean():+.2%}" in text
+    unpaid = np.where(side < 0, x - .5 * .004, x)
+    assert cells["The rule, if shorts are paid no interest"] == f"{unpaid.mean() * 12:+.1%}" != cells["**The rule, long and short**"]
+    assert f"- Long months: 4, average {x[side > 0].mean():+.2%}" in text and f"- Short months: 2, average {x[side < 0].mean():+.2%}" in text
     by_markup = [G.sharpe(side * size * gold - size * k / 12 - .0005 * np.abs(np.diff(side * size, prepend=0))) for k in (0, .01, .025)]
     assert "0.0% {:+.2f}, 1.0% {:+.2f}, 2.5% {:+.2f}".format(*by_markup) in text and len({round(v, 2) for v in by_markup}) == 3
 
@@ -282,5 +285,15 @@ def test_the_marker_and_the_result_have_one_fixed_place_outside_the_project():
     assert os.path.dirname(G.REPORT) == os.path.dirname(G.MARKER)
 
 
-def test_the_frozen_spec_is_unchanged():
-    assert G.SPEC_SHA is None or H.sha(G.SPEC) == G.SPEC_SHA
+def test_every_project_file_the_run_loads_is_pinned():
+    code = ("import sys, os; sys.path.insert(0, sys.argv[1]); import gold_slow_trend_study as G; r = G.study_paths.PROJECT_ROOT + os.sep; "
+            "print(*sorted(os.path.realpath(m.__file__)[len(os.path.realpath(r)) + 1:] for m in list(sys.modules.values()) "
+            "if getattr(m, '__file__', None) and os.path.realpath(m.__file__).startswith(os.path.realpath(r) + os.sep) and 'venv' not in m.__file__))")
+    out = subprocess.run([sys.executable, "-B", "-c", code, os.path.dirname(G.__file__)], capture_output=True, text=True, check=True).stdout.split()
+    assert sorted(set(out) - {"studies/rule_screens/gold_slow_trend_study.py"}) == sorted(G.CODE_FILES)
+
+
+def test_the_freeze_matches_the_spec():
+    """Red here means the spec changed after GST-1 was frozen. Never re-pin it: a change is a new study."""
+    assert H.sha(G.SPEC) == G.SPEC_SHA
+    assert sorted(G.DATA_SHA) == sorted(G.DATA_FILES) and sorted(G.CODE_SHA) == sorted(G.CODE_FILES)

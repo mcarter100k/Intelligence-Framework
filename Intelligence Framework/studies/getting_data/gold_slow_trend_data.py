@@ -5,11 +5,13 @@ refuses to overwrite a file.
 
 usage:
   python3 gold_slow_trend_data.py fetch <dir>    downloads into <dir>/source, dropping gold after 2005 as it arrives
+  python3 gold_slow_trend_data.py london <dir>   London's two daily fixes for 1975-2005, one page a year, into <dir>/source
   python3 gold_slow_trend_data.py build <dir>    makes <dir>/gold_usd_1975_2005.csv from <dir>/source
 
 Sources: The Perth Mint's daily gold prices (US dollars from June 1991, Australian dollars from 1975),
-the Federal Reserve Board's daily Australian dollar rates, and the one-month Treasury bill return in
-Kenneth French's data library. Prints counts, dates and hashes, never a gold return.
+the Federal Reserve Board's daily Australian dollar rates, the one-month Treasury bill return in
+Kenneth French's data library, and London's fixes as republished by SD Bullion, used only to find bad
+prices. Prints counts, dates and hashes, never a gold return.
 """
 import csv
 import hashlib
@@ -17,6 +19,7 @@ import io
 import os
 import re
 import sys
+import time
 import urllib.request
 import zipfile
 from datetime import date, datetime, timedelta
@@ -26,11 +29,13 @@ PERTH = ("https://www.perthmint.com/globalassets/assets/metal-prices---csvs/hist
          "csvs-archived-data-1968-2015/historic-daily-gold-prices-1975-2015.csv")
 FED = "https://www.federalreserve.gov/releases/h10/hist/dat{}_al.htm"
 FRENCH = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_Factors_CSV.zip"
+LONDON = "https://sdbullion.com/gold-prices-{}"
 BILL_SPANS = ((197501, 201312), (202104, 202610))
 USD_AVG, AUD_AVG = (13, 14), (15, 16)          # the file's "average" bid and ask columns
 JUMP = 0.05                                    # a same-day rate this far from the last one is used (a devaluation)
 BAD, AGREE = 0.03, 0.01                        # a rate this far from both neighbours, when they agree, is an error
 STALE = 5                                      # days back a rate may come from
+OUTSIDE = 0.03                                 # a price this far outside London's range is an error
 
 
 def perth_day(text):
@@ -104,6 +109,32 @@ def prices(lines, fx):
     return sorted(out)
 
 
+def london_fixes(text, year):
+    """{day: (morning, afternoon)} from one year's page; a day with one fix has None for the other."""
+    cells = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "|", text[text.rfind("<table"):]))
+    out = {}
+    for day, rest in re.findall(r"([A-Z][a-z]+ \d{1,2}, \d{4})([^A-Z]*)", cells):
+        try:
+            d = datetime.strptime(day, "%B %d, %Y").date()
+        except ValueError:
+            continue
+        if d.year != year or d > END:
+            raise SystemExit(f"a fix dated {d} on the page for {year}; refusing")
+        fixes = [float(v.replace(",", "")) for v in re.findall(r"\$\s*([\d,]+\.?\d*)", rest)]
+        if fixes:
+            out[d] = (fixes[0], fixes[1] if len(fixes) > 1 else None)
+    return out
+
+
+def far_from_london(day, price, fixes):
+    """True when the price is over 3% above the highest or below the lowest of London's fixes that day
+    and the London day before it. Perth's day is mostly over before London's begins, so both are read.
+    The rule looks at one price, never at what came next."""
+    near = [fixes[day - timedelta(k)] for k in range(8) if day - timedelta(k) in fixes][:2]
+    v = [x for pair in near for x in pair if x]
+    return bool(v) and (price > max(v) * (1 + OUTSIDE) or price < min(v) / (1 + OUTSIDE))
+
+
 def bills(text):
     """[(yyyymm, percent)] for the months the test uses."""
     out = []
@@ -139,12 +170,28 @@ def fetch(folder):
     save(os.path.join(src, "tbill_monthly.csv"), "month,percent\n" + "".join(f"{m},{v}\n" for m, v in bills(z.read(z.namelist()[0]).decode("latin1"))))
 
 
+def london(folder):
+    out = {}
+    for year in range(1975, END.year + 1):
+        with get(LONDON.format(year)) as r:
+            out.update(london_fixes(r.read().decode("utf-8", "replace"), year))
+        time.sleep(1)
+    print(f"{len(out)} London days, {min(out)} to {max(out)}")
+    save(os.path.join(folder, "source", "london_fixes_1975_2005.csv"),
+         "date,morning,afternoon\n" + "".join(f"{d},{a},{b or ''}\n" for d, (a, b) in sorted(out.items())))
+
+
 def build(folder):
     src = os.path.join(folder, "source")
     with open(os.path.join(src, "fed_aud_1971_2005.csv")) as fh:
         fx, bad = clean_rates({date.fromisoformat(r["date"]): float(r["usd_per_aud"]) for r in csv.DictReader(fh)})
     with open(os.path.join(src, "perth_mint_gold_daily_to_2005.csv")) as fh:
         rows = prices(fh, fx)
+    with open(os.path.join(src, "london_fixes_1975_2005.csv")) as fh:
+        fixes = {date.fromisoformat(r["date"]): (float(r["morning"]), number(r["afternoon"])) for r in csv.DictReader(fh)}
+    wrong = [d for d, p, _ in rows if far_from_london(d, p, fixes)]
+    rows = [r for r in rows if r[0] not in wrong]
+    print(f"prices dropped, over 3% outside London's range: {len(wrong)}: {', '.join(map(str, wrong)) or 'none'}")
     print(f"{len(rows)} priced weekdays, {rows[0][0]} to {rows[-1][0]}; {sum(r[2] == 'AUD' for r in rows)} converted; "
           f"exchange rates dropped as errors: {', '.join(map(str, bad)) or 'none'}")
     used = [d for d, _, c in rows if c == "AUD" and d in fx and rate_for(fx, d) == fx[d] and
@@ -154,8 +201,8 @@ def build(folder):
 
 
 def main(argv):
-    if len(argv) == 3 and argv[1] in ("fetch", "build"):
-        {"fetch": fetch, "build": build}[argv[1]](argv[2])
+    if len(argv) == 3 and argv[1] in ("fetch", "london", "build"):
+        {"fetch": fetch, "london": london, "build": build}[argv[1]](argv[2])
     else:
         raise SystemExit(__doc__)
 

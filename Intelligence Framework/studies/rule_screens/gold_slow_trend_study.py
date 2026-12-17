@@ -26,15 +26,60 @@ import study_paths  # noqa: E402  puts every study folder on the import path
 import desk_rules_history_study as H  # noqa: E402  its sealed-years guard and its reader of our daily gold
 
 SPEC = os.path.join(study_paths.PROJECT_ROOT, "docs", "specs", "gold_slow_trend_spec.md")
-SPEC_SHA = None                                     # set at the freeze
-DATA_SHA = None
-CODE_SHA = None
+SPEC_SHA = "35f8932758ebe6ef926aebb66072cb29e228fae44d00731bb76e7a8c303a2315"   # frozen Thu 17 Dec 2026, rev 2
+DATA_SHA = {
+    "gold_slow_trend/gold_usd_1975_2005.csv":
+        "01c334a531815306bcb3021f1d84d620b994fa6075ba44712f57aac501a72299",
+    "gold_slow_trend/source/tbill_monthly.csv":
+        "cd90d6955a67d481e0a6cab3a8e89fefb68ec90ed583efda73918340cd4ef3ab",
+    "leg_data/study/XAU_USD_D.csv":
+        "fddf38296c7dbc81ac01d6c89d88ad87232d995d25a9daf16317e79ca12d78f7",
+    "leg_data/study/XAU_USD_H4.csv":
+        "6653f34f6f2894e7eef1fb9df754cda9d05e86289db1b3013cc99a94b165d4c3",
+    "leg_data/modern/XAU_USD_D.csv":
+        "3f78111011d647aa223e51984249e805534747cdf9ecfe12c0fd74f4e0493f0a",
+    "leg_data/modern/XAU_USD_H4.csv":
+        "4b47947d319735a068560e2e20411426cbeb286fdb751e2e5e57a10c39a96892",
+    "desk_rules_history/recent_XAU_USD_D.csv":
+        "7a48170b75001dc2f773e6a46bd146f2d9aafab90300800f30ce4fa3d3d2bd87",
+}
+CODE_SHA = {
+    "studies/rule_screens/desk_rules_history_study.py":
+        "181b71c90f31fe88f12105a7fe02149cefe0dd1227a5260c2bec770d128b8d24",
+    "studies/shared_tools/history_study_convert.py":
+        "584ff76da113d3ab8d8eae277f95b6596981badfb8923634063b87de044ea553",
+    "studies/shared_tools/study_paths.py":
+        "ee54af98a6cae13b4c6ccd0e9145d9225905df695c6c82d576b186eeb53b9ba6",
+    "desks/__init__.py":
+        "53199c4a37e05fa8eeb8d115cdbf2f65af8976592b497896bbf79fd39df7f28b",
+    "desks/chart.py":
+        "319f5e2a7d505c464870c255e011752aa8a8a1adb537eba07d5f624b4a870e7c",
+    "desks/dollar.py":
+        "1d65ca7a2d604ccb7a2a1d0e135a862461aa3b8e8222a8be03e0084603f0ad63",
+    "desks/positioning.py":
+        "a58a3b61b34b69915b92999bb213a0f2b88e1ca8657c56f26560c2e25b6b9681",
+    "desks/rates.py":
+        "a55ee6b9322842159af2a934f3abfe84f7f1f12e936da8dff3e9e185f07c11b9",
+    "desks/report.py":
+        "15cb74cf8dc9f92a18565b3edec1e245de68d910af549dff4bf9d0badcec8653",
+    "desks/sources.py":
+        "ee2fe4569790c6f166f559d4ab592e88a6773732462e1f9130aba6de37b0fa43",
+    "display_time.py":
+        "e25d24d839fd80e22b7e542214e9e73e61fbbfd78c4fffce7f2841458fa775b3",
+    "ledger_io.py":
+        "8f73c449cde8b1e6cdd8305433b8ab4a89ad89a6892315df57c6af76fbb4ca05",
+    "oanda_feed.py":
+        "f965b9b4a9dd686bfee75bb0559a1f07e8b8acd34e71cf02f81091938878e7c9",
+}
 RUN_DIR = os.path.join(os.path.expanduser("~"), "intel_study_archives", "gold_slow_trend")
 MARKER, REPORT = os.path.join(RUN_DIR, "gst1_run_started.json"), os.path.join(RUN_DIR, "gst1_result.md")
 OLD, BILLS = "gold_slow_trend/gold_usd_1975_2005.csv", "gold_slow_trend/source/tbill_monthly.csv"
 DATA_FILES = (OLD, BILLS, "leg_data/study/XAU_USD_D.csv", "leg_data/study/XAU_USD_H4.csv", "leg_data/modern/XAU_USD_D.csv",
               "leg_data/modern/XAU_USD_H4.csv", "desk_rules_history/recent_XAU_USD_D.csv")
-CODE_FILES = ("studies/rule_screens/desk_rules_history_study.py", "studies/shared_tools/history_study_convert.py", "desks/sources.py")
+CODE_FILES = ("studies/rule_screens/desk_rules_history_study.py", "studies/shared_tools/history_study_convert.py",
+              "studies/shared_tools/study_paths.py", "desks/__init__.py", "desks/chart.py", "desks/dollar.py",
+              "desks/positioning.py", "desks/rates.py", "desks/report.py", "desks/sources.py", "display_time.py", "ledger_io.py",
+              "oanda_feed.py")                       # every project file the run loads
 
 LOOK_BACK = 12                                      # months
 VOL_DAYS, RISK, CAP = 60, 0.10, 1.5                 # yearly risk aimed for; largest position, times the account
@@ -47,7 +92,7 @@ MIN_SHIFT, BEAT, BEST_OUT = 12, 0.95, 12
 RULED_OUT = 0.2                                     # yearly Sharpe; REFUTED means this much is ruled out
 ONE_RISK = RISK / 12 ** 0.5                         # one month's typical move in the account
 
-Month = namedtuple("Month", "signal enter leave side size gold")     # gold: its move less Treasury bills
+Month = namedtuple("Month", "signal enter leave side size gold bill")     # gold: its move less that month's Treasury bill return
 
 
 # ── Loading ──────────────────────────────────────────────────────────────────
@@ -123,7 +168,7 @@ def months(px, ends, bills):
         if (days[a] - days[i]).days > MAX_GAP or (days[b] - days[b - 1]).days > MAX_GAP:
             raise SystemExit(f"a gap in prices after {days[i]} or {days[b - 1]}; refusing")
         vol = np.diff(np.log(p[i - VOL_DAYS:i + 1])).std(ddof=1) * 252 ** 0.5
-        out.append(Month(days[i], days[a], days[b], direction(ends, bills, m), min(CAP, RISK / vol), p[b] / p[a] - 1 - bills[held]))
+        out.append(Month(days[i], days[a], days[b], direction(ends, bills, m), min(CAP, RISK / vol), p[b] / p[a] - 1 - bills[held], bills[held]))
     first = next(k for k, r in enumerate(out) if r.side)
     return out[first:]
 
@@ -153,9 +198,10 @@ def boot(x, draws=DRAWS, seed=SEED):
 
 
 def shifted_share(side, size, gold):
-    """Share of copies, the directions moved in time by a year or more, that the real order beats."""
+    """Share of copies, the directions moved in time by a year or more, that the real order beats.
+    A copy moved back by exactly 12 months is left out: its look-back would hold the month it is scored on."""
     real = net(side, size, gold).mean()
-    copies = [net(np.roll(side, k), size, gold).mean() for k in range(MIN_SHIFT, len(side) - MIN_SHIFT + 1)]
+    copies = [net(np.roll(side, k), size, gold).mean() for k in range(MIN_SHIFT, len(side) - MIN_SHIFT)]
     return float(np.mean([real > c for c in copies])), len(copies)
 
 
@@ -212,10 +258,11 @@ def line(name, x):
 def described(name, rows):
     side, size, gold = arrays(rows)
     x, one = net(side, size, gold), np.ones(len(rows))
+    unpaid = np.where(side < 0, size, 0) * np.array([r.bill for r in rows])
     L = ["", f"## {name}: {rows[0].enter} to {rows[-1].leave}, {len(rows)} months", "",
          "| | A year, above Treasury bills | Yearly Sharpe | Months up | Average up / down month | Worst drop | Longest below a high |",
          "|---|---|---|---|---|---|---|",
-         line("**The rule, long and short**", x), line("Long or cash", net(np.maximum(side, 0), size, gold)),
+         line("**The rule, long and short**", x), line("The rule, if shorts are paid no interest", x - unpaid), line("Long or cash", net(np.maximum(side, 0), size, gold)),
          line("Always long, same sizing", net(one, size, gold)), line("Always long, one times the account", net(one, one, gold)),
          "", "Markup a year, yearly Sharpe: " + ", ".join(f"{k:.1%} {sharpe(net(side, size, gold, k)):+.2f}" for k in MARKUPS) + "."]
     for word, v in (("Long", 1), ("Short", -1)):

@@ -69,6 +69,33 @@ def test_a_one_day_rate_error_is_dropped_and_a_lasting_move_is_not():
     assert D.clean_rates(moved) == (moved, [])
 
 
+def test_a_price_over_3_percent_outside_londons_last_two_days_is_an_error():
+    fixes = {date(1986, 4, 28): (300.0, 300.0), date(1986, 4, 29): (342.0, 340.0), date(1986, 4, 30): (344.75, 346.0)}
+    day = date(1986, 4, 30)
+    assert D.far_from_london(day, 358.5, fixes) and D.far_from_london(day, 346 * 1.0301, fixes) and D.far_from_london(day, 340 / 1.0301, fixes)
+    assert not D.far_from_london(day, 346 * 1.0299, fixes) and not D.far_from_london(day, 340 / 1.0299, fixes)     # the 28th is too old to count
+    assert D.far_from_london(date(1986, 5, 1), 358.5, {day: (344.75, None)})                  # a London holiday, and one fix only
+    assert not D.far_from_london(date(1986, 5, 8), 500.0, {day: (344.75, 345.75)})            # nothing from the last week to compare with
+
+
+def test_londons_page_is_read_and_a_wrong_year_refused():
+    page = ("<table><tr><td>June 1, 1980</td><td>$9</td></tr></table><table><tr><th>Date</th></tr><tr><td>January 2, 1980</td><td>$1,559.50</td><td>$ 560</td></tr>"
+            "<tr><td>January 3, 1980</td><td>$625.00</td><td></td></tr><tr><td>January 4, 1980</td><td></td></tr></table>")
+    assert D.london_fixes(page, 1980) == {date(1980, 1, 2): (1559.5, 560.0), date(1980, 1, 3): (625.0, None)}
+    with pytest.raises(SystemExit, match="refusing"):
+        D.london_fixes(page, 1981)
+
+
+def test_build_drops_the_bad_price(tmp_path):
+    src = tmp_path / "source"
+    src.mkdir()
+    (src / "perth_mint_gold_daily_to_2005.csv").write_text(row("29/04/86", aud=400) + row("30/04/86", aud=450) + row("1/05/86", aud=401))
+    (src / "fed_aud_1971_2005.csv").write_text("date,usd_per_aud\n1986-04-28,0.75\n1986-04-29,0.75\n1986-04-30,0.75\n")
+    (src / "london_fixes_1975_2005.csv").write_text("date,morning,afternoon\n1986-04-29,300,301\n1986-04-30,300,\n")
+    D.build(str(tmp_path))
+    assert (tmp_path / "gold_usd_1975_2005.csv").read_text() == "date,price,from\n1986-04-29,300.0000,AUD\n1986-05-01,300.7500,AUD\n"
+
+
 def test_the_federal_reserve_page_is_read_in_both_layouts():
     old = '<th id="r2">&nbsp;5-<ABBR title="January">Jan-</ABBR>71&nbsp;</th><td headers="h">&nbsp;&nbsp;1.1132&nbsp;</td>'
     new = '<th id="r2">3-JAN-00 </th>\n <td headers="h"> 0.6591</td><th>2-JAN-14</th><td>0.8900</td><th>4-JAN-00</th><td>ND</td>'
