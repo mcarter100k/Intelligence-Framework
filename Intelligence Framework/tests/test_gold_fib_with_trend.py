@@ -61,14 +61,14 @@ Z, STOP1, TARGET = 1000 - 38.2, 1000 - 50 - 1.0, 1000 + 27 - 0.4
 STOP2 = 900 - 1.0
 
 
-def planted(rows, monkeypatch, side="long", n_tail=4000, tail=970.0, deadline_h=120):
+def planted(rows, monkeypatch, side="long", n_tail=4000, tail=970.0, deadline_h=120, later=()):
     """Run both ways on hand-written 15-minute rows (long space), then flat bars at `tail`."""
     rows = list(rows) + [(tail, tail + .5, tail - .5, tail)] * n_tail
     q = [(T0 + i * Q, *r) for i, r in enumerate(rows)]
     if side == "short":
         q = F.mirror(q)
     s = {"side": side, "order_t": T0, "atr": ATR, "A": A, "B0": B, "touch_deadline": T0 + timedelta(hours=deadline_h)}
-    monkeypatch.setattr(P, "build_setups", lambda h4, sess: [dict(s)])
+    monkeypatch.setattr(P, "build_setups", lambda h4, sess: [dict(s)] + [dict(s, order_t=T0 + timedelta(hours=h)) for h in later])
     ed = {"M15": q, "H1": agg(q, lambda t: t.replace(minute=0)), "H4": agg(q, lambda t: T0 + ((t - T0) // timedelta(hours=4)) * timedelta(hours=4)),
           "D": agg(q, P.C.session_day)}
     sides = UP if side == "long" else DOWN
@@ -83,6 +83,11 @@ TOUCH = [(990, 991, 985, 986), (986, 987, 961, 965)]           # second bar trad
 def test_constants_pinned():
     assert (S.HOLD, S.LINE) == ({1: 120, 2: 480}, {1: 0.20, 2: 0.25})
     assert (S.SPREAD_PCT, S.DRAWS, S.SEED, S.CONF, S.MIN_N, S.RANDOM_N) == (0.0002, 20000, 7, 0.90, 20, 200)
+    assert S.WINDOW == 480 and S.SPAN_OF == {"STUDY": "B1", "USED": "B2"} and S.TITLE == {"STUDY": "2006-2013", "USED": "2022-2026"}
+    assert S.LAST == {"STUDY": datetime(2013, 12, 31, 23, tzinfo=UTC), "USED": datetime(2026, 9, 9, 22, tzinfo=UTC)}
+    assert S.OTHER_SPREADS == (("$0.50 flat", 0.50, None), ("0.013% of price", None, 0.00013))
+    assert all(S.BARS["STUDY", tf] == f"leg_data/study/XAU_USD_{tf}.csv" and S.BARS["USED", tf] == f"leg_data/modern/XAU_USD_{tf}.csv" for tf in ("D", "H4", "H1"))
+    assert (S.BARS["STUDY", "M15"], S.BARS["USED", "M15"]) == ("gold_m15_study/XAU_USD_M15_STUDY.csv", "gold_subhourly_used/XAU_USD_M15_USED.csv")
     assert (P.ZONE, P.HALF, P.STOP_BUF_ATR, P.TP_OFF_ATR, P.WINDOW_H4, F.MIN_RR, F.TP1) == (0.382, 0.5, 0.05, 0.02, 30, 3.0, 0.27)
 
 
@@ -188,6 +193,33 @@ def test_waiting_order_is_cancelled_when_the_side_changes(monkeypatch):
         assert len(got) == 1
 
 
+def test_order_placed_at_the_moment_the_side_starts_uses_the_new_side(monkeypatch):
+    run = planted(TOUCH, monkeypatch)
+    assert len(run(1, [(EARLY, -1), (T0, 1)])[0]) == 1
+    assert not run(1, [(EARLY, 1), (T0, -1)])[0]
+
+
+def test_trade_open_when_the_data_ends_is_left_out_even_if_a_side_change_is_on_the_calendar(monkeypatch):
+    run = planted(TOUCH, monkeypatch, n_tail=200)
+    end = T0 + 202 * Q
+    for sides in (UP, [(EARLY, 1), (end + Q, -1)], [(EARLY, 1), (end + timedelta(days=50), -1)]):
+        got, c = run(2, sides)
+        assert not got and c["still open when the data ends"] == 1
+    (t,), _ = run(2, [(EARLY, 1), (end, -1)])                                            # the last price is the change's own
+    assert (t["how"], t["t_out"]) == ("side change", end)
+
+
+def test_slot_after_each_way_out(monkeypatch):
+    gap = [(EARLY, 1), (T0 + timedelta(hours=2), 0), (T0 + timedelta(hours=3), 1)]        # cancelled at hour 2, next order at hour 4
+    quiet = [(990, 991, 985, 986)] * 20
+    got, c = planted(quiet + TOUCH, monkeypatch, later=(4,))(1, gap)
+    assert c["cancelled, side changed"] == 1 and len(got) == 1 and c["busy"] == 0
+    got, c = planted(TOUCH, monkeypatch, n_tail=200, later=(4,))(2)                       # still open at the end: nothing after it
+    assert not got and c["busy"] == 1
+    run = planted([(990, 1030, 985, 1020)] + quiet + TOUCH, monkeypatch, later=(4,))      # left without us at once
+    assert run(1)[1]["busy"] == 0 and run(1, mode="least")[1]["busy"] == 1
+
+
 def test_window_ends_without_a_touch(monkeypatch):
     run = planted([(990, 991, 985, 986)], monkeypatch, tail=990.0, deadline_h=8)
     got, c = run(1)
@@ -265,6 +297,12 @@ def test_overnight_charge_long_and_short(monkeypatch):
     assert b["fin"] == pytest.approx(abs(b["entry"]) * 0.025 / 365 * nights)
 
 
+def test_overnight_charge_counts_from_the_fill_bars_open(monkeypatch):
+    rows = [(990, 991, 985, 986)] * 95 + [(986, 987, 961, 965), (965, 1030, 964, 1028)]    # the fill bar is 16:45-17:00 New York
+    (t,), _ = planted(rows, monkeypatch)(1)
+    assert t["t_in"] == T0 + 95 * Q and t["how"] == "target" and t["fin"] == pytest.approx(t["entry"] * 0.075 / 365)
+
+
 def test_sell_is_the_mirror(walks):
     """Same walk upside down, opposite side: the same trades and, but for the overnight charge and spread, the same result."""
     n = {1: 0, 2: 0}
@@ -331,17 +369,18 @@ def test_random_entries_by_hand(walks):
     ed = walks[2]
     trades, _ = S.run_way(ed, 1, RATES, UP)
     after = lambda t: next(i for i, b in enumerate(ed["M15"]) if b[0] > t["t_out"])
-    t = next(t for t in trades[1:] if ed["M15"][after(t)][0].month == t["t_in"].month)
+    t = trades[1]
     late = after(t)                  # one wild bar that closes back where it was
     wild = list(ed["M15"])
     wild[late] = (*wild[late][:3], wild[late][4] - 3 * t["risk"], wild[late][4])
     ed = dict(ed, M15=wild)
-    S.add_random(trades, ed, 1, RATES, UP, n=10 ** 9)                                     # every bar of the month
+    S.add_random(trades, ed, 1, RATES, UP, n=10 ** 9)                                     # every bar of the window
     q = ed["M15"]
     h1 = [b[0] for b in ed["H1"]]
     want = []
+    last = h1[h1.index(t["t_in"].replace(minute=0)) + 480] + timedelta(hours=1)
     for i, b in enumerate(q):
-        if (b[0].year, b[0].month) != (t["t_in"].year, t["t_in"].month) or i == t["fi"]:
+        if i <= t["fi"] or b[0] + Q > last:
             continue
         px, res = b[4], None
         end = h1[min(len(h1) - 1, h1.index(b[0].replace(minute=0)) + 120)]
@@ -364,6 +403,28 @@ def test_random_entries_by_hand(walks):
     assert len(want) > 500 and t["random"] == pytest.approx(sum(want) / len(want))
 
 
+def test_random_entries_use_the_planned_risk_and_the_sells_charge():
+    rows = [(990, 991, 985, 986), (955, 957, 951, 956)] + [(970, 970.5, 961, 970)] * 4000   # every bar dips 9: past the fill's 6, inside the plan's 12.8
+    for side, sides, yearly in (("long", UP, 0.075), ("short", DOWN, 0.025)):
+        q = [(T0 + i * Q, *r) for i, r in enumerate(rows)]
+        q = F.mirror(q) if side == "short" else q
+        bars = F.mirror(q) if side == "short" else q
+        t = {"side": side, "t_in": q[1][0], "fi": 1, "entry": 955.0, "stop": 949.0, "target": 1026.6, "risk": 12.8}
+        assert bars[1][1] == 955
+        S.add_random([t], {"M15": q, "H1": agg(q, lambda x: x.replace(minute=0))}, 1, RATES, sides, n=10 ** 9)
+        least, most = (0.0002 * 970 + n * 970 * yearly / 365 for n in (4, 8))               # 121 hours hold 5 to 7 nights
+        assert -most / 12.8 < t["random"] < -least / 12.8
+
+
+def test_random_entries_past_the_data_are_skipped(monkeypatch):
+    rows = TOUCH + [(965, 1030, 964, 1028)] + [(970, 971, 969, 970)] * 50 + [(970, 971, 900, 905)]
+    run = planted(rows, monkeypatch, n_tail=50)
+    ts, _ = run(1)
+    q = [(T0 + i * Q, *r) for i, r in enumerate(rows + [(970.0, 970.5, 969.5, 970.0)] * 50)]
+    S.add_random(ts, {"M15": q, "H1": agg(q, lambda x: x.replace(minute=0))}, 1, RATES, UP)
+    assert ts[0]["random"] is None
+
+
 def test_random_entries_stay_on_the_side_and_are_repeatable(walks, monkeypatch):
     ed = walks[1]
     half = ed["M15"][len(ed["M15"]) // 2][0]
@@ -376,6 +437,7 @@ def test_random_entries_stay_on_the_side_and_are_repeatable(walks, monkeypatch):
     assert seen and all(S.side_at(sides, t + Q) == (-1 if short else 1) for short, t, _ in seen)
     ends_at = [ed["M15"][xi][0] + Q for short, _, xi in seen if short]
     assert ends_at and max(ends_at) <= half                                               # none is held past the change
+    assert min(t for _, t, _ in seen) > min(t["t_in"] for t in trades)                    # and none starts before a fill
     first = [t["random"] for t in trades]
     S.add_random(trades, ed, 2, RATES, sides, n=50)
     assert [t["random"] for t in trades] == first
@@ -395,14 +457,40 @@ def test_decision_lines():
     assert S.decide(xs, 1)[1] == pytest.approx(F.bootstrap_upper_bound(xs, conf=0.90, iters=20000, seed=7))
 
 
+def hand_trade(year, side, r, rnd, days=2):
+    t0 = datetime(year, 6, 4, tzinfo=UTC)
+    return {"t_in": t0, "t_out": t0 + timedelta(days=days), "side": side, "entry": 1000.0, "risk": 10.0, "gross": r * 10 + 0.3, "fin": 0.1,
+            "spread": 0.2, "r": r, "random": rnd, "how": "stop" if r < 0 else "target"}
+
+
+def test_report_lines_say_what_they_show():
+    mine = {"STUDY": ([hand_trade(2008, "long", 3.0, 0.5)] * 8 + [hand_trade(2009, "short", -1.0, 0.5)] * 8, {"with": 16}),
+            "USED": ([hand_trade(2023, "long", 1.0, None)] * 8, {"with": 8})}
+    other = {"STUDY": ([hand_trade(2008, "short", -0.5, None)] * 3, {}), "USED": ([hand_trade(2023, "short", -0.7, None)] * 1, {})}
+    text = "\n".join(S.way_lines(1, mine, other, 200))
+    for want in ("**Way 1: GO ON** (line +0.20R). Average +1.000R over 24 trades", "67% are buys", "- 2006-2013: 16 trades, average +1.000R",
+                 "- 2022-2026: 8 trades, average +1.000R", "- Buys: 16 trades, average +2.000R", "- Sells: 8 trades, average -1.000R",
+                 "- Against the trend instead: 4 trades, average -0.550R", "Spread $0.50 flat: average +0.970R", "Spread 0.013% of price: average +1.007R",
+                 "Average cost 0.030R; days held, median 2.0; ended by stop 8, target 16", "worst drop 8.0R",
+                 "2008 +3.00R (8), 2009 -1.00R (8), 2023 +1.00R (8)", "- Counts 2006-2013: with 16", "- Counts 2022-2026: with 8"):
+        assert want in text, want
+    assert "minus random" not in text                                                     # 16 pairs is too few for a range
+    mine["USED"] = ([hand_trade(2023, "long", 1.0, 0.2)] * 8, {})
+    text = "\n".join(S.way_lines(1, mine, other, 200))
+    assert "average +0.400R; the pullback minus random +0.600R (90% range " in text and "24 trades)" in text
+    lo, hi = text.split("90% range ")[1].split("R, ")[0].split(" to ")
+    assert float(lo) < 0.6 < float(hi)
+
+
 def test_report_never_says_supported_and_decides_on_both_spans_together(walks, monkeypatch):
     monkeypatch.setattr(S, "MIN_N", 5)
     data = {"STUDY": walks[0], "USED": walks[2]}
-    lines = S.report_lines(data, RATES, {"STUDY": UP, "USED": UP}, ["head"], random_n=20)
+    sides = {"STUDY": UP, "USED": DOWN}
+    lines = S.report_lines(data, RATES, sides, ["head"], random_n=20)
     text = "\n".join(lines)
     assert "SUPPORTED" not in text and text.count("**Way ") == 2
     for way in (1, 2):
-        both = [t["r"] for e in data for t in S.run_way(data[e], way, RATES, UP)[0]]
+        both = [t["r"] for e in data for t in S.run_way(data[e], way, RATES, sides[e])[0]]
         word, top = S.decide(both, way)
         assert f"**Way {way}: {word}**" in text and f"{sum(both) / len(both):+.3f}R over {len(both)} trades" in text
 
@@ -458,6 +546,18 @@ def test_full_refuses_until_frozen_and_twice(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="a data file"):
         S.full(str(tmp_path))
     assert not (tmp_path / "m.json").exists() and not (tmp_path / "r.md").exists()
+
+
+def test_full_leaves_its_marker_and_report_and_runs_once(tmp_path, monkeypatch, walks):
+    for name, v in dict(MARKER=str(tmp_path / "m.json"), REPORT=str(tmp_path / "r.md"), SPEC_SHA=S.H.sha(S.SPEC), CODE_SHA=S.code_now(), DATA_SHA={}, MIN_N=5,
+                        data_now=lambda a: {}, load_bars=lambda a: {"STUDY": walks[0], "USED": walks[2]}, load_rates=lambda a: RATES,
+                        load_sides=lambda a: {"STUDY": UP, "USED": UP}, DRAWS=200).items():
+        monkeypatch.setattr(S, name, v)
+    S.full("x")
+    assert S.SPEC_SHA in (tmp_path / "m.json").read_text() and "**Way 2: " in (tmp_path / "r.md").read_text()
+    (tmp_path / "r.md").unlink()
+    with pytest.raises(SystemExit, match="runs once"):
+        S.full("x")
 
 
 def test_code_pins_are_exactly_the_project_files_the_run_loads():

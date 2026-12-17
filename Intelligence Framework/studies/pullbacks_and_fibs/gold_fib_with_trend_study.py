@@ -29,9 +29,73 @@ import gold_slow_trend_study as T  # noqa: E402  GST-1: the monthly side
 F, H, PT, UTC, Q = P.F, T.H, P.PT, P.UTC, P.Q
 ROOT = study_paths.PROJECT_ROOT
 SPEC = os.path.join(ROOT, "docs", "specs", "gold_fib_with_trend_spec.md")
-SPEC_SHA = None                                     # set at the freeze
-DATA_SHA = None
-CODE_SHA = None
+SPEC_SHA = "6234da8d3350bdb59af9aee2bcdef70660327aa8e284e115963f7cd743f1ecbd"   # frozen Thu 17 Dec 2026, after review
+DATA_SHA = {
+    "desk_rules_history/recent_XAU_USD_D.csv":
+        "7a48170b75001dc2f773e6a46bd146f2d9aafab90300800f30ce4fa3d3d2bd87",
+    "gold_m15_study/XAU_USD_M15_STUDY.csv":
+        "0af8f2e7e0b68695168ce7e617c15dfecdeddf80e6cc29e8c8076c605f13bb59",
+    "gold_slow_trend/gold_usd_1975_2005.csv":
+        "01c334a531815306bcb3021f1d84d620b994fa6075ba44712f57aac501a72299",
+    "gold_slow_trend/source/tbill_monthly.csv":
+        "cd90d6955a67d481e0a6cab3a8e89fefb68ec90ed583efda73918340cd4ef3ab",
+    "gold_subhourly_used/XAU_USD_M15_USED.csv":
+        "ccc62418068d6f80fde399643b756638750fdd33c05a78bb9f1d882761ddc7f3",
+    "leg_data/modern/XAU_USD_D.csv":
+        "3f78111011d647aa223e51984249e805534747cdf9ecfe12c0fd74f4e0493f0a",
+    "leg_data/modern/XAU_USD_H1.csv":
+        "f57466f89b9e1ee8f5bb4f85967ab018a0a57b6ec325df2271afc0579fac2ef0",
+    "leg_data/modern/XAU_USD_H4.csv":
+        "4b47947d319735a068560e2e20411426cbeb286fdb751e2e5e57a10c39a96892",
+    "leg_data/study/XAU_USD_D.csv":
+        "fddf38296c7dbc81ac01d6c89d88ad87232d995d25a9daf16317e79ca12d78f7",
+    "leg_data/study/XAU_USD_H1.csv":
+        "fc99aa0d6965daf55ecf182244b5d345641579f3f75ae0acd351001b792cddd6",
+    "leg_data/study/XAU_USD_H4.csv":
+        "6653f34f6f2894e7eef1fb9df754cda9d05e86289db1b3013cc99a94b165d4c3",
+    "us_events_2005_2013/raw/fred/fred_DFEDTAR.csv":
+        "323b6d9fb014cdd8b39eab02025bb37111e9497c75fdd24ea1731ed3f360376c",
+    "us_events_2005_2013/raw/fred/fred_DFEDTARU.csv":
+        "8bf90ca4b8af7803315cec97a19bc1547e3369212d5dadcb01f4021eda4e8080",
+}
+CODE_SHA = {
+    "desks/__init__.py":
+        "53199c4a37e05fa8eeb8d115cdbf2f65af8976592b497896bbf79fd39df7f28b",
+    "desks/chart.py":
+        "319f5e2a7d505c464870c255e011752aa8a8a1adb537eba07d5f624b4a870e7c",
+    "desks/dollar.py":
+        "1d65ca7a2d604ccb7a2a1d0e135a862461aa3b8e8222a8be03e0084603f0ad63",
+    "desks/positioning.py":
+        "a58a3b61b34b69915b92999bb213a0f2b88e1ca8657c56f26560c2e25b6b9681",
+    "desks/rates.py":
+        "a55ee6b9322842159af2a934f3abfe84f7f1f12e936da8dff3e9e185f07c11b9",
+    "desks/report.py":
+        "15cb74cf8dc9f92a18565b3edec1e245de68d910af549dff4bf9d0badcec8653",
+    "desks/sources.py":
+        "ee2fe4569790c6f166f559d4ab592e88a6773732462e1f9130aba6de37b0fa43",
+    "display_time.py":
+        "e25d24d839fd80e22b7e542214e9e73e61fbbfd78c4fffce7f2841458fa775b3",
+    "foundation/tools/power_check.py":
+        "dd4faa85a36a0ce4da71addc2902ec2986fe750523cf6d6d7fb797f6f2ba8145",
+    "ledger_io.py":
+        "8f73c449cde8b1e6cdd8305433b8ab4a89ad89a6892315df57c6af76fbb4ca05",
+    "oanda_feed.py":
+        "f965b9b4a9dd686bfee75bb0559a1f07e8b8acd34e71cf02f81091938878e7c9",
+    "studies/pullbacks_and_fibs/gold_fib_retest_study.py":
+        "afa2c1ce67f01c72d12d989afbcfa5299d6c8dd73177a4b68e6cd273dcce1f3a",
+    "studies/pullbacks_and_fibs/gold_pullback_fib_study.py":
+        "cbf592eb6232bb7c26fa286c1715d4ee66f94969bec748ae247577c502b7af90",
+    "studies/rule_screens/desk_rules_history_study.py":
+        "181b71c90f31fe88f12105a7fe02149cefe0dd1227a5260c2bec770d128b8d24",
+    "studies/rule_screens/gold_slow_trend_study.py":
+        "1de99cd45b18b1f96a1972f19d449089f900b3c846ff83170e4074f903377c49",
+    "studies/shared_tools/gold_rule_costs.py":
+        "eb0e1f87460112f56703068b78f201c8d7c86c146ef82e8fc912e1b38b4fd817",
+    "studies/shared_tools/history_study_convert.py":
+        "584ff76da113d3ab8d8eae277f95b6596981badfb8923634063b87de044ea553",
+    "studies/shared_tools/study_paths.py":
+        "ee54af98a6cae13b4c6ccd0e9145d9225905df695c6c82d576b186eeb53b9ba6",
+}
 RUN_DIR = os.path.join(os.path.expanduser("~"), "intel_study_archives", "gold_fib_with_trend")
 MARKER, REPORT = os.path.join(RUN_DIR, "gpf4_run_started.json"), os.path.join(RUN_DIR, "gpf4_result.md")
 BARS = {("STUDY", "M15"): "gold_m15_study/XAU_USD_M15_STUDY.csv", ("USED", "M15"): "gold_subhourly_used/XAU_USD_M15_USED.csv",
@@ -52,6 +116,7 @@ LINE = {1: 0.20, 2: 0.25}                           # the average R a trade wort
 SPREAD_PCT = 0.0002                                 # of price, round trip
 OTHER_SPREADS = (("$0.50 flat", 0.50, None), ("0.013% of price", None, 0.00013))
 DRAWS, SEED, CONF, MIN_N, RANDOM_N = 20000, 7, 0.90, 20, 200
+WINDOW = 480                                        # random entries: this many 1-hour bars after the fill
 FAR = 1e9                                           # Way 2 has no target
 
 
@@ -118,7 +183,7 @@ def last_bar(way, i, q_times, h1_times, change):
     """(index of the bar whose close ends the trade at the latest, why). Past the end of the data: len(q_times)."""
     k = bisect.bisect_right(h1_times, q_times[i]) - 1 + HOLD[way]
     xi = bisect.bisect_right(q_times, h1_times[k] + F.H1BAR - Q) - 1 if k < len(h1_times) else len(q_times)
-    if way == 2 and change != F.NEVER:
+    if way == 2 and change <= q_times[-1] + Q:          # a change after the last price is not known to have been reached
         c = bisect.bisect_right(q_times, change - Q) - 1
         if i <= c < xi:
             return c, "side change"
@@ -190,16 +255,16 @@ def run_way(ed, way, rates, sides, spread=None, against=False, mode="full"):
 
 
 def add_random(trades, ed, way, rates, sides, n=RANDOM_N, seed=SEED):
-    """t["random"]: the average result of n entries at random 15-minute closes of the same calendar month, taken the
-    same way round while the side was the trade's own, with the trade's stop and target distances, exits and costs."""
+    """t["random"]: the average result of n entries at random 15-minute closes in the WINDOW hours after the trade's fill,
+    while the side was the trade's own, with the trade's stop and target distances, exits and costs. Never before the
+    fill: those days are known to hold a rise that fell back, which is no fair comparison (spec 2.9.6)."""
     rng, q = random.Random(seed), ed["M15"]
     q_times, h1_times = [b[0] for b in q], [b[0] for b in ed["H1"]]
-    spaces, month = {"long": q, "short": F.mirror(q)}, {}
-    for i, t in enumerate(q_times[:-1]):
-        month.setdefault((t.year, t.month), []).append(i)
+    spaces = {"long": q, "short": F.mirror(q)}
     for tr in trades:
         own, bars, got = 1 if tr["side"] == "long" else -1, spaces[tr["side"]], []
-        pool = [i for i in month[tr["t_in"].year, tr["t_in"].month] if i != tr["fi"] and side_at(sides, q_times[i] + Q) == own]
+        end = h1_times[min(bisect.bisect_right(h1_times, tr["t_in"]) - 1 + WINDOW, len(h1_times) - 1)] + F.H1BAR
+        pool = [i for i in range(tr["fi"] + 1, bisect.bisect_right(q_times, end - Q)) if side_at(sides, q_times[i] + Q) == own]
         for i in pool if n >= len(pool) else rng.sample(pool, n):
             entry, t_in = bars[i][4], q_times[i] + Q
             xi, _ = last_bar(way, i, q_times, h1_times, next_change(sides, t_in, own))
@@ -224,7 +289,7 @@ def brief(rs):
     if len(rs) < 2:
         return f"{len(rs)} trades"
     return (f"{len(rs)} trades, average {statistics.fmean(rs):+.3f}R, winners {sum(r > 0 for r in rs) / len(rs):.0%}, "
-            f"without the best {statistics.fmean(sorted(rs)[:-1]):+.3f}R, worst run of losses {F.max_drawdown(rs):.1f}R")
+            f"without the best {statistics.fmean(sorted(rs)[:-1]):+.3f}R, worst drop {F.max_drawdown(rs):.1f}R")
 
 
 def way_lines(way, by_era, others, random_n):
@@ -235,7 +300,7 @@ def way_lines(way, by_era, others, random_n):
     if word == "TOO FEW":
         return L + [f"**Way {way}: TOO FEW** ({len(rs)} trades; {MIN_N} needed)"]
     L += [f"**Way {way}: {word}** (line {LINE[way]:+.2f}R). Average {statistics.fmean(rs):+.3f}R over {len(rs)} trades, top of the range {top:+.3f}R; "
-          f"median {statistics.median(rs):+.3f}R, spread of results {statistics.stdev(rs):.2f}R.", "", f"- All: {brief(rs)}"]
+          f"median {statistics.median(rs):+.3f}R, spread of results {statistics.stdev(rs):.2f}R.", "", f"- All: {brief(rs)}; {sum(t['side'] == 'long' for t in ts) / len(ts):.0%} are buys"]
     L += [f"- {TITLE[era]}: {brief([t['r'] for t in by_era[era][0]])}" for era in ERAS]
     L += [f"- {name}: {brief([t['r'] for t in ts if t['side'] == side])}" for name, side in (("Buys", "long"), ("Sells", "short"))]
     L += [f"- Against the trend instead: {brief([t['r'] for era in ERAS for t in others[era][0]])}"]
@@ -247,7 +312,7 @@ def way_lines(way, by_era, others, random_n):
     diff = [a - b for a, b in d]
     if len(diff) >= MIN_N:
         lo, hi = (f(diff, conf=0.95, iters=DRAWS, seed=SEED) for f in (F.bootstrap_lower_bound, F.bootstrap_upper_bound))
-        L += [f"- Random entries on the same side ({random_n} a trade): average {statistics.fmean(b for _, b in d):+.3f}R; the pullback minus random "
+        L += [f"- Random entries on the same side in the next {WINDOW} hours of trading ({random_n} a trade): average {statistics.fmean(b for _, b in d):+.3f}R; the pullback minus random "
               f"{statistics.fmean(diff):+.3f}R (90% range {lo:+.3f} to {hi:+.3f}R, {len(d)} trades)"]
     years = sorted({t["t_in"].year for t in ts})
     L += ["- By year: " + ", ".join(f"{y} {statistics.fmean(v):+.2f}R ({len(v)})" for y in years for v in [[t["r"] for t in ts if t["t_in"].year == y]])]
@@ -257,7 +322,9 @@ def way_lines(way, by_era, others, random_n):
 def report_lines(data, rates, sides, head, random_n=RANDOM_N):
     L = ["# GPF-4 result: pullback entries on the 12-month trend's side", "", *head, "",
          "STOP means the average a trade would need to be worth having is unlikely. GO ON means only that it is not ruled out: these prices were "
-         "seen before, so nothing here can show that the setup works. Costs are placeholders."]
+         "seen before, so nothing here can show that the setup works. Costs are placeholders.", "",
+         "Way 1 is too weak a test to prove anything (M41); the owner allowed it as a screen. From results already published, GO ON was its likely "
+         "answer before the run, so a GO ON for Way 1 is little news (spec, Part 1)."]
     for way in WAYS:
         mine = {era: run_way(data[era], way, rates, sides[era]) for era in ERAS}
         for era in ERAS:

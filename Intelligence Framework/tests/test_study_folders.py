@@ -103,7 +103,7 @@ def test_every_exempt_file_exists():
 
 def test_mutation_scripts_find_their_study():
     scripts = [p for p in _study_files() if p.endswith("_mutants.py")]
-    assert len(scripts) == 7
+    assert len(scripts) == 8
     for p in scripts:
         src = open(p).read()
         assert '"studies/' not in src and "'studies/" not in src, p

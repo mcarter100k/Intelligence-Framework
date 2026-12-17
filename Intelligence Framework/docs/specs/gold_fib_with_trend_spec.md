@@ -1,7 +1,7 @@
 # GPF-4: your pullback entries, only in the direction of the 12-month trend (plan, 17 Dec 2026)
 
 **Status: APPROVED by the owner, 17 Dec 2026: "yes, approved, include both ways, go ahead".** Way 1 runs as a STOP or GO ON
-screen, an exception to the too-weak-to-run rule (M41) that the owner allowed. Not yet frozen or run. Part 1 is written to be read on its
+screen, an exception to the too-weak-to-run rule (M41) that the owner allowed. **FROZEN 17 Dec 2026, before any result:** this file, the data and the code are pinned by sha256 in the runner. It runs once. Part 1 is written to be read on its
 own. Part 2 is the detail for the builder; 2.9 lists what was settled while building, before any result.
 
 ---
@@ -27,7 +27,7 @@ November and December. So this would change which trades you take, not just tidy
 We already split your setup by trend once, using gold's 13-week direction (tests from 7 December). R is the
 amount you risk on a trade: if you risk $100, +0.06R is $6.
 
-| An order waiting at 38.2%, 2006–2013 and 2021–2026 | Trades | Average |
+| An order waiting at 38.2%, 2006–2013 and 2021–2026, after costs ($0.50 spread) | Trades | Average |
 |---|---|---|
 | With the 13-week direction | 324 | +0.06R |
 | Against it | 283 | −0.08R |
@@ -91,6 +91,10 @@ to early 2006. It needs its own plan, your separate yes to the purchase, and a l
 
 - In the early years gold futures may have traded only part of the day, which could change what a 4-hour candle is. Not checked.
 - The file would also hold 2014–2021, the years you want kept shut. We would remove them unread, as we did with the Perth file.
+
+**One catch, found by the reviewer before the run.** That table is right for trades nobody has seen. We have seen most of these. About 8 in 10 are
+buys, and buys did well, so Way 1 will probably get GO ON: its chance of STOP is nearer 1 in 6, whatever the truth is. So a STOP for
+Way 1 would be real news, and a GO ON would be very little news.
 
 ## What I expect
 
@@ -169,9 +173,9 @@ Planning numbers: Way 1 about 290 (R53's order took 62% of its most possible), W
   about 0.5: 0.21R at 25 trades a year and SD 2.1R; 0.26R at 13 a year and SD 1.85R. Rounded, and fixed now.
 - Planning on those counts, Way 1 stops if its average comes in below about +0.04R, and Way 2 below about +0.06R.
 
-**Reported beside it, never deciding:** each span; buys and sells apart; the trades against the trend; the average without the best trade; worst
-run of losses; exits by kind; days held; the other costs; by year. And **random entries:** for each trade, 200 entries at random 15-minute closes
-of the same calendar month, same side, stop and exit distances and costs, averaged. Trade minus random shows what the pullback adds to being on the trend's side.
+**Reported beside it, never deciding:** each span; buys and sells apart; the trades against the trend; the average without the best trade; the worst
+drop; exits by kind; days held; the other costs; by year. And **random entries:** for each trade, 200 entries at random 15-minute closes
+in the 480 hours of trading after its fill, same side, stop and exit distances and costs, averaged. Trade minus random shows what the pullback adds to being on the trend's side.
 
 ## 2.6 Strength of the test (M40, M41)
 
@@ -215,9 +219,12 @@ GTP-1 (`gold_trend_pullback_spec.md`) stays shelved. It used a 6-month trend, on
 3. **1:3 rule (Way 1)** uses this plan's spread, not $0.50. The other spreads re-price the same trades.
 4. **Way 2 has no limit on stop distance.** GPF-1's 1.5 ATR limit was for signal entries; here the wide stop is the point.
 5. **Both ways** drop a setup whose price reaches the −0.27 target before ever pulling back, as GPF-1 does.
-6. **Random entries** are drawn without repeats from 15-minute closes in the calendar month of the trade's entry while the side was the trade's own. They use the trade's
-   own stop and target distances in dollars, its exit rules and its costs. One that runs past the data is skipped.
-7. **A trade still open when a span's data ends** is counted and left out.
+6. **Random entries** are drawn without repeats from 15-minute closes in the 480 archive hours after the trade's fill, while the side was the trade's own. They use the trade's
+   own stop and target distances in dollars, its exit rules and its costs. One that could run past the data is skipped. (First written as "the same calendar month", as R53 did. The
+   review showed that is unfair: days before the fill are known to hold a rise that fell back. On made-up prices with no edge it flattered Way 2 by +0.08R. The
+   new window gives −0.005R (SE 0.009) for Way 2 and +0.005R (SE 0.010) for Way 1 on fine made-up prices, where zero is right.)
+7. **A trade still open when a span's data ends** is counted and left out, even if a side change is on the calendar after the last price. A trade stopped before the end is kept, as R53 did;
+   that leans against the setup by at most one trade a way in each span.
 8. **The weekend rule** is applied to all four timeframes of 2006–2013, each together with the daily bars, as GFH-2 did. 2021–2026 goes through the same code.
 9. **Final counts, by the runner with the weekend rule** (17 Dec 2026, no results, project UNCHANGED by hash). They replace 2.4's:
 
@@ -228,3 +235,7 @@ GTP-1 (`gold_trend_pullback_spec.md`) stays shelved. It used a 6-month trend, on
    | Buys among the most, Way 1 | 243 | 139 | 382 (79%) |
 
 10. **Check passed:** on GPF-1's own files with no filter and $0.50, Way 1 is its resting order trade for trade (350 trades, +0.013R; 275 trades, −0.039R).
+11. **Independent review, 17 Dec 2026:** nothing Critical, 3 Important, 6 Minor, "freeze after fixes". No look-ahead found. The reviewer rewrote the trade loop from this plan and matched about
+    4,400 made-up trades. Fixed: Way 2 trades open at the data's end (item 7), the random entries (item 6), what Way 1's STOP table means (Part 1), the report's wording, and 22 faults
+    the tests had let through. No decision line, stop, exit, cost or date changed. The runner's hash is in the freeze commit's message.
+12. **M41 at this plan's costs:** R53's +0.063R was at $0.50. The reviewer puts it near +0.09R at 0.02% of price, upper bound near +0.25R. Still below +0.31R, so 2.6 stands.
