@@ -5,7 +5,7 @@ every gold study the framework has run. Each line carries its evidence label
 and source, so you can tell what has been earned from what is still belief.
 
 > **Read this first.**
-> - **No gold edge has been proven.** Five gold entry tests have been
+> - **No gold edge has been proven.** Six gold entry tests have been
 >   run properly. R49 (the morning window) was REFUTED. R52 (FRT-1, the
 >   owner's break-and-retest with Fibonacci −0.27 targets) was INCONCLUSIVE
 >   in both cells, and did worse than random entries in the same direction.
@@ -14,7 +14,9 @@ and source, so you can tell what has been earned from what is still belief.
 >   R54 (GPF-2) asked the same of the 5-minute, 30-minute and 1-hour
 >   charts: no signal beat simply resting an order at 38.2%. R55 (GPF-3)
 >   tried the owner's 5- or 30-minute structure entry with a stop under
->   the structure: it did not beat the resting order either.
+>   the structure: it did not beat the resting order either. **R64 (GPF-4)
+>   took the pullback only on the 12-month trend's side: +0.41R a trade on
+>   prices already seen. Promising, not proven.**
 > - **Gold is not tradeable on the OANDA account** (team ruling J5). Every
 >   cost below is a stand-in until a venue is chosen.
 > - **Most of the history behind these facts is 2021–2026, already looked at
@@ -118,6 +120,10 @@ Labels: **TESTED** (pre-registered rule, honest N, verdict), **DESCRIPTIVE**
   signal made −0.11R (A, 127 trades) and −0.10R (C, 64). The target was hit
   15–18% of the time, against about 20% needed at 4:1. TESTED, INCONCLUSIVE,
   R53.
+- **Taken only on the 12-month trend's side, the same order made +0.41R a trade**
+  (316 trades, 29% winners, up to 13 losses in a row), and **−0.25R against it**
+  (320). Buys carried it; sells with the trend made +0.08R. Screened on prices
+  already seen: GO ON, not proven. R64.
 
 ## 6. Structure and precise entries
 
@@ -254,7 +260,7 @@ The other drivers on the list are still UNTESTED by us.
   years below a high.
 - Much of the short side's gain is interest paid to shorts. Without it the Sharpe is 0.28, so a broker's terms matter.
 - In May 2022–2026 holding gold did better, and the rule's shorts lost.
-- It says which side to be on for a month. It does not say where to enter, and no entry has been tested with it.
+- It says which side to be on for a month. It does not say where to enter. The one entry tested with it is the owner's 38.2% pullback (R64): promising, not proven.
 
 ## 11. Ideas already closed (don't re-test without a new angle)
 
@@ -281,7 +287,9 @@ The other drivers on the list are still UNTESTED by us.
    (R53): INCONCLUSIVE. Every entry chart from 5 minutes to 1 hour, as GPF-2
    (R54): none beat the resting order. **Done 2026-12-08:** the 5- and
    30-minute structure entry with a structure stop, as GPF-3 (R55): did
-   not beat the resting order.
+   not beat the resting order. **Done 2026-12-17:** the resting order only on
+   the 12-month trend's side, as GPF-4 (R64): GO ON. Next: the same frozen
+   rule on prices nobody has seen.
 2. **A venue** (Phase E). Without one, no gold verdict can be acted on.
 3. **News reactions** (GNC-1; R57 now gives the stand-aside window and
    the spread spike) and **falls vs rallies**.

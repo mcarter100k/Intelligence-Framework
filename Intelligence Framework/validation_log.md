@@ -4504,3 +4504,45 @@ calendar is protected and unchanged. Fix to be proposed separately.
 - The first scheduled line: Mon 4 Jan 2027 from 4:00 AM PT, one OK row for 2027-01 in `trend_record.csv`.
 - The first result: Mon 1 Feb 2027 from 2:05 PM PT, one row for 2027-01 in `trend_results.csv`.
 - The Sunday heartbeat's line: "trend record: not started; the first line is due Mon 04 Jan 2027 4:00 AM PT", from the first Sunday after install.
+
+## 2026-12-17 — GPF-4 RESULT (R64): the owner's pullback on the 12-month trend's side — GO ON, both ways, not proven
+
+Owner: "yes, write the plan for my pullback entries", then "yes, approved, include both ways, go ahead". Spec
+`docs/specs/gold_fib_with_trend_spec.md`, frozen 0f6a7e2; runner sha256 f4388fbd…c859. A screen on prices already seen:
+it could say STOP or GO ON, never SUPPORTED. Way 1 ran as an owner-approved exception to M41.
+
+| | Trades | Average | Top of the 90% range | Line | Answer |
+|---|---|---|---|---|---|
+| Way 1, the owner's stop and target | 316 | +0.408R | +0.575R | +0.20R | **GO ON** |
+| Way 2, stop under the whole move, up to 480 hours | 149 | +0.362R | +0.580R | +0.25R | **GO ON** |
+| Against the trend, Way 1 / Way 2 (described only) | 320 / 155 | −0.251R / −0.286R | | | |
+
+| # | Claim | Status | Evidence | Could it fail? |
+|---|---|---|---|---|
+| 1 | The numbers are computed as the plan says | VERIFIED | The reviewer's separately written trade code gives the same 316 and 149 trades on the real prices; 145 of 145 monthly sides match a hand calculation | The same comparison caught a real fault before the freeze (below) |
+| 2 | The setup code is R53's | VERIFIED | No filter, $0.50: R53's 350 and 275 trades, trade for trade | A changed rule breaks the match |
+| 3 | The tests catch breakage | VERIFIED | 79 planted faults, 0 survived, clean copy passing first and last | Earlier rounds had 5, then 1 survivor; each got a test |
+| 4 | The setup pays with the trend | **NOT SHOWN** | Seen prices, mostly buys, placeholder costs. Sells with the trend +0.08R | Needs prices nobody has looked at |
+
+- **My forecast was wrong.** The plan said Way 1 was "most likely too small to be worth it", and the known figures pointed to about +0.13R. It came in at +0.41R.
+- **Way 1 is steadier than Way 2.** Way 2 without its best 10 trades is −0.02R, and it did not clearly beat random same-side entries (+0.16R, range −0.07 to +0.40).
+- **Hard to live with:** 29% of Way 1 trades win, and the longest losing streak was 13.
+
+### The independent review, before the freeze
+Nothing Critical, 3 Important, 6 Minor. Fixed: Way 2 booked a trade still open at the data's end as a "side change"; the random entries came from the
+whole calendar month and flattered Way 2 by +0.08R on made-up prices with no edge (now zero within error); Part 1 now says Way 1 was likely to get GO ON. 22 new faults added.
+
+### Reality gate (Gate 2), 2026-12-17
+`reality_run.py --no-env --code <worktree> script gold_fib_with_trend_study.py full`: exit code 0, `project files : UNCHANGED (verified by hash)`,
+stderr empty. Verbatim output: `studies/pullbacks_and_fibs/gold_fib_with_trend_result.md`. The sealed years were not read.
+
+### A rule I broke
+Commit 53c675c (the first build, on the branch) was made after running only this study's tests, not the full suite. The next full run failed one
+house-rule test about fault scripts. Fixed before the freeze commit, which followed a green full run (1548 passed, 5 skipped).
+
+## 2026-12-17 — Gate 3: the desks' first scheduled run CLEARED; the trend record merged and installed
+
+- **Desks, OBSERVED:** launchd ran them at 3:35 AM PT on Thu 17 Dec. Six rows, all OK, in `desk_reports.csv`; positioning compares Mon 14 Dec with Tue 8 Dec, as expected. The
+  BRIEFING followed at 3:45 AM PT. This clears the first-run item only; Mon 21 Dec's positioning row and Sunday's heartbeat are still PENDING.
+- **Trend record:** merged 7c59caf (owner: "yes, merge, push and install after the desks finish'"), suite on main 1508 passed, 2 skipped, pushed, installed. Six jobs loaded. The new
+  job ran at install and again at 4:00 AM PT (runs 1, then 2), wrote nothing, and reports its first line due Mon 4 Jan 2027 4:00 AM PT. No ledger changed during the install (hashes).
