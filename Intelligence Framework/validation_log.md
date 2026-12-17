@@ -4402,3 +4402,61 @@ outside stages 1 and 2. Release surprises went the textbook way 3 times out of
   `foundation/build_skill.sh` is run.
 - DRH-2 (release surprises): check the past-forecast data and its terms
   first, then its own spec.
+
+## 2026-12-17 — GST-1 RESULT (R63): gold's own 12-month direction paid, after placeholder costs (branch `feat/gold-slow-trend`, not merged)
+
+**Result: SUPPORTED**, the first gold rule in this project to be. Not
+VALIDATED. Spec `docs/specs/gold_slow_trend_spec.md` rev 2, frozen at
+`fde2f55` before any rule result was computed; run once, 12:15 AM PT. Full
+report: `studies/rule_screens/gold_slow_trend_result.md`.
+
+| Check (all five needed) | Result | Passes |
+|---|---|---|
+| 1976–2005 above zero after costs | +5.96% a year above bills, Sharpe +0.53 (90% +0.26 to +0.80), p 0.0013 | yes |
+| Both halves | +7.50% to 1990, +4.42% after | yes |
+| Without its best 12 months | +2.76% | yes |
+| Against copies shifted in time | beat all 334 | yes |
+| 2006–2013 and May 2022–2026 | +8.34% over 143 months | yes |
+
+**What weakens it.**
+- **Interest on shorts.** 210 of 358 months are short. If the broker pays no
+  interest on them, the 1976–2005 Sharpe is 0.28, not 0.53.
+- **Few independent bets.** 26 stretches in 30 years; 13 made money. The best
+  four, 51.5 months of typical risk, are about five sixths of the net total.
+- **Recent years.** In May 2022–2026 it made less than holding gold at the
+  same sizing (Sharpe 0.54 against 0.93), and its 9 short months lost 1.1% a month.
+- **Long losing spells.** Worst drop 29%; 74 months below an earlier high.
+- **Partly blind.** Gold's 1980 peak and decline are common knowledge, and
+  papers cover 1985 on. Luck passes these checks up to 3.5% of the time.
+- **Costs are placeholders.** No broker is chosen.
+
+| # | Claim | Status | Evidence | Could it fail? |
+|---|---|---|---|---|
+| 1 | The runner computes the rule as written | VERIFIED | The reviewer's own version matched all 501 decisions; a third version, written after the run, gives the same +5.96% and 0.527 | 72 of 72 planted faults caught by the tests |
+| 2 | The result is not a Perth Mint data error | VERIFIED | The same rule on London's fixes: +5.79%, Sharpe 0.48; 2 of 358 directions differ. After the fact, not part of the verdict | A separate source with its own errors |
+| 3 | The frozen spec, data and code are what ran | VERIFIED | Hashes in the result and the marker | The runner refuses a changed file (tested) |
+| 4 | Nothing sealed was read | VERIFIED | Rows after 2005 were dropped in the download; the reader refuses 31 Dec 2013 to 26 Apr 2021 | Tested at both edges |
+| 5 | It will pay from here | NOT CLAIMED | Needs a frozen forward log | n/a |
+
+### Reality gate (Gate 2), 2026-12-17 12:15 AM PT
+`reality_run.py script <worktree>/studies/rule_screens/gold_slow_trend_study.py
+full <archives> --code <worktree>`: exit code 0, `project files : UNCHANGED
+(verified by hash)`; the report was read in full, one verdict, no traceback.
+
+### The review before the freeze
+Nothing Critical, 5 Important, 6 Minor, "freeze after fixes". All Important
+findings fixed first. The main one: a bad Perth Mint price on 30 Apr 1986, a
+decision day, flipped that decision. Nine such prices are now dropped by a rule
+against London's fixes, written before any result.
+
+### The sealed years stay shut
+The rule qualifies to ask for the exam, but 7.3 years would see a true Sharpe
+of 0.5 only about 38% of the time (one-sided 5%, normal approximation). M40
+says not to spend it on that. A forward log is the better next proof.
+
+### Also merged since the last entry
+- `a70d28a`: DRH-1 (R62). Full suite on main: 1350 passed, 1 skipped, 3 deselected; pushed.
+- `dafe5e2`: the desks' page now ends "Use the facts, not the leans. Tested on
+  gold's history, the leans did not predict gold's next move…" (owner: "yes, merge
+  the new last line and push it"). Suite on main 1350 passed, 1 skipped, 3 deselected; pushed. This closes
+  the wording item left open by R62.
