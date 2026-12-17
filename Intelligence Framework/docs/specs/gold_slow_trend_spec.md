@@ -1,8 +1,11 @@
-# GST-1: does gold's own 12-month direction pay, after costs? (DRAFT rev 0)
+# GST-1: does gold's own 12-month direction pay, after costs? (rev 1)
 
-**Status: DRAFT, 16 Dec 2026. Not frozen, not reviewed, not built, not run.** No
-rule result has been computed. Owner: "i will manually tarde gold. more markets
-later, mastter gold now."
+**Status: rev 1, 17 Dec 2026. Built and tested; not yet reviewed, frozen or run.** No
+rule result has been computed. Owner, 16 Dec 2026: "i will manually tarde gold. more
+markets later, mastter gold now", then "yes, approved, long and short".
+
+Rev 1 settles what the build needed: exact entry and exit days, the months each span
+holds, how every check is computed, and the simulated chance of each verdict.
 
 ## 1. Why
 
@@ -17,12 +20,15 @@ later, mastter gold now."
 
 ## 2. The rule (one rule, nothing searched)
 
-- **When:** once a month, using prices up to the month's last weekday with a price.
-  Act at the next weekday's price.
-- **Direction:** gold's return over the past 12 months, minus the Treasury bill
-  return over the same 12 months. Above zero: long. Below zero: short.
-- **Size:** equal risk. Position = 10% a year ÷ gold's volatility over the past 60
-  priced weekdays, capped at 1.5 times the account.
+- **When:** decided on the last priced weekday of a month. Entered at the next priced
+  weekday, held until the first priced weekday after the following month ends, when the
+  next decision takes over. No gaps and no overlaps.
+- **Direction:** gold's return from the same month's last price a year earlier, minus the
+  Treasury bill return compounded over those 12 months. Above zero: long. Below: short.
+- **Size:** equal risk. Position = 10% a year ÷ gold's yearly volatility over the past 60
+  daily changes (× √252), capped at 1.5 times the account.
+- **No view:** if the price a year earlier is missing, cash. This happens twice, for the
+  decisions of Jan and Feb 2007, because our gold starts on 20 Mar 2006.
 - **Between months:** no change, no stop. This tests the direction, not trade
   management. A stop is a later question with its own id.
 
@@ -35,7 +41,8 @@ picked that way proves little.
 - **Holding gold:** a long pays the Treasury bill rate and a short receives it, plus a
   broker's markup of **1% a year** on the position, against you either way. Shown also
   at 0% and 2.5%.
-- **Trading:** 0.05% of the amount traded at each change.
+- **Trading:** 0.05% of the amount traded at each change, counted from one month's position to
+  the next. Profit or loss changing the position's size inside a month is ignored.
 - These are placeholders. No broker is chosen, and neither OANDA account can trade gold
   (checked 16 Dec 2026), so no verdict here is a licence to trade.
 
@@ -47,7 +54,13 @@ picked that way proves little.
 | **B: 2006–2013**, and **May 2022–2026** | Our OANDA gold, as in DRH-1 | Yes, many times. A light check |
 | 2014 – 26 Apr 2021 | **Sealed. Not read** | The first year after it only fills the look-back |
 
-Saved in `~/intel_study_archives/gold_slow_trend/source/`, with hashes. The Perth Mint
+**Months held (counted, no outcomes):** span A 358, entered 2 Feb 1976 to 1 Nov 2005 (149 long, 209
+short, 26 stretches). Span B 89, entered 3 Jul 2006 to 1 Nov 2013 (66 long, 21 short, 2 no view), and
+54, entered 2 May 2022 to 1 Oct 2026 (45 long, 9 short). It ends there because bill returns are published to
+Oct 2026.
+
+Bills: the one-month Treasury bill return in Kenneth French's data library. Built by
+`studies/getting_data/gold_slow_trend_data.py` into `~/intel_study_archives/gold_slow_trend/`; hashes are pinned at the freeze. The Perth Mint
 file runs to 2015; rows after 2005 were dropped during the download, never saved or shown.
 
 **Checked so far (prices and faults only, no returns by direction):**
@@ -65,6 +78,7 @@ file runs to 2015; rows after 2005 were dropped during the download, never saved
    one-day jump of 11–20%. Use the same day's rate when it differs from the previous one by over 5%.
 2. One-day exchange-rate errors (8 Dec 1988: 0.8275 between 0.8640 and 0.8677): drop a rate
    over 3% away from both neighbours when the neighbours agree within 1%.
+   This also fires on 19 and 21 Feb 1985, when the currency was falling fast. Neither is a day the rule trades or decides on.
 3. Perth's price is its own time of day, not New York's. Harmless for a monthly rule, wrong for
    anything daily.
 4. The "average" column is the price used. **There is no closing price**, so this file cannot
@@ -82,23 +96,33 @@ is not put in the repo.
 - **In trades:** each stretch in one direction, as a multiple of the risk taken, so it can be
   compared with a hand-placed trade.
 
-## 6. Verdicts (proposed)
+## 6. Verdicts
 
 | Verdict | Needs |
 |---|---|
-| **SUPPORTED** | Span A average above zero after costs (one-sided 5%, 12-month block bootstrap); above zero in both 1976–1990 and 1991–2005; above zero without its best 12 months; beats 95% of copies with the signal shifted in time by a year or more; and span B above zero |
-| **REFUTED** | Otherwise, the top of the 90% range is below a yearly Sharpe of 0.2 |
+| **SUPPORTED** | All five: (1) span A average above zero after costs, one-sided p at most 5%; (2) above zero in both halves, entries to 1990 and from 1991; (3) above zero without its best 12 months; (4) beats at least 95% of copies shifted in time; (5) span B above zero |
+| **REFUTED** | Otherwise, the top of the 90% range of the yearly Sharpe is below 0.2 |
 | **INCONCLUSIVE** | Anything else |
 
-**Chance of seeing a real edge (calculated, normal approximation, first check only):**
+- **p and range:** 10,000 resamples of span A in circular blocks of 12 neighbouring months, seed
+  20261217. p is the share of resampled averages at or below zero.
+- **Shifted copies:** the rule's own long and short sequence moved around the circle by every shift of 12
+  months or more, with the same sizes and costs. It asks whether the timing matters, beyond how often it is short.
+- **Costs in every check:** the 1% markup and the trading cost.
 
-| True yearly Sharpe, after costs | Span A, 30 years |
-|---|---|
-| 0.3 | 50% |
-| 0.4 | 71% |
-| 0.5 | 86% |
+**Chance of each verdict (simulated, 1,000 runs each, made-up gold with fat tails, a lean lasting 14 months
+on average, the runner's own checks with 1,000 resamples):**
 
-The other four checks lower these. The review must simulate the whole set before the freeze.
+| True yearly Sharpe, after costs | SUPPORTED | INCONCLUSIVE | REFUTED | Check 1 alone |
+|---|---|---|---|---|
+| 0 | 2% | 68% | 30% | 7% |
+| 0.2 | 17% | 77% | 6% | 29% |
+| 0.3 | 39% | 59% | 2% | 51% |
+| 0.4 | 57% | 42% | 0% | 68% |
+| 0.5 | 80% | 20% | 0% | 86% |
+
+So a pass is rarely luck, a typical trend edge is missed about four times in ten, and INCONCLUSIVE
+is the likeliest answer if the edge is small or absent.
 
 **What to expect if it works:** a yearly Sharpe of 0.4 still loses money in about one year in
 three, and goes through drops that last years.
@@ -112,12 +136,10 @@ three, and goes through drops that last years.
 
 ## 8. Before it runs
 
-1. Owner approves this plan.
-2. Data step and runner with tests, through `scripts/reality_run.py`; refuses anything sealed; leaves
-   a marker so it runs once.
-3. Independent review, then the freeze by hash, then one run.
+1. Done: approved by the owner, built, tested.
+2. Independent review, then the freeze by hash, then one run through `scripts/reality_run.py`. The runner
+   refuses any sealed date and any changed file, and leaves a marker so it runs once.
 
-## 9. Owner's decisions
+## 9. Owner's decisions (16 Dec 2026)
 
-1. **Both directions, or long and cash only, as the main test?** Recommended: both. Long and cash is
-   shown either way.
+1. **Long and short is the main test.** Long and cash is shown beside it.
