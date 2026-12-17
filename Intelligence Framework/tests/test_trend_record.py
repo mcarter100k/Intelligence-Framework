@@ -44,7 +44,7 @@ def rates(first=date(2025, 1, 2), last=date(2028, 6, 30)):
     out, d = [], first
     while d <= last:
         if d.weekday() < 5:
-            out.append((d, round(3.5 + 0.1 * d.month, 2)))
+            out.append((d, round(1.5 + 0.1 * d.month + 0.7 * (d.year - 2025), 2)))      # no two months alike
         d += timedelta(days=1)
     return out[::-1]                                       # newest first, as the Treasury reader gives it
 
@@ -120,6 +120,7 @@ def test_the_side_and_size_are_the_frozen_studys(seed, drift):
         assert row["side"] == {1: "long", -1: "short"}[study[m].side], m
         assert float(row["size"]) == pytest.approx(study[m].size, abs=5e-5)
         assert row["last_close_date"] == study[m].signal.isoformat()
+        assert float(row["bill_12m"]) == pytest.approx(np.prod([1 + T.bill_return(rt, T.step(m, -k)) for k in range(1, 13)]) - 1, abs=1e-6)
 
 
 def test_both_sides_come_up_in_the_comparison():
@@ -173,6 +174,13 @@ def test_a_missing_last_close_is_refused_never_replaced_by_the_day_before():
         T.decide(px, rates(), JAN)
 
 
+def test_a_close_on_a_day_we_took_for_shut_is_used():
+    """In 2013 gold did have a close on Good Friday, 29 March, and the study used it."""
+    good_friday = date(2029, 3, 30)
+    px = prices(first=date(2028, 1, 3), last=date(2029, 3, 29)) + [(good_friday, 5000.0)]
+    assert T.decide(px, rates(last=date(2029, 4, 30)), (2029, 4))["last_close_date"] == good_friday.isoformat()
+
+
 def test_too_little_history_is_refused():
     px = [x for x in prices() if x[0] >= date(2026, 1, 5)]
     with pytest.raises(T.NotReady, match="a year earlier"):
@@ -204,6 +212,13 @@ def test_the_first_line_is_written_once(monkeypatch):
     assert first[0]["written_at"] == "2027-01-04T12:00:00Z"
     assert T.is_due(pt(2027, 1, 4, 4, 5)) [0] is False
     assert feed.run(pt(2027, 1, 4, 4, 5))[0] == T.ALREADY and rows(T.RECORD) == first
+
+
+def test_two_runs_at_once_still_leave_one_line():
+    """The month is looked for again under the lock, right before writing."""
+    for side in ("long", "short"):
+        T._append(T.RECORD, T.RECORD_FIELDS, JAN, {"side": side}, pt(2027, 1, 4))
+    assert [r["side"] for r in rows(T.RECORD)] == ["long"]
 
 
 @pytest.mark.parametrize("month, day", [(JAN, date(2027, 1, 4)), ((2027, 7), date(2027, 7, 1))])     # winter, summer time

@@ -75,8 +75,8 @@ def _easter(year):
 
 
 def gold_trades(day):
-    """Does gold have a daily close on this day? The shared calendar, less two days it calls open and
-    gold does not: Good Friday, and the Monday after a New Year's Day that fell on a Sunday."""
+    """Should gold have a daily close on this day? The shared calendar, less two days it calls open that
+    had no gold close in 2022-2026: Good Friday, and the Monday after a New Year's Day on a Sunday."""
     if (day.month, day.day, day.weekday()) == (1, 2, 0):
         return False
     return market_basics.is_trading_day(day) and day != _easter(day.year) - timedelta(days=2)
@@ -152,7 +152,7 @@ def decide(closes, rates, month):
     """The rule's line for `month`. Reads nothing dated after the month before it."""
     past = [(d, p) for d, p in closes if d < date(*month, 1)]
     want, old = last_day(step(month, -1)), step(month, -1 - LOOK_BACK)
-    if not past or past[-1][0] != want:
+    if not past or past[-1][0] < want:
         raise NotReady(f"gold's close for {want:%a} {want.day} {want:%b} is not there yet")
     ago = [(d, p) for d, p in past if (d.year, d.month) == old]
     if not ago or (date(*step(old, 1), 1) - ago[-1][0]).days > MAX_AGE:
