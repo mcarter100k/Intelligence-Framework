@@ -59,7 +59,7 @@ rulings are open).
 | US dollar | HAVE (2026-12-14), a daily desk report with an untested lean rule; not graded yet | The dollar's five-day change against the yen, the euro and the Australian dollar (the dollar desk); a measure of the dollar, never something to trade. BRK-1b (R61) tagged gold's breaks by the dollar basket's same-bar move: no tag SUPPORTED |
 | Fed expectations | MISSING | |
 | Central-bank and ETF buying | MISSING | Slow, monthly; context for the monthly and weekly read only |
-| Positioning (futures traders) | HAVE (2026-12-14), a daily desk report with an untested lean rule; not graded yet | Managed-money net long as a share of open contracts, week over week, from the CFTC's weekly futures-only report (the positioning desk). The report changes once a week, so the daily lean repeats |
+| Positioning (futures traders) | HAVE (2026-12-14), a daily desk report with an untested lean rule; not graded yet | Managed-money net long as a share of open contracts, against the report about a week earlier, from the CFTC's futures-only report (the positioning desk). The CFTC publishes twice a week from 2026-12-16, so the daily lean still repeats |
 | A written gold macro read | MISSING | Nothing records a weekly gold macro read |
 
 ## Trading it

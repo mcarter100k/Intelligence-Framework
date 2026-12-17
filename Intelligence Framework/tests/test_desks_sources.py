@@ -137,7 +137,7 @@ def test_a_failed_candle_read_with_no_reason_still_says_something(monkeypatch):
 def test_no_request_can_reach_far_back():
     with pytest.raises(ValueError):
         S.daily_bars("XAU_USD", 81)
-    assert S.CFTC_PARAMS["$limit"] == "2"
+    assert S.CFTC_PARAMS["$limit"] == "6"      # enough to find a report a week back (design §5)
 
 
 def test_golds_price_is_the_last_completed_quarter_hour_close(monkeypatch):
@@ -213,7 +213,7 @@ def test_live_treasury_answers():
 @pytest.mark.integration
 def test_live_cftc_answers():
     weeks = S.cftc_gold()
-    assert len(weeks) == 2 and weeks[0].report_date > weeks[1].report_date
+    assert len(weeks) == 6 and weeks[0].report_date > weeks[1].report_date > weeks[5].report_date
     assert weeks[0].open_interest > 0
 
 
