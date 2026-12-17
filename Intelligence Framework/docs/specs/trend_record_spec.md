@@ -171,10 +171,21 @@ plain-English floor; planted faults all caught. Then a real run through `scripts
 3. **Gold's own closed days.** The shared calendar (`market_basics.is_trading_day`) comes from a count of currency-pair days. OBSERVED 17 Dec 2026 in the saved
    gold candles: gold had no close on Good Friday in 2022 to 2026, nor on Mon 2 Jan 2012 and 2023, and the calendar calls those days open. (In 2006 to 2013 it did close on Good Friday.) The record adds both (`gold_trades`). Good Friday is
    March's last weekday in 2029, so this would have cost a month. The shared calendar itself is protected and unchanged.
-4. **The old month's last close must be the expected day's.** If it is missing, the rule waits; it never uses the day before. A close on a later day of that month, one we
+4. **Both month-end closes must be the expected day's, the year-old one too.** If it is missing, the rule waits; it never uses the day before. A close on a later day of that month, one we
    took for shut, is used, as the study did in March 2013.
 5. **Costs beside a month that does not count.** The rule is taken to have held nothing in a LATE, NO DATA or unwritten month, so the month after pays the full cost of getting in and the month before the full
    cost of getting out (0.05% of the amount traded each time).
 6. **One more column.** `bill_month`, the bill return for the month ahead, is stored with the line, so the result needs only gold's prices later.
 7. **A result is due from 2:05 PM PT** on the first trading day of the next month, and is tried every 5 minutes until written.
-8. **Sunday's heartbeat** alarms on a LATE or NO DATA line the first Sunday only (it cannot be put right), and on an unwritten line or a result more than a day overdue every Sunday.
+8. **Sunday's heartbeat** alarms on a LATE or NO DATA line the first Sunday after it was written only (it cannot be put right), and every Sunday on an unwritten or damaged line, a result
+   more than a day overdue, or a job not installed once the first line is due.
+
+**After the independent review (17 Dec 2026, nothing that blocked the merge):**
+
+9. **A result uses only the first trading day's own close.** The study took the first close found in the month. Live, a hole would move the trade a day, and a stray 1 January close (gold had one in 2008 to
+   2010) would date the entry before the line was written. If the close is missing the result waits. The 54 months from May 2022 still match the study.
+10. **Labor Day: the line must be written before 9:00 AM PT.** Gold stops early that day, so its last price is known well before 2:00 PM. In 2021 to 2026 the last hourly candle started between 9 AM and 11 AM PT. It is
+    September's first trading day in 2029, 2030 and 2031. No other early close fell on a month's first trading day in that data.
+11. **A price more than 20% from the day before, or a bill rate outside 0 to 20%, is refused** as a bad figure, and the rule waits.
+12. **A damaged results file cannot cost a month its line**, and a file cut off before its last line's end is repaired before a row is added (through `ledger_io`).
+13. **The page** shows one decimal (so "rose 3.7%, bills paid 4.1%" does not read as a tie) and leaves the technical reason for a failure to the log and the file.

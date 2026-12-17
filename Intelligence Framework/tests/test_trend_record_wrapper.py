@@ -149,7 +149,7 @@ def test_run_before_the_start_writes_nothing():
 def test_the_heartbeat_lines_need_neither_pandas_nor_requests():
     """The heartbeat may run under the system Python, which has neither."""
     r = _cli("report", "2026-12-20T12:30:00-08:00", "/usr/bin/python3")
-    assert r.stdout == "trend record: not installed; no lines expected\n", r.stderr
+    assert r.stdout == "trend record: not installed; the first line is due Mon 04 Jan 2027 4:00 AM PT\n", r.stderr
 
 
 def test_a_check_that_cannot_run_says_so(monkeypatch):

@@ -151,7 +151,7 @@ def _write_trend_record(proj, now=None):
     while now >= T.due_at(month):
         T._append(str(proj / T.RECORD), T.RECORD_FIELDS, month, {"status": T.OK, "side": T.LONG}, T.due_at(month))
         if now >= T.result_due(month):
-            T._append(str(proj / T.RESULTS), T.RESULT_FIELDS, month, {"rule": "0.01"}, T.result_due(month))
+            T._append(str(proj / T.RESULTS), T.RESULT_FIELDS, month, dict.fromkeys(T.RESULT_FIELDS[-3:], "0.01"), T.result_due(month))
         month = T.step(month, 1)
 
 

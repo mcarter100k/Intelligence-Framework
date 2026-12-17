@@ -7,6 +7,7 @@ code (GST-1, gold_slow_trend_study.py), so the live record and the history test 
 import csv
 import os
 import random
+import re
 import sys
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -60,12 +61,12 @@ class Feed:
     def gold(self):
         self.gold_calls += 1
         if self.gold_fails:
-            raise T.NotReady(self.gold_fails)
+            raise T.NotReady(f"prices could not be read [{self.gold_fails}]")
         return [(d, p) for d, p in self.px if datetime(d.year, d.month, d.day, 14, tzinfo=PT) <= self.now][-300:]
 
     def bills(self, month):
         if self.bills_fail:
-            raise T.NotReady(self.bills_fail)
+            raise T.NotReady(f"prices could not be read [{self.bills_fail}]")
         return [(d, r) for d, r in self.rt if d < self.now.date()]
 
     def run(self, now, **kw):
@@ -177,14 +178,35 @@ def test_a_missing_last_close_is_refused_never_replaced_by_the_day_before():
 def test_a_close_on_a_day_we_took_for_shut_is_used():
     """In 2013 gold did have a close on Good Friday, 29 March, and the study used it."""
     good_friday = date(2029, 3, 30)
-    px = prices(first=date(2028, 1, 3), last=date(2029, 3, 29)) + [(good_friday, 5000.0)]
+    px = prices(first=date(2028, 1, 3), last=date(2029, 3, 29))
+    px.append((good_friday, px[-1][1] * 1.01))
     assert T.decide(px, rates(last=date(2029, 4, 30)), (2029, 4))["last_close_date"] == good_friday.isoformat()
 
 
 def test_too_little_history_is_refused():
     px = [x for x in prices() if x[0] >= date(2026, 1, 5)]
-    with pytest.raises(T.NotReady, match="a year earlier"):
+    with pytest.raises(T.NotReady, match="31 Dec 2025"):
         T.decide(px, rates(), JAN)
+
+
+def test_a_hole_at_the_year_old_close_is_refused_never_replaced_by_the_day_before():
+    px = [x for x in prices() if x[0] != date(2025, 12, 31)]
+    with pytest.raises(T.NotReady, match="31 Dec 2025"):
+        T.decide(px, rates(), JAN)
+
+
+@pytest.mark.parametrize("day", [date(2026, 12, 31), date(2026, 11, 18), date(2025, 12, 31)])     # last, in the last 60, a year ago
+@pytest.mark.parametrize("wrong", [0.1, 10.0, 0.0, float("nan")])
+def test_a_price_that_cannot_be_right_is_refused(day, wrong):
+    px = [(d, p * wrong if d == day else p) for d, p in prices()]
+    with pytest.raises(T.NotReady, match="cannot be right"):
+        T.decide(px, rates(), JAN)
+
+
+@pytest.mark.parametrize("rate", [40.0, -1.0, float("nan")])
+def test_a_bill_rate_that_cannot_be_right_is_refused(rate):
+    with pytest.raises(T.NotReady, match="cannot be right"):
+        T.bill_return([(date(2027, 1, 29), rate)], FEB)
 
 
 # ── when a line is due ──────────────────────────────────────────────────────
@@ -230,6 +252,20 @@ def test_late_starts_exactly_at_the_entry_close(monkeypatch, tmp_path, month, da
     assert datetime(day.year, day.month, day.day, 17, tzinfo=ZoneInfo("America/New_York")) == T.entry_close(month)
 
 
+def test_on_labor_day_the_line_must_be_written_before_9_am(monkeypatch, tmp_path):
+    """Gold stops early on Labor Day (seen 2021 to 2026: between the 9 AM and 11 AM hours, PT), so the day's
+    last price is known well before 2:00 PM. It is September's first day of trading in 2029."""
+    sep = (2029, 9)
+    assert T.entry_close(sep) == pt(2029, 9, 3, 9) and T.entry_close((2027, 9)) == pt(2027, 9, 1, 14)
+    px = prices(first=date(2028, 6, 1), last=date(2029, 9, 28))
+    for minute, status in (((8, 59), "OK"), ((9, 0), "LATE")):
+        feed = Feed(monkeypatch, px)
+        feed.rt = rates(last=date(2029, 9, 28))
+        path = str(tmp_path / f"{minute[0]}.csv")
+        feed.run(pt(2029, 9, 3, *minute), first=sep, record=path)
+        assert rows(path)[0]["status"] == status
+
+
 def test_a_run_that_starts_in_time_and_ends_after_the_close_is_late(monkeypatch):
     feed = Feed(monkeypatch)
     feed.now = pt(2027, 1, 4, 13, 59)
@@ -245,7 +281,7 @@ def test_a_failure_before_the_close_is_retried_not_written(monkeypatch, broken):
     feed = Feed(monkeypatch, **broken)
     rc, said = feed.run(pt(2027, 1, 4))
     assert rc == T.WAITING and "request timed out" in said and rows(T.RECORD) == []
-    assert "This month's side: not written yet. Request timed out.\n" in open(T.PAGE).read()
+    assert "This month's side: not written yet. Prices could not be read.\n" in open(T.PAGE).read()
     assert T.is_due(pt(2027, 1, 4, 4, 5))[0]
     feed.gold_fails = feed.bills_fail = ""
     assert feed.run(pt(2027, 1, 4, 4, 5))[0] == T.RAN and rows(T.RECORD)[0]["status"] == "OK"
@@ -257,6 +293,7 @@ def test_a_failure_after_the_close_is_a_no_data_line_without_a_side(monkeypatch,
     row, = rows(T.RECORD)
     assert (row["status"], row["side"], row["size"]) == ("NO DATA", "", "") and "request timed out" in row["note"]
     page = open(T.PAGE).read()
+    assert "request timed out" not in page and "could not be read" in page            # the reason in full is in the log and the file
     assert "SHORT" not in page and "LONG" not in page and "does not count" in page
 
 
@@ -299,7 +336,7 @@ def _line(month, side="short", size="0.5000", bill="0.003000", status="OK"):
                                                  "bill_month": bill, "status": status}
 
 
-PX = [(date(2027, 1, 4), 4000.0), (date(2027, 1, 29), 1.0), (date(2027, 2, 1), 3800.0), (date(2027, 3, 1), 3990.0)]
+PX = [(date(2027, 1, 4), 4000.0), (date(2027, 1, 29), 3500.0), (date(2027, 2, 1), 3800.0), (date(2027, 3, 1), 3990.0)]
 
 
 def test_a_short_by_hand():
@@ -329,6 +366,76 @@ def test_beside_a_month_that_does_not_count_the_rule_gets_in_and_out_in_full(sta
         del book[JAN], book[MAR]
     r = T.result(PX, book, FEB)
     assert float(r["rule"]) == pytest.approx(-0.5 * (3990 / 3800 - 1 - 0.003) - 0.5 * 0.01 / 12 - 0.0005 * (0.5 + 0.5), abs=1e-6)
+
+
+@pytest.mark.parametrize("gone, extra", [(date(2027, 1, 4), []), (date(2027, 2, 1), []), (date(2027, 1, 4), [(date(2027, 1, 1), 3990.0)])])
+def test_a_result_uses_the_first_days_own_close_or_waits(gone, extra):
+    """A hole must not move the entry to the next day, nor a stray 1 January close move it to before the line was written."""
+    book = {JAN: _line(JAN), FEB: _line(FEB)}
+    px = PX + [(date(2027, 1, 5), 4010.0), (date(2027, 2, 2), 3810.0)]
+    assert T.result(sorted(px + [(date(2027, 1, 1), 3990.0)]), book, JAN)["entry_date"] == "2027-01-04"
+    with pytest.raises(T.NotReady, match="Jan 2027|Feb 2027"):
+        T.result(sorted([x for x in px if x[0] != gone] + extra), book, JAN)
+
+
+@pytest.mark.parametrize("day", [date(2027, 2, 1), date(2027, 3, 1)])
+def test_a_result_refuses_a_price_that_cannot_be_right(day):
+    book = {FEB: _line(FEB), MAR: _line(MAR)}
+    with pytest.raises(T.NotReady, match="cannot be right"):
+        T.result([(d, p / 10 if d == day else p) for d, p in PX], book, FEB)
+
+
+def test_a_damaged_results_file_does_not_stop_the_months_line(monkeypatch):
+    feed = Feed(monkeypatch)
+    _walk(feed, [JAN, FEB])
+    with open(T.RESULTS) as f:
+        text = f.read()
+    with open(T.RESULTS, "w") as f:
+        f.write(text.replace("2027-01,", "Jan-27,"))
+    with pytest.raises(ValueError):                                                # loud: the wrapper logs it
+        feed.run(pt(2027, 3, 1))
+    assert [r["month"] for r in rows(T.RECORD)] == ["2027-01", "2027-02", "2027-03"]
+
+
+def test_a_file_cut_off_before_its_last_newline_is_not_glued_to_the_next_line(monkeypatch):
+    feed = Feed(monkeypatch)
+    _walk(feed, [JAN])
+    before = rows(T.RECORD)
+    with open(T.RECORD) as f:
+        text = f.read()
+    with open(T.RECORD, "w", newline="") as f:
+        f.write(text.rstrip("\n"))
+    feed.run(pt(2027, 2, 1))
+    assert rows(T.RECORD)[:1] == before and [r["month"] for r in rows(T.RECORD)] == ["2027-01", "2027-02"]
+
+
+def test_a_line_cut_off_in_the_middle_is_shown_and_not_counted(monkeypatch):
+    feed = Feed(monkeypatch)
+    _walk(feed, [JAN])
+    with open(T.RECORD, "a") as f:
+        f.write("GOLD_TREND12_v1,2027-02,2027-0")
+    feed.run(pt(2027, 2, 1))
+    assert "This month's side: none. The line in the file is damaged.\n  This month does not count." in open(T.PAGE).read()
+    feed.run(pt(2027, 3, 1))
+    page = open(T.PAGE).read()
+    assert [r["month"] for r in rows(T.RECORD)] == ["2027-01", "2027-02", "2027-03"]
+    assert "February 2027: the line in the file is damaged" in page and re.search("This month's side: (LONG|SHORT)", page)
+
+
+def test_the_heartbeat_keeps_alarming_on_a_damaged_file(monkeypatch):
+    feed = Feed(monkeypatch)
+    _walk(feed, [JAN, FEB])
+    good = open(T.RECORD).read()
+    with open(T.RECORD, "w") as f:
+        f.write(good.replace(",OK,", ",,"))
+    for d in (7, 21):
+        assert T.heartbeat_lines(pt(2027, 2, d, 12, 30))[0] == "trend record: SHORTFALL — February 2027 is DAMAGED and does not count"
+    with open(T.RECORD, "w") as f:
+        f.write(good)
+    with open(T.RESULTS, "a") as f:
+        f.write("GOLD_TREND12_v1,2027-02,2027-0")
+    with pytest.raises((TypeError, ValueError)):                                   # the command line turns this into TREND CHECK UNAVAILABLE
+        T.heartbeat_lines(pt(2027, 2, 7, 12, 30))
 
 
 def test_a_result_waits_for_the_exit_close(monkeypatch):
@@ -370,11 +477,18 @@ def test_the_page_says_the_side_why_and_how_big(monkeypatch):
     last, ago, size = float(row["last_close"]), float(row["year_ago_close"]), float(row["size"])
     assert page.startswith("GOLD'S SLOW TREND: January 2027\n")
     assert "This month's side: SHORT" in page and "Gold did worse, so the rule is short." in page
-    assert f"Gold ended December at ${last:,.0f}. A year earlier it was ${ago:,.0f}, so it fell {1 - last / ago:.0%}." in page
+    assert f"Gold ended December at ${last:,.0f}. A year earlier it was ${ago:,.0f}, so it fell {1 - last / ago:.1%}." in page
     assert f"Size: {size:.2f} of the account. On $10,000 that is about ${size * 10000:,.0f} of gold." in page
     assert "Last month: not counted. The record starts in January 2027." in page
     assert "So far: 0 months finished. Too few to mean anything before 20." in page
     assert page.rstrip().endswith("This is a record of a rule, not a recommendation. It does not say where to enter.")
+
+
+def test_the_page_shows_a_close_call_as_one():
+    """Whole percents once read: gold rose 4%, bills paid 4%, gold did worse."""
+    row = _line(JAN) | {"last_close": "103.700", "year_ago_close": "100.000", "bill_12m": "0.041000"}
+    text = "\n".join(T._side_lines(pt(2027, 1, 4), JAN, row, []))
+    assert "rose 3.7%" in text and "paid about 4.1%" in text and "Gold did worse" in text
 
 
 def test_the_page_for_a_long(monkeypatch):
@@ -392,7 +506,8 @@ def test_the_scoreboard_adds_up_the_finished_months(monkeypatch):
                          ("Always long, same size", "always_long")):
         total = sum(float(r[column]) for r in got) * 10000
         assert f"  {name}: {'up' if total >= 0 else 'down'} ${abs(total):,.0f}\n" in page
-    assert "Last month (March 2027): " in page
+    assert re.search(r"Last month \(March 2027\): the rule was \w+, and gold went from \$[\d,]+ to \$[\d,]+\.\n  On \$10,000 the rule was (up|down) "
+                     r"\$\d+, after costs and beyond what Treasury bills paid\.\n", page), page
 
 
 def test_the_page_before_a_months_line_is_due_says_when(monkeypatch):
@@ -501,6 +616,11 @@ def test_a_late_line_alarms_the_first_sunday_only(monkeypatch):
     assert ALARM in first[0] and "LATE" in first[0] and ALARM not in later[0] and "LATE" in later[0]
 
 
+def test_a_line_written_after_the_first_sunday_still_alarms_once(monkeypatch):
+    Feed(monkeypatch).run(pt(2027, 1, 14))                                         # the Mac was off over Sunday the 10th
+    assert [ALARM in T.heartbeat_lines(pt(2027, 1, d, 12, 30))[0] for d in (17, 24)] == [True, False]
+
+
 def test_the_heartbeat_alarms_on_a_result_nobody_wrote(monkeypatch):
     feed = Feed(monkeypatch)
     feed.run(pt(2027, 1, 4)), feed.run(pt(2027, 2, 1))
@@ -509,6 +629,10 @@ def test_the_heartbeat_alarms_on_a_result_nobody_wrote(monkeypatch):
 
 
 def test_the_heartbeat_when_the_job_is_not_installed_or_stopped():
-    for kw in ({"installed": False}, {"stopped": True}):
-        line, = T.heartbeat_lines(pt(2027, 1, 10, 12, 30), **kw)
-        assert ALARM not in line and "no lines expected" in line
+    """Stopped is the owner's choice. Never installed, once the first line is due, is a month being lost."""
+    line, = T.heartbeat_lines(pt(2027, 1, 10, 12, 30), stopped=True)
+    assert ALARM not in line and "no lines expected" in line
+    line, = T.heartbeat_lines(pt(2026, 12, 20, 12, 30), installed=False)
+    assert ALARM not in line and line == "trend record: not installed; the first line is due Mon 04 Jan 2027 4:00 AM PT"
+    line, = T.heartbeat_lines(pt(2027, 1, 10, 12, 30), installed=False)
+    assert line == "trend record: SHORTFALL — not installed, so no line is being written"

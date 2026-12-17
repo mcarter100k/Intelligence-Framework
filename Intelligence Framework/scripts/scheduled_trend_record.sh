@@ -8,8 +8,10 @@
 # is owed, and when nothing is, this exits with nothing written.
 #
 # It sends NOTHING to the phone, on success or on failure (owner, 17 Dec
-# 2026: "no phone message"). A failure shows on the page
-# (logs/trend/latest.txt), in the day's log and in Sunday's heartbeat. For the
+# 2026: "no phone message"). A failure shows in the day's log, in Sunday's
+# heartbeat and, once a run gets as far as the sources, on the page
+# (logs/trend/latest.txt). With no network, or off main, the page is not
+# touched and still names the month it was written for. For the
 # same reason it checks the branch itself and does not call the live guard,
 # like scheduled_desks.sh: the briefing's own guard reports a checkout that is
 # off main, and code on another branch never writes this record.

@@ -4460,3 +4460,47 @@ says not to spend it on that. A forward log is the better next proof.
   gold's history, the leans did not predict gold's next move…" (owner: "yes, merge
   the new last line and push it"). Suite on main 1350 passed, 1 skipped, 3 deselected; pushed. This closes
   the wording item left open by R62.
+
+## 2026-12-17 — The monthly trend record built: candidate `GOLD_TREND12_v1` (branch `feat/trend-record`, not merged, not installed)
+
+Owner: "yes, approved, no phone message, log my call too". Spec:
+`docs/specs/trend_record_spec.md`. Once a month, before the month's entry price
+exists, it writes which side of gold the R63 rule is on; a month later, the result.
+It is a record, not a signal, and sends nothing. The first line is January 2027's;
+November and December 2026 do not count, because nothing was written beforehand.
+
+| # | Claim | Status | Evidence | Could it fail? |
+|---|---|---|---|---|
+| 1 | The live code is the tested rule | VERIFIED | On saved gold prices with the study's bill returns: 54 of 54 months from May 2022 have the same side, size, dates and result (largest gap 0.000003 of the account). 2006–2013: 80 of 80 sides and sizes; 6 entry or exit dates differ because the record refuses closes on 1 January (2008–2010) | Before a fix, one 2013 month did not match and the check showed it |
+| 2 | A late line never counts | VERIFIED | 1:59 PM PT is OK and 2:00 PM is LATE, in winter and summer time; a run that starts in time and ends late is LATE | Planted faults at each edge are caught |
+| 3 | The tests catch breakage | VERIFIED | 52 planted faults, 0 survived, clean copy passing before and after | Earlier rounds had survivors (2, then 1); each got a test |
+| 4 | The Sunday heartbeat keeps working after the start date | VERIFIED | Its tests pass with the start moved to November 2026 | The first version broke it under bash 3.2; 21 tests failed |
+| 5 | It sends no notification | VERIFIED | Every wrapper test checks a stub notifier | The stub records any call |
+| 6 | It runs on schedule on this Mac | PENDING | Not installed | Gate 3 below |
+
+### The independent review
+No must-fix. Four should-fix and six minor findings. All fixed except two minor points:
+the page is left untouched, still naming the month it was written for, when a run stops for no network or a
+checkout off main; and a month nobody wrote alarms only on that month's own Sundays (the page keeps listing it). The two that mattered most: a hole in the prices at
+the year-old month end could flip the side, and a stray close could date an entry before
+its line was written. Both now wait.
+
+### Reality gate (Gate 2), 2026-12-17
+`reality_run.py script trend_real.py --code <worktree>`: exit code 0, `project files :
+UNCHANGED (verified by hash)`. Real OANDA and Treasury replies, with only the start month and the clock
+moved back: November 2026 short, size 0.43 (gold $3,876 against $4,003, −3.2%; bills 3.8%);
+December short, size 0.40 ($3,627 against $4,216, −14.0%); November's result +3.78%
+(gold $3,947 to $3,606). With the real start and clock it wrote nothing. With the clock at
+4 Jan 2027 it waited for 31 December's close and wrote no row. These rows are a check of the code, not evidence.
+
+### Found on the way: the shared calendar calls Good Friday an open day
+OBSERVED in the saved gold candles: no daily close on Good Friday in 2022–2026, nor on
+24 Dec 2021, 26 Dec 2022 and 2 Jan 2023. `market_basics.is_trading_day` and
+`foundation/market_data_facts.md` call those days open. INFERRED from the code: on Fri
+26 Mar 2027 the BRIEFING and the desks would run as on a normal day. The trend record has its own check; the shared
+calendar is protected and unchanged. Fix to be proposed separately.
+
+### Gate 3 — PENDING LIVE CONFIRMATION
+- The first scheduled line: Mon 4 Jan 2027 from 4:00 AM PT, one OK row for 2027-01 in `trend_record.csv`.
+- The first result: Mon 1 Feb 2027 from 2:05 PM PT, one row for 2027-01 in `trend_results.csv`.
+- The Sunday heartbeat's line: "trend record: not started; the first line is due Mon 04 Jan 2027 4:00 AM PT", from the first Sunday after install.
