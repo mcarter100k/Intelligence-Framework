@@ -248,8 +248,8 @@ as the briefing does.
 **The page.** It shows plain names, never a rule id or an instrument code
 (both would break the plain-English floor). `scripts/run_desks.py` also writes `logs/desks/latest.txt` and
 prints it: one short block per desk (the facts, the lean, the reason), with
-12-hour PT times, and a closing line that the leans are untested rule outputs
-and not a recommendation. It is held to the banned-token plain-English floor
+12-hour PT times, and a closing line that the leans were tested, did not predict
+gold's next move (R62, 2026-12-16; it said "untested" until then) and are not a recommendation. It is held to the banned-token plain-English floor
 (`tests/_plain_english.py`) by test. A `NO DATA` or `STALE` desk says so in
 words.
 
