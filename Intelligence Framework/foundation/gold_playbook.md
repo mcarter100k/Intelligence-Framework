@@ -247,6 +247,15 @@ real-yield tag was descriptive only. No driver is an input to the briefing.
 
 The other drivers on the list are still UNTESTED by us.
 
+**Gold's own slow trend is the one direction rule that has passed (R63, GST-1).**
+- Once a month: long if gold beat Treasury bills over the past 12 months, short if not, sized to equal risk.
+- 1976–2005: +6.0% a year above bills after placeholder costs, yearly Sharpe 0.53. SUPPORTED, not VALIDATED.
+- It is wrong about half the time. Half its 26 stretches lost; four made most of the money. Worst drop 29%, and six
+  years below a high.
+- Much of the short side's gain is interest paid to shorts. Without it the Sharpe is 0.28, so a broker's terms matter.
+- In May 2022–2026 holding gold did better, and the rule's shorts lost.
+- It says which side to be on for a month. It does not say where to enter, and no entry has been tested with it.
+
 ## 11. Ideas already closed (don't re-test without a new angle)
 
 | Idea | Result | Source |
@@ -276,7 +285,8 @@ The other drivers on the list are still UNTESTED by us.
 2. **A venue** (Phase E). Without one, no gold verdict can be acted on.
 3. **News reactions** (GNC-1; R57 now gives the stand-aside window and
    the spread spike) and **falls vs rallies**.
-4. **Drivers** (real yields, dollar) as context lines, not signals. R61
+4. **The slow trend (R63) forward:** a frozen monthly log, then real broker terms for interest on shorts.
+   **Drivers** (real yields, dollar) as context lines, not signals. R61
    measured the dollar at breakouts only (no effect on holding); R62 found
    they move with gold the same day and say nothing about the next.
 5. **A quiet range before a break** (R61's lead), re-cut so "quiet" uses

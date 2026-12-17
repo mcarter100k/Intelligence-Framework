@@ -50,6 +50,7 @@ times for 2006–2013.
 | `broker_financing_probe.py`, `metals_availability_probe.py` | Read-only account checks: gold's financing and whether it is tradeable |
 | `gold_spread_windows.py` | Gold's quoted spread by Pacific clock window |
 | `desk_rules_history_data.py` | The CFTC's gold reports with the day each was published, and the recent prices and rates the desk-rules test uses |
+| `gold_slow_trend_data.py` | Daily US dollar gold for 1975–2005, built from The Perth Mint's prices and Federal Reserve exchange rates, and Treasury bill returns |
 | `gold_and_dollar_data_report.md` | The data report for gold and the dollar pairs |
 
 ## timing_and_move_size/: how far gold moves, and when
@@ -121,6 +122,7 @@ is tested to give the same answer on the same bars.
 |---|---|
 | `gold_strategy_screen.py` | Counts how often each proposed gold rule occurs (owner rulings of 2026-11-17); report in `docs/reports/gold_program_screen.md` |
 | `desk_rules_history_study.py` | Do the four live desk rules say where gold goes next, on history since 2006? (R62, DRH-1, `docs/specs/desk_rules_history_spec.md`; `_result.md`). All four REFUTED: the dollar and real rates move with gold the same day, not ahead of it |
+| `gold_slow_trend_study.py` | Does gold's own 12-month direction pay, after costs, since 1976? (GST-1, R63, `docs/specs/gold_slow_trend_spec.md`; `_result.md`). SUPPORTED: +6.0% a year above bills in 1976–2005, Sharpe 0.53; not VALIDATED |
 
 Each `*_mutants.py` breaks its study on purpose, one named fault at a time,
 in a scratch copy of the project, and checks that the study's tests catch
