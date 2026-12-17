@@ -17,7 +17,9 @@ there are kept in general form.
 The method is worth keeping. **No gold edge has been proven.** Every gold
 entry rule tested properly came out REFUTED, INCONCLUSIVE or too thin to judge: the 4–7 AM PT move
 (R49), the owner's break-and-retest (R52), the pullback into 38.2% on any
-entry chart (R53–R55). What survives is descriptive:
+entry chart (R53–R55). One is still open: the same pullback taken only on the
+12-month trend's side did well on prices already seen (R64), which is not proof.
+What survives is descriptive:
 - A typical gold day is about 1.4–1.6% of price; size in daily ranges, not dollars (R47).
 - A wick through a daily swing is usually not a break; even a daily close beyond came back inside about 4 times in 10 (R45).
 - Most first pullbacks reach 38.2%; 61.8% is a coin flip (R48). Fibonacci lines and round numbers hold no better than the prices beside them (R56, R58).
