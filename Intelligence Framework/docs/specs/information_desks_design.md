@@ -83,7 +83,7 @@ The owner said "go ahead" on the how; approach 1 is the builder's pick.
 |---|---|---|---|
 | Rates | The US 10-year real interest rate and its 5-day change; the 2-year rate as a fact | US Treasury daily rate tables (public CSV, no key; answered: 10-year real 2.79% on 11 Dec) | Yes |
 | Dollar | The dollar's 5-day change against three currencies | OANDA daily candles for USD/JPY, EUR/USD, AUD/USD (the three pairs R61 used; the measure here is different, §5) | Yes |
-| Positioning | Futures traders' net position in gold and its weekly change | CFTC weekly Disaggregated report, **futures only** (public dataset `72hh-3qpy`, contract code `088691`, COMEX gold; no key; answered: report of 8 Dec) | Yes |
+| Positioning | Futures traders' net position in gold and its weekly change | CFTC Disaggregated report (weekly until 11 Dec 2026, twice a week from 16 Dec 2026), **futures only** (public dataset `72hh-3qpy`, contract code `088691`, COMEX gold; no key; answered: report of 8 Dec) | Yes |
 | Chart | Gold's 13-week direction | OANDA daily gold candles | Yes |
 | News | The latest US release figures and their surprise against forecast; releases due before the next briefing | `release_actuals_log.csv` and `calendar.csv`, read only | No: facts only |
 | Evidence | Which tested facts apply right now | The fixed list in §4.1, the clock, `calendar.csv` and OANDA daily gold candles | No: facts only |
@@ -126,7 +126,7 @@ they are INFORMED PRIORS, and may well be wrong. That is what grading is for.
 |---|---|---|---|
 | `RATES_v1` | 10-year real rate is 0.05 points or more **below** its value 5 published days earlier | 0.05 or more **above** | otherwise |
 | `DOLLAR_v1` | The basket is 0.5% or more **lower** than 5 daily closes earlier | 0.5% or more **higher** | otherwise |
-| `POSITIONING_v1` | Managed-money net long (long minus short), as a share of open interest, rose 1.0 point or more from the previous weekly report | fell 1.0 point or more | otherwise |
+| `POSITIONING_v1` | Managed-money net long (long minus short), as a share of open interest, rose 1.0 point or more from the report about a week earlier | fell 1.0 point or more | otherwise |
 | `CHART_v1` | Gold's last completed daily close is above its close 65 daily bars earlier | below | exactly equal |
 
 Details the rules depend on:
@@ -151,7 +151,20 @@ Details the rules depend on:
   fewer than six such rows (early January), the previous year's table is
   fetched too. If there are still fewer than six, the status is `NO DATA`
   with a note saying history is short.
-- **POSITIONING_v1** uses the newest two reports of the dataset named in §4.
+- **POSITIONING_v1** uses the newest report of the dataset named in §4 and
+  the earlier report closest to seven days before it.
+  **Amended 2026-12-16, before the first row was written** (owner: "yes, fix
+  it tonight, go ahead"). The rule as approved compared "the newest two
+  reports", which were always a week apart. On 16 Dec 2026 the CFTC began
+  publishing twice a week (Monday's positions on Wednesday, Wednesday's on
+  Friday; the table's row for Mon 14 Dec was added at 12:30 PM PT that day).
+  The newest two reports would then be two or five days apart, and the rule
+  would no longer measure a week. So: of the reports older than the newest,
+  the one whose date is closest to seven days earlier is used; on a tie, the
+  later one. It must be 5 to 9 days earlier. If none is, the status is
+  `NO DATA`. The threshold, the direction and the rule id are unchanged,
+  because no row had been logged under the old wording. The request asks for
+  the last six reports, not two.
 - **Direction of each rule** follows the widely reported relationships (real
   rates and the dollar move against gold; traders adding to longs go with
   it). None is tested here. R61 found the dollar and the trend did not change
@@ -247,7 +260,7 @@ by relative path, like `release_actuals_log.csv`, so the tests' existing
 isolation covers it and `conftest.py` is not edited.
 
 **Sealed data.** Every request asks only for recent data: Treasury's
-current-year table, the CFTC's last two reports, and OANDA candles counted
+current-year table, the CFTC's last six reports, and OANDA candles counted
 back from now (at most 80 daily bars). No request can reach 2014–2021.
 
 **Privacy.** Requests carry a generic client name and nothing about the owner.
