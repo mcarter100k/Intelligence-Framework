@@ -223,16 +223,29 @@ Labels: **TESTED** (pre-registered rule, honest N, verdict), **DESCRIPTIVE**
   question.** R61 saw breaks after a quiet range hold more often (§4), with
   a hindsight cut. That is a lead, not a finding.
 
-## 10. What moves gold (all UNTESTED by us)
+## 10. What moves gold
 
 US real interest rates (widely cited as the main driver, with a reported
 break in 2022–24), the US dollar, Fed expectations, central-bank and ETF
 buying, futures positioning. **Two are now fetched for research:** US 10-year
 real yields (FRED DFII10, daily) and EUR/USD (OANDA), used with the other
-dollar legs in BRK-1b. Measured so far only at breakouts: the dollar's move
+dollar legs in BRK-1b. Measured at breakouts first: the dollar's move
 on the break bar did not change whether it held (R61, §4); the daily
-real-yield tag was descriptive only. No driver is a live input.
+real-yield tag was descriptive only. No driver is an input to the briefing.
 `docs/capability_inventory.md`, Gold section.
+
+**The dollar and real rates move with gold, not ahead of it (R62, DRH-1).**
+- Same day, gold's daily change runs against the dollar's (correlation −0.40
+  in 2006–2013, −0.48 in 2021–2026) and the 10-year real rate's (−0.16,
+  −0.31). DESCRIPTIVE.
+- The driver's move the day before, or over the five days before, shows no
+  link with gold's next day: every figure is within 2 standard errors of
+  zero. A week-long fall in the dollar does not say what gold does tomorrow.
+- The four live desk rules (rates, dollar, positioning, chart) are REFUTED
+  as next-morning direction (positioning: next week). An edge of 0.07 ATR a
+  day or more is ruled out; a smaller one is not.
+
+The other drivers on the list are still UNTESTED by us.
 
 ## 11. Ideas already closed (don't re-test without a new angle)
 
@@ -251,6 +264,7 @@ real-yield tag was descriptive only. No driver is a live input.
 | Round numbers as barriers | Bounce rate equal to arbitrary prices; gate to a trading test closed | R56 |
 | Fibonacci levels as barriers (hold more than the prices next to them) | No level held more, weekly to 5-minute; confirmed after the weekend fix | R58, R59 |
 | The dollar or the 13-week trend as a filter on 4-hour breaks | No difference once direction and size are allowed for; neither beat its placebo | R61 |
+| The five-day move in the dollar or real rates, the weekly change in futures positioning, or the daily chart's direction, as a call on gold's next morning (positioning: next week) | REFUTED, all four; three or more agreeing is no better | R62 |
 
 ## 12. Open, in priority order
 
@@ -263,7 +277,8 @@ real-yield tag was descriptive only. No driver is a live input.
 3. **News reactions** (GNC-1; R57 now gives the stand-aside window and
    the spread spike) and **falls vs rallies**.
 4. **Drivers** (real yields, dollar) as context lines, not signals. R61
-   measured the dollar at breakouts only (no effect on holding).
+   measured the dollar at breakouts only (no effect on holding); R62 found
+   they move with gold the same day and say nothing about the next.
 5. **A quiet range before a break** (R61's lead), re-cut so "quiet" uses
    only the past: drafted after this merge as its own test.
 6. **Reps:** weekly markups and forward calls (`markups/`), scored when

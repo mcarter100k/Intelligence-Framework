@@ -120,7 +120,7 @@ is tested to give the same answer on the same bars.
 | File | What it does |
 |---|---|
 | `gold_strategy_screen.py` | Counts how often each proposed gold rule occurs (owner rulings of 2026-11-17); report in `docs/reports/gold_program_screen.md` |
-| `desk_rules_history_study.py` | Do the four live desk rules say where gold goes next, on history since 2006? (DRH-1, `docs/specs/desk_rules_history_spec.md`; not run yet) |
+| `desk_rules_history_study.py` | Do the four live desk rules say where gold goes next, on history since 2006? (R62, DRH-1, `docs/specs/desk_rules_history_spec.md`; `_result.md`). All four REFUTED: the dollar and real rates move with gold the same day, not ahead of it |
 
 Each `*_mutants.py` breaks its study on purpose, one named fault at a time,
 in a scratch copy of the project, and checks that the study's tests catch

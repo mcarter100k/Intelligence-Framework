@@ -4336,3 +4336,69 @@ rule.
   and the positioning row names the reports for Mon 14 Dec and Tue 8 Dec.
 - The first run after the CFTC's Friday release (Mon 2026-12-21) compares
   Wed 16 Dec with Tue 8 Dec, not with Mon 14 Dec.
+
+## 2026-12-16 — DRH-1 RESULT (R62): the four desk rules do not say where gold goes next (branch `feat/desk-rules-history`, not merged)
+
+**Result: all four live lean rules are REFUTED** as a call on gold's next
+morning (positioning: its next week). Spec
+`docs/specs/desk_rules_history_spec.md` rev 2, frozen at `edbbbd6` before
+any outcome was computed; run once, 10:43 PM PT. Full report:
+`studies/rule_screens/desk_rules_history_result.md`.
+
+| Rule | Stage 1 edge, 2006–2013 (95% range) | p | Leans | Hit rate / chance | Stage 2 edge, 2021–2026 (95% range) | Leans |
+|---|---|---|---|---|---|---|
+| RATES_v1 | +0.019 ATR a day (−0.023 to +0.061) | 0.37 | 1,285 | 49.6% / 50.1% | +0.001 (−0.047 to +0.047) | 888 |
+| DOLLAR_v1 | −0.000 (−0.036 to +0.034) | 0.97 | 1,289 | 49.0% / 50.1% | −0.025 (−0.070 to +0.018) | 792 |
+| POSITIONING_v1 | +0.111 ATR a week (−0.094 to +0.317) | 0.28 | 240 | 49.2% / 49.7% | −0.194 (−0.420 to +0.022) | 170 |
+| CHART_v1 | +0.017 ATR a day (−0.014 to +0.048) | 0.31 | 1,944 | 50.5% / 50.6% | +0.025 (−0.014 to +0.061) | 1,321 |
+
+**What REFUTED covers.** An edge of 0.07 ATR a day or more (0.35 a week) is
+ruled out for stage 1's years. A smaller one is not: the review's simulations
+put a true 0.04 at about even odds of coming out REFUTED or SUPPORTED. Trading
+costs are not included. The verdict is about direction, not about whether the
+desks' facts are right.
+
+**Why (described, no verdict).** Gold's daily change runs against the
+dollar's on the same day (−0.400 in stage 1, −0.484 in stage 2) and the real
+rate's (−0.156, −0.313). The driver's move the day before, or over the five
+days before, shows nothing: −0.030 to +0.020, all within two standard errors
+(0.045 to 0.055). INFERRED from that: by the time a rule reads a move, gold
+has already had its share of it. Three or more rules agreeing had no edge either (+0.017 ± 0.029 on 714 mornings;
+−0.006 ± 0.032 on 464).
+
+**What follows (spec §6).** No rule qualifies for the final exam, so the
+sealed years (2014 to 26 Apr 2021) stay shut. The live rules keep their ids
+and keep logging as a baseline. Project 4's combined read may not use them as
+evidence of direction. No change was made to `desks/`.
+
+**The independent review before the freeze:** no Critical, 6 Important, 9
+Minor, "freeze after fixes"; the Important findings were fixed before the
+freeze. Its own rewrite of the rules matched ours on all 3,404 mornings.
+
+| # | Claim | Status | Evidence | Could it fail? |
+|---|---|---|---|---|
+| 1 | The frozen spec, live rules and data are what ran | VERIFIED | Spec and runner hashes are printed in the result and written to the marker before the run | The runner stops on any changed hash; a test covers it |
+| 2 | Nothing sealed was read | VERIFIED | The reader refuses any row dated 31 Dec 2013 to 26 Apr 2021 | It did stop: the counts run halted on a saved real-rate row dated 31 Dec 2013, which is now dropped |
+| 3 | The test's code catches faults | VERIFIED | 52 of 52 single-fault mutants caught | 3 of the first 30, then 1 of 52, survived until tests were added |
+| 4 | The result in the repo is the run's own output | VERIFIED | Same sha256 as the archive's `drh1_result.md` (`72fe5530…`) | A changed byte changes the hash |
+| 5 | The rules have no edge at all | NOT CLAIMED | Only 0.07 ATR a day or more is ruled out | n/a |
+| 6 | The dollar or rates cause gold's same-day move | NOT CHECKED | The correlation is same-day only and shows no direction of cause | n/a |
+
+### Reality gate (Gate 2), 2026-12-16 10:43 PM PT
+`reality_run.py script <worktree>/studies/rule_screens/desk_rules_history_study.py
+full --code <worktree>`: exit code 0, `project files : UNCHANGED (verified by
+hash)`, output read in full: four verdicts, no traceback.
+
+### Earlier look-backs are not evidence
+The December 2026 look-backs (2–16 Dec) were seen before this spec and lie
+outside stages 1 and 2. Release surprises went the textbook way 3 times out of
+3 in that window, but were picked out afterwards: an idea for DRH-2, no more.
+
+### Open
+- The desks' page still closes with "These leans are untested rule outputs".
+  That is out of date from this result. `desks/report.py` is protected, so the
+  wording waits for the owner.
+- The installed `trading-foundation` skill does not carry R62 until
+  `foundation/build_skill.sh` is run.
+- DRH-2 (release surprises): check the past-forecast data and its terms
+  first, then its own spec.
