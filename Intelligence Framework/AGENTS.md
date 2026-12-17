@@ -51,7 +51,8 @@ N=30. Never re-evaluated.
 
 **Data ledgers are evidence — append-only via their writers, never by hand:**
 `notification_log.csv` (gold_briefing reads it for ARRIVAL and LEVEL BREAK),
-`release_actuals_log.csv`, `desk_reports.csv` (the information desks' daily
+`release_actuals_log.csv`, `trend_record.csv` and `trend_results.csv` (the
+monthly trend record), `desk_reports.csv` (the information desks' daily
 rows), and everything under `logs/`. Agents never edit,
 regenerate, or delete them. (One exception, by owner ruling 2026-12-10: every
 non-gold ledger, log, backup and row was permanently deleted, so the
@@ -231,7 +232,7 @@ from that rewrite on.
 
 ## Live entry points (what "reachable" means)
 
-launchd runs five jobs from `scripts/launchd/`:
+launchd runs six jobs from `scripts/launchd/`:
 - `briefing` — `scripts/scheduled_briefing.sh` → `gold_briefing.py`, the
   morning gold BRIEFING (5-minute catch-up slots, `scripts/briefing_catchup.py`).
 - `calendar` — `scripts/scheduled_calendar.sh` → `calendar_fetch.py`
@@ -243,6 +244,13 @@ launchd runs five jobs from `scripts/launchd/`:
   weekday morning gold is open, due from 3:35 AM PT (5-minute catch-up
   slots). It sends no notification; a failing desk shows on its page
   (`logs/desks/latest.txt`) and in Sunday's heartbeat.
+- `trend-record` — `scripts/scheduled_trend_record.sh` →
+  `scripts/run_trend_record.py` → `trend_record.py`: the rule of R63, one line
+  in `trend_record.csv` on the first day of each month gold trades, due from
+  4:00 AM PT, and the finished month's row in `trend_results.csv` after that
+  day's 2:00 PM PT close (docs/specs/trend_record_spec.md). Candidate
+  `GOLD_TREND12_v1`, first line 4 Jan 2027. It sends no notification; its page
+  is `logs/trend/latest.txt`.
 - `heartbeat` — `scripts/weekly_heartbeat.sh`, Sunday proof of life.
 
 launchd runs `/bin/bash` 3.2 (see `test_shell_syntax.py`). Anything not

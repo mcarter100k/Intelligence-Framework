@@ -75,14 +75,19 @@ def test_every_scheduled_wrapper_runs_the_guard():
     #   approved by the owner 2026-12-16). It is the one wrapper that does NOT run
     #   the guard: it sends no notification at all, and off main it does not run.
     #   Its own main-only check is asserted below and exercised in
-    #   test_desks_wrapper.py; the other four still must run the guard.
-    assert len(wrappers) == 5
-    desks = [w for w in wrappers if os.path.basename(w) == "scheduled_desks.sh"]
-    assert len(desks) == 1
-    body = open(desks[0]).read()
-    assert 'symbolic-ref --short -q HEAD' in body and '"$BRANCH" != "main"' in body
-    assert body.index('"$BRANCH" != "main"') < body.index("scripts/run_desks.py run"), \
-        "the branch check must come before the desks run"
+    #   test_desks_wrapper.py; the others still must run the guard.
+    # 5 -> 6 on 2026-12-17: scheduled_trend_record.sh (trend_record_spec.md, approved
+    #   by the owner that day with "no phone message"). Like the desks it sends nothing
+    #   and does not run off main, so it has the same main-only check and no guard.
+    assert len(wrappers) == 6
+    silent = {"scheduled_desks.sh": "scripts/run_desks.py run", "scheduled_trend_record.sh": "scripts/run_trend_record.py run"}
+    desks = [w for w in wrappers if os.path.basename(w) in silent]
+    assert len(desks) == 2
+    for w in desks:
+        body = open(w).read()
+        assert 'symbolic-ref --short -q HEAD' in body and '"$BRANCH" != "main"' in body
+        assert body.index('"$BRANCH" != "main"') < body.index(silent[os.path.basename(w)]), \
+            "the branch check must come before the run"
     for w in wrappers:
         if w in desks:
             continue

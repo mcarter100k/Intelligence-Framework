@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key><string>com.quis.intelligence.trend-record</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>/Users/quis/Intelligence Framework/scripts/scheduled_trend_record.sh</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>TZ</key><string>America/Los_Angeles</string>
+    </dict>
+    <!-- Every 5 minutes, any hour (docs/specs/trend_record_spec.md). The
+         wrapper decides, in PT, whether a line or a result is owed. A calendar
+         slot missed during sleep runs once on wake; minute-only slots do not
+         depend on this Mac's zone. -->
+    <key>StartCalendarInterval</key>
+    <array>
+        <dict><key>Minute</key><integer>0</integer></dict>
+        <dict><key>Minute</key><integer>5</integer></dict>
+        <dict><key>Minute</key><integer>10</integer></dict>
+        <dict><key>Minute</key><integer>15</integer></dict>
+        <dict><key>Minute</key><integer>20</integer></dict>
+        <dict><key>Minute</key><integer>25</integer></dict>
+        <dict><key>Minute</key><integer>30</integer></dict>
+        <dict><key>Minute</key><integer>35</integer></dict>
+        <dict><key>Minute</key><integer>40</integer></dict>
+        <dict><key>Minute</key><integer>45</integer></dict>
+        <dict><key>Minute</key><integer>50</integer></dict>
+        <dict><key>Minute</key><integer>55</integer></dict>
+    </array>
+    <key>StandardOutPath</key><string>/Users/quis/Intelligence Framework/logs/launchd_trend_record.out</string>
+    <key>StandardErrorPath</key><string>/Users/quis/Intelligence Framework/logs/launchd_trend_record.err</string>
+    <key>RunAtLoad</key><true/>
+</dict>
+</plist>

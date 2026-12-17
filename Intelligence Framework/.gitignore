@@ -9,6 +9,8 @@ calendar.csv
 notification_log.csv
 release_actuals_log.csv
 desk_reports.csv
+trend_record.csv
+trend_results.csv
 studies/data_cache/
 *.orphaned-*
 backups/

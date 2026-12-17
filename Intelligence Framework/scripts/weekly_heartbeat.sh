@@ -75,6 +75,15 @@ try:
 except Exception as e:
     lines.append(f"desks: DESK CHECK UNAVAILABLE ({e})")
 
+# 3c. the monthly trend record: is the line for this month written and OK, and
+# is any result overdue (docs/specs/trend_record_spec.md). No apostrophes in
+# this block: bash 3.2 cannot parse one here.
+try:
+    import run_trend_record
+    lines.extend(run_trend_record.heartbeat())
+except Exception as e:
+    lines.append(f"trend record: TREND CHECK UNAVAILABLE ({e})")
+
 # 4. installed skills vs a fresh build of their source (owner ruling U1,
 # docs/specs/skill_freshness_spec.md). Reported, never repaired.
 try:
@@ -119,7 +128,7 @@ HB_STAMP="$(python3 -c 'from datetime import datetime, timezone; from display_ti
   echo "$REPORT"; echo; } >> "$LOG"
 
 # One-line summary for the notification: worst signal first.
-ATTN='MISSING|STALE|SHORTFALL|BRIEFING CHECK UNAVAILABLE|DESK CHECK UNAVAILABLE|SKILL DRIFT|SKILL CHECK UNAVAILABLE|LIVE BRANCH|GUARD BLIND'
+ATTN='MISSING|STALE|SHORTFALL|BRIEFING CHECK UNAVAILABLE|DESK CHECK UNAVAILABLE|TREND CHECK UNAVAILABLE|SKILL DRIFT|SKILL CHECK UNAVAILABLE|LIVE BRANCH|GUARD BLIND'
 if printf '%s\n' "$REPORT" | grep -qE "$ATTN"; then
     SUMMARY="NEEDS ATTENTION | $(printf '%s\n' "$REPORT" \
         | grep -E "$ATTN" | head -1)"
