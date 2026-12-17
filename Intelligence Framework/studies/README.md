@@ -49,6 +49,7 @@ times for 2006–2013.
 | `gold_subhourly_study_data.py`, `gold_subhourly_used_data.py`, `gold_subhourly_probe.py` | Gold 5- and 30-minute candles, and which ones OANDA serves |
 | `broker_financing_probe.py`, `metals_availability_probe.py` | Read-only account checks: gold's financing and whether it is tradeable |
 | `gold_spread_windows.py` | Gold's quoted spread by Pacific clock window |
+| `desk_rules_history_data.py` | The CFTC's gold reports with the day each was published, and the recent prices and rates the desk-rules test uses |
 | `gold_and_dollar_data_report.md` | The data report for gold and the dollar pairs |
 
 ## timing_and_move_size/: how far gold moves, and when
@@ -119,6 +120,7 @@ is tested to give the same answer on the same bars.
 | File | What it does |
 |---|---|
 | `gold_strategy_screen.py` | Counts how often each proposed gold rule occurs (owner rulings of 2026-11-17); report in `docs/reports/gold_program_screen.md` |
+| `desk_rules_history_study.py` | Do the four live desk rules say where gold goes next, on history since 2006? (DRH-1, `docs/specs/desk_rules_history_spec.md`; not run yet) |
 
 Each `*_mutants.py` breaks its study on purpose, one named fault at a time,
 in a scratch copy of the project, and checks that the study's tests catch

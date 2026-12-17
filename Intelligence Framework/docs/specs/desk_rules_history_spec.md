@@ -1,8 +1,10 @@
 # Spec DRH-1: do the four desk rules say where gold goes next, 2006 to the present? (pre-registration, DRAFT)
 
-**Status: DRAFT rev 0, Wed 16 Dec 2026. Not frozen, nothing run.** Only counts
-have been taken (§4): how often each rule leans. No lean has been compared
-with what gold did next, in any span below. Needs the owner's rulings (§9).
+**Status: rev 1, Wed 16 Dec 2026. Approved by the owner ("yes, approved, keep
+the sealed years shut, go ahead"); not yet frozen.** Only counts have been taken
+(§4): how often each rule leans. No lean has been compared with what gold did
+next in stage 1 or stage 2. Rev 1 was written before any such look. It dates late futures
+reports from the CFTC's own records and states each statistic exactly (§6).
 
 **Owner's request (16 Dec 2026):** "we need plans for 2006 - present. find a way".
 
@@ -18,8 +20,8 @@ were frozen before any look at history, so history is a fair test of them.
 
 | Stage | Years | Job | When it runs |
 |---|---|---|---|
-| 1 | Jun 2006 – 27 Dec 2013 | **The test.** Verdict by §6 | After the freeze, once |
-| 2 | 28 Apr 2021 – 9 Sep 2026 | **The repeat.** Must point the same way. Earlier studies used these years, so they are never proof | Same run as stage 1 |
+| 1 | Jun 2006 – 30 Dec 2013 | **The test.** Verdict by §6 | After the freeze, once |
+| 2 | May 2021 – 9 Sep 2026 | **The repeat.** Must point the same way. Earlier studies used these years, so they are never proof | Same run as stage 1 |
 | 2b | 10 Sep – 16 Dec 2026 | Printed separately, no verdict. Two weeks of it were examined before this spec | Same run |
 | 3 | 2014 – 26 Apr 2021 (sealed) | **The final exam.** One run, then spent for good | Only for a rule that passes stages 1 and 2, under its own frozen spec, with the owner's explicit yes |
 | Live | From 17 Dec 2026 | The desks' own daily rows (project 3 grades them) | Every weekday |
@@ -39,23 +41,29 @@ sees a hit rate about 3.5 points better than chance.
 
 | Input | Source | 2006–2013 | 2021 on | Still to do |
 |---|---|---|---|---|
-| Gold at 3:30 AM PT | OANDA 15-minute bars, on disk | yes | to 9 Sep 2026 | Fetch from 10 Sep (stage 2b) |
-| Gold and the three dollar pairs, daily | OANDA, on disk; weekend candles handled by `studies/shared_tools/history_study_convert.py` | yes | to 9 Sep 2026 | Same |
-| 10-year real rate | Federal Reserve series DFII10, on disk | yes | to 9 Sep 2026 | Compare with the Treasury's own table, which the live desk reads: they agree on the 3 days checked (27–29 Dec 2006) |
-| Futures positions | CFTC table, gold, futures only | 394 reports from 13 Jun 2006 | 295 reports to 14 Dec 2026 | Save to the archive with hashes |
+| Gold at 3:30 AM PT | OANDA 15-minute bars, on disk | yes | yes | Done: from 10 Sep 2026 saved for stage 2b |
+| Gold and the three dollar pairs, daily | OANDA, on disk; weekend candles handled by `studies/shared_tools/history_study_convert.py` | yes | yes | Done |
+| 10-year real rate | Federal Reserve series DFII10, on disk | yes | yes | Done: it equals the Treasury's own table, which the live desk reads, on all 501 days of 2008 and 2023. Stage 2b reads the Treasury table |
+| Futures positions | CFTC table, gold, futures only | 394 reports from 13 Jun 2006 | 295 reports to 14 Dec 2026 | Done, with each report's publication day |
 
 - **The seal holds in code.** Every request names its own dates and every
   loader refuses a row dated 31 Dec 2013 to 26 Apr 2021. The check was seen to
   work: it stopped on the saved yield file's row for 31 Dec 2013, which is now
   dropped.
 - **Only what was known that morning.** Prices and rates must be dated before
-  the morning. A futures report counts from the second weekday after its
-  normal Friday release if that week has a US holiday, otherwise the Monday.
-- **Late futures reports.** The CFTC published late around the October 2013
-  shutdown, the early-2023 ION outage and the October–December 2025 shutdown.
-  Positioning gives no lean from a report dated in those stretches until its
-  real publication date. The dates are taken from the CFTC's announcements page
-  before the freeze.
+  the morning, and a futures report must have been **published** before it.
+- **When each futures report was published:**
+  - reports added to the CFTC's table since 26 Aug 2022 (226): the table's own time;
+  - the five reports held up by the October 2013 shutdown: the latest day the CFTC's
+    schedule allowed (release 6745-13);
+  - the rest (458): the Friday of the week, or the next weekday after the
+    weekend when a US holiday fell on that Wednesday, Thursday or Friday.
+  - Check: the usual-day rule gives the table's true day for 204 of the 226. The
+    22 others are the known late spells (the early-2023 ION outage, the
+    9 Jan 2025 day of mourning, the autumn 2025 shutdown) and the first
+    twice-a-week report.
+  - A late report goes stale under the live rule's own 10-day limit, so those
+    weeks give no positioning lean.
 - **A limit:** this futures report was first published in September 2009, with
   earlier weeks filled in afterwards. Before then, stage 1 tests the rule, not
   something a trader could have done.
@@ -63,18 +71,19 @@ sees a hit rate about 3.5 points better than chance.
 ## 4. Counts (no outcomes)
 
 Taken 16 Dec 2026 through `scripts/reality_run.py` (exit 0, project unchanged
-by hash), calling the live rule functions in `desks/`. These counts use Monday
-as the first day for every futures report; the holiday and late-report rules in
-§3 will lower the positioning row slightly and it will be recounted.
+by hash), calling the live rule functions in `desks/`, with true publication
+dates.
 
-| Rule | 2006–2013 up / down / no view | 2021–2026 up / down / no view | Smallest edge stage 1 can see |
+| Rule | Stage 1 up / down / no lean | Stage 2 up / down / no lean | Smallest edge stage 1 can see |
 |---|---|---|---|
-| RATES_v1 | 684 / 601 / 674 | 394 / 500 / 488 | 4.7 points of hit rate, 0.067 ATR a day |
-| DOLLAR_v1 | 673 / 616 / 670 | 362 / 436 / 584 | 4.7 points, 0.067 ATR a day |
-| POSITIONING_v1 | 639 / 660 / 638 | 482 / 500 / 395 | 10.4 points, 0.33 ATR **a week** (about 260 weeks) |
-| CHART_v1 | 1,196 / 748 / 2 | 904 / 418 / 0 | 3.8 points, 0.054 ATR a day |
+| RATES_v1 | 684 / 601 / 675 | 388 / 500 / 486 | 4.7 points of hit rate, 0.067 ATR a day |
+| DOLLAR_v1 | 673 / 616 / 671 | 359 / 434 / 581 | 4.7 points, 0.067 ATR a day |
+| POSITIONING_v1, by week | 115 / 126 / 155 | 82 / 88 / 107 | 10.8 points, about 0.35 ATR **a week** |
+| CHART_v1 | 1,196 / 749 / 15 | 904 / 418 / 52 | 3.8 points, 0.054 ATR a day |
 
-- Mornings: 1,959 and 1,387. ATR is the 14-day average daily range.
+- Mornings: 1,960 and 1,374 (stage 2b: 70). ATR here is the plain average of the last
+  14 daily high-to-low ranges. Stage 2 starts on 17 May 2021, the first morning
+  with 14 daily bars behind it; the chart rule needs 66 and starts later.
 - The last column assumes 80% power, a two-sided 5% test and a correction for
   four rules. A real but smaller edge could be missed, and the verdict must
   say so.
@@ -88,7 +97,8 @@ as the first day for every futures report; the holiday and late-report rules in
   called from `desks/` and not rewritten, so the test covers the code that runs
   live. No threshold or look-back is changed or searched.
 - **The outcome:** gold's move from 3:30 AM PT to 3:30 AM PT the next weekday,
-  divided by ATR. Positioning: from the week's first morning to the next week's.
+  divided by ATR. A morning more than 4 days before the next one has no outcome.
+  Positioning: from the week's first morning to the next week's.
 - **The edge (primary):** the average move in the leaned direction, after
   taking out gold's average move over the span. Gold rose strongly in
   2006–2011, so without this a rule that mostly says "up" would look clever.
@@ -106,14 +116,22 @@ as the first day for every futures report; the holiday and late-report rules in
 
 ## 6. Verdicts (fixed now)
 
-Ranges come from a bootstrap that resamples 20-morning blocks (positioning:
-4-week blocks), 10,000 draws, seed 20261216, Holm correction across the four rules.
+How each number is made:
+- **Range and p:** 10,000 resamples of the whole span in circular blocks of
+  20 neighbouring mornings (positioning: 4 weeks), seed 20261216. Gold's
+  average move is taken out again inside each resample. The range is the middle
+  95%. p is two-sided: twice the smaller share of resamples on one side of zero.
+- **Holm:** across the four stage 1 p-values, at 5%.
+- **Shifted copies:** the rule's own leans moved in time, around the circle, by
+  every shift of at least 60 mornings (8 weeks for positioning).
+
+Checked in this order:
 
 | Verdict | Needs |
 |---|---|
-| **SUPPORTED** | Stage 1 range wholly above zero; beats at least 95% of 2,000 copies of its own leans shifted in time; still positive without its five best days; and stage 2 edge above zero |
-| **BACKWARDS** | Stage 1 range wholly below zero. The opposite rule is then a new idea with a new id, not a pass |
-| **REFUTED** | Not supported, and the top of the stage 1 range is below 0.07 ATR a day |
+| **SUPPORTED** | Stage 1 edge above zero and passes Holm; beats at least 95% of the shifted copies; still above zero without its five best mornings (weeks); and stage 2 edge above zero |
+| **BACKWARDS** | Stage 1 edge below zero and passes Holm. The opposite rule is then a new idea with a new id, not a pass |
+| **REFUTED** | Neither, and the top of the stage 1 range is below 0.07 ATR a day (positioning: 0.35 ATR a week) |
 | **INCONCLUSIVE** | Anything else. Likely for positioning, which can only see large effects |
 
 **What follows.** SUPPORTED: write the exam spec and ask the owner. Otherwise the
@@ -139,22 +157,21 @@ idea.
 
 ## 8. Build and checks
 
-1. Save the CFTC history and the prices and yields since 10 Sep 2026, outside the repo, with hashes.
-2. Build the runner and its tests: seal refusals, nothing dated on or after the
+1. Done: `studies/getting_data/desk_rules_history_data.py` saved the futures reports and
+   the recent prices and rates outside the repo, with hashes.
+2. Done: the runner, `studies/rule_screens/desk_rules_history_study.py`, and its tests: seal refusals, nothing dated on or after the
    morning, a planted edge that must be found, random leans that must not pass,
    and single-line mutants.
-3. Repeat the counts, fill in the late-report dates, independent review of this spec and
-   the runner, then freeze with the spec's sha256 in the runner.
+3. Independent review of this spec and the runner, then freeze: the sha256 of the
+   spec and of every data file goes into the runner, which refuses anything else.
 4. Run once through `scripts/reality_run.py`. Log the result in
    `validation_log.md` whichever way it goes, and add it to `foundation/research_findings.md`.
 
 No live file changes and no protected module is touched.
 
-## 9. Owner's decisions
+## 9. Owner's rulings (16 Dec 2026: "yes, approved, keep the sealed years shut, go ahead")
 
-1. **The sealed years stay shut until a rule passes stages 1 and 2 (recommended).**
-   The alternative is to open them now for these four rules. Cost: they are spent
-   for good, and no later idea, surprises included, can get a clean final exam.
-2. **Stage 2b is shown but never counted (recommended),** because part of it was
-   already examined.
-3. **DRH-1 runs first, and the search for past forecasts (DRH-2) starts alongside it (recommended).**
+1. **The sealed years stay shut** until a rule passes stages 1 and 2, and then open
+   only with a new yes.
+2. **Stage 2b is shown but never counted,** because part of it was already examined.
+3. **DRH-1 runs first;** the search for past forecasts (DRH-2) goes on alongside it.
