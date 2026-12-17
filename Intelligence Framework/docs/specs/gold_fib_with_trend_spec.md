@@ -1,7 +1,8 @@
 # GPF-4: your pullback entries, only in the direction of the 12-month trend (plan, 17 Dec 2026)
 
-**Status: PLAN, waiting for the owner's answers (end of Part 1).** Nothing is built, frozen or run. No result of
-this rule has been computed. Part 1 is written to be read on its own. Part 2 is the detail for the builder.
+**Status: APPROVED by the owner, 17 Dec 2026: "yes, approved, include both ways, go ahead".** Way 1 runs as a STOP or GO ON
+screen, an exception to the too-weak-to-run rule (M41) that the owner allowed. Not yet frozen or run. Part 1 is written to be read on its
+own. Part 2 is the detail for the builder; 2.9 lists what was settled while building, before any result.
 
 ---
 
@@ -97,7 +98,7 @@ to early 2006. It needs its own plan, your separate yes to the purchase, and a l
 - **Way 2: more promising, not proven.** It may only be the trend in another form. So we also compare it with getting
   in at random times on the same side. If random does as well, waiting for the pullback adds nothing.
 
-## Questions for you
+## Questions for you (both answered yes, 17 Dec 2026)
 
 1. **Run Way 1 as a screen?** We have a rule: don't run a test that is too weak to see the edge it is looking for. Way 1
    is caught by it. It could reliably see about +0.31R, and our best guess tops out near +0.22R. I think a screen that
@@ -205,3 +206,25 @@ counts and the simulation are rebuilt in the runner, with tests, before the free
 5. One run through `scripts/reality_run.py`. The result is logged whatever it says, with a finding number.
 
 GTP-1 (`gold_trend_pullback_spec.md`) stays shelved. It used a 6-month trend, only very large moves and a different trigger.
+
+## 2.9 Settled while building (before any result)
+
+1. **The side's clock.** A month's side starts at 2:00 PM PT on its first priced weekday. An order placed at exactly that moment uses the new side.
+   The sides are GST-1's own, plus December 2013, which GST-1 leaves out only because it needs a price from January 2014 to score it.
+2. **Unknown side** (February and March 2007): no new orders, a waiting order is cancelled, and a Way 2 trade is closed, as if the side had changed.
+3. **1:3 rule (Way 1)** uses this plan's spread, not $0.50. The other spreads re-price the same trades.
+4. **Way 2 has no limit on stop distance.** GPF-1's 1.5 ATR limit was for signal entries; here the wide stop is the point.
+5. **Both ways** drop a setup whose price reaches the −0.27 target before ever pulling back, as GPF-1 does.
+6. **Random entries** are drawn without repeats from 15-minute closes in the calendar month of the trade's entry while the side was the trade's own. They use the trade's
+   own stop and target distances in dollars, its exit rules and its costs. One that runs past the data is skipped.
+7. **A trade still open when a span's data ends** is counted and left out.
+8. **The weekend rule** is applied to all four timeframes of 2006–2013, each together with the daily bars, as GFH-2 did. 2021–2026 goes through the same code.
+9. **Final counts, by the runner with the weekend rule** (17 Dec 2026, no results, project UNCHANGED by hash). They replace 2.4's:
+
+   | | 2006–2013 | 2022–2026 | Both |
+   |---|---|---|---|
+   | Way 1, the least / the most | 150 / 314 | 81 / 169 | 231 / 483 |
+   | Way 2, the least / the most | 71 / 316 | 41 / 170 | 112 / 486 |
+   | Buys among the most, Way 1 | 243 | 139 | 382 (79%) |
+
+10. **Check passed:** on GPF-1's own files with no filter and $0.50, Way 1 is its resting order trade for trade (350 trades, +0.013R; 275 trades, −0.039R).
