@@ -42,6 +42,9 @@ LEDGERS = [
     ("release_actuals_log.csv",       "release_actuals",          "FIELDS"),
     # docs/specs/information_desks_design.md
     ("desk_reports.csv",              "desks.report",             "FIELDS"),
+    # docs/specs/trend_record_spec.md
+    ("trend_record.csv",              "trend_record",             "RECORD_FIELDS"),
+    ("trend_results.csv",             "trend_record",             "RESULT_FIELDS"),
 ]
 
 

@@ -1,7 +1,7 @@
-# The monthly trend record: plan (DRAFT, 17 Dec 2026)
+# The monthly trend record: plan (17 Dec 2026)
 
-**Status: DRAFT for the owner's approval. Nothing is built.** Part 1 is written to be read on its
-own. Part 2 is the detail for the builder.
+**Status: APPROVED by the owner, 17 Dec 2026: "yes, approved, no phone message, log my call too".** Built the same day. Part 1 is
+written to be read on its own. Part 2 is the detail for the builder; "Settled while building" at the end lists what the plan left open.
 
 ---
 
@@ -110,7 +110,7 @@ Nothing is changed in between. A changed rule is a new rule with a new, empty re
 It places no trades, sends nothing to your phone, does not touch the briefing, and does not tell you where to enter. The faster way to learn is the next
 project: testing **your own entries**, only in the direction of the trend. Entries come far more often than once a month.
 
-## Your decisions
+## Your decisions (both made 17 Dec 2026: no message; yes to your own call)
 
 1. **A phone message once a month?** Recommended: no. The page is enough, and a message can feel like an order to trade.
 2. **Your own call beside the rule's?** Recommended: yes. Before you open the page, tell me your side for the month in one
@@ -161,3 +161,19 @@ plain-English floor; planted faults all caught. Then a real run through `scripts
 **Gate 3:** the first scheduled row, Mon 4 Jan 2027; the first result row, Mon 1 Feb 2027.
 
 **Order of work:** owner approves; build on `feat/trend-record`; independent review; owner approves the merge and the install.
+
+## Settled while building (17 Dec 2026)
+
+1. **A failure is retried all day, not written at once.** The plan said a missing price or bill rate gives a NO DATA row. Written at 4:00 AM,
+   one slow reply would have cost the whole month. So until the entry close at 2:00 PM PT a failure writes nothing and is tried again every 5 minutes; the
+   page says why. Only a failure after that close writes the NO DATA row.
+2. **The time is read just before the line is written,** so a run that starts at 1:59 PM and finishes after 2:00 PM is LATE.
+3. **Gold's own closed days.** The shared calendar (`market_basics.is_trading_day`) comes from a count of currency-pair days. OBSERVED 17 Dec 2026 in the saved
+   gold candles: gold had no close on Good Friday in 2022 to 2026, nor on Mon 2 Jan 2012 and 2023, and the calendar calls those days open. The record adds both (`gold_trades`). Good Friday is
+   March's last weekday in 2029, so this would have cost a month. The shared calendar itself is protected and unchanged.
+4. **The old month's last close must be the expected day's.** If it is missing, the rule waits; it never uses the day before.
+5. **Costs beside a month that does not count.** The rule is taken to have held nothing in a LATE, NO DATA or unwritten month, so the month after pays the full cost of getting in and the month before the full
+   cost of getting out (0.05% of the amount traded each time).
+6. **One more column.** `bill_month`, the bill return for the month ahead, is stored with the line, so the result needs only gold's prices later.
+7. **A result is due from 2:05 PM PT** on the first trading day of the next month, and is tried every 5 minutes until written.
+8. **Sunday's heartbeat** alarms on a LATE or NO DATA line the first Sunday only (it cannot be put right), and on an unwritten line or a result more than a day overdue every Sunday.

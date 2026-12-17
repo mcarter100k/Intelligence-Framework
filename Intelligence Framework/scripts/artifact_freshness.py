@@ -68,6 +68,16 @@ READ_SIDE_NO_CADENCE = [
                    "job shows as a release with no row; the job's own failure "
                    "notification and the day log are the control "
                    "(release_actuals_spec.md D4)."),
+    ("trend_record.csv",
+                   "monthly, and absent until its first line on 4 Jan 2027 — "
+                   "a file-age cadence would alarm on a healthy month. "
+                   "Whether the month's line exists and is OK is the trend "
+                   "record's own heartbeat line (trend_record.heartbeat_lines, "
+                   "trend_record_spec.md)."),
+    ("trend_results.csv",
+                   "monthly, one row after each counted month ends; a result "
+                   "more than a day overdue is the same heartbeat line's "
+                   "SHORTFALL (trend_record_spec.md)."),
 ]
 
 

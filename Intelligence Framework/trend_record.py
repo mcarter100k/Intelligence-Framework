@@ -1,0 +1,380 @@
+"""
+trend_record.py — the monthly trend record: one line a month, written before the month is known.
+
+docs/specs/trend_record_spec.md. The rule is the one tested as GST-1 (R63): at the end of a month, long
+if gold beat Treasury bills over the past 12 months, short if it did not, sized to equal risk. This
+file writes down the rule's side each month and, a month later, what happened. It is a record, not a
+signal: it sends nothing and nothing else reads it.
+
+FROZEN from the first line on: the rule, the size and the costs below are never edited. A changed rule
+is a new id with a new, empty record (AGENTS.md).
+
+A line written after its own entry price exists is LATE and never counts. A failed source is tried
+again every 5 minutes until that price exists; after that the month gets a NO DATA line, never a side.
+scripts/run_trend_record.py is the command line; scripts/scheduled_trend_record.sh starts it.
+"""
+import csv
+import math
+import os
+import statistics
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+import ledger_io
+import market_basics
+from display_time import to_display
+
+ID = "GOLD_TREND12_v1"
+FIRST = (2027, 1)                                  # the first month that counts
+RECORD, RESULTS = "trend_record.csv", "trend_results.csv"                # relative: they land in the cwd
+PAGE = os.path.join("logs", "trend", "latest.txt")
+RECORD_FIELDS = ["id", "month", "written_at", "last_close_date", "last_close", "year_ago_date", "year_ago_close",
+                 "bill_12m", "bill_month", "side", "size", "yearly_vol", "status", "note"]
+RESULT_FIELDS = ["id", "month", "written_at", "entry_date", "entry", "exit_date", "exit",
+                 "rule", "rule_no_interest", "always_long"]
+OK, LATE, NO_DATA = "OK", "LATE", "NO DATA"
+LONG, SHORT = "long", "short"
+RAN, NOT_STARTED, ALREADY, WAITING = 0, 3, 4, 5    # run_once's return codes
+
+LOOK_BACK, VOL_DAYS, RISK, CAP = 12, 60, 0.10, 1.5          # GST-1 §2
+MARKUP, TRADE_COST = 0.01, 0.0005                           # GST-1 §3: a year, on the position; of the amount traded
+BARS = 300                                                  # daily candles: a year and two months
+BILL_KIND, BILL_COLUMN = "daily_treasury_bill_rates", "4 WEEKS COUPON EQUIVALENT"
+MAX_AGE = 7                                                 # days from a rate, or a year-old close, to the month's edge
+PT = ZoneInfo("America/Los_Angeles")
+DUE, CLOSE, RESULT_DUE = (4, 0), (14, 0), (14, 5)           # PT
+ACCOUNT = 10_000                                            # the page's example account
+
+
+class NotReady(Exception):
+    """A source failed, or has not published what the rule needs yet. The message is for a person."""
+
+
+# ── months and the days gold trades ──────────────────────────────────────────
+
+def step(month, k):
+    n = month[0] * 12 + month[1] - 1 + k
+    return n // 12, n % 12 + 1
+
+
+def key(month):
+    return f"{month[0]}-{month[1]:02d}"
+
+
+def say(month):
+    return f"{date(*month, 1):%B %Y}"
+
+
+def _easter(year):
+    """Easter Sunday (the standard Gregorian calculation)."""
+    a, b, c = year % 19, year // 100, year % 100
+    h = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
+    k = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7
+    m = h + k - 7 * ((a + 11 * h + 22 * k) // 451) + 114
+    return date(year, m // 31, m % 31 + 1)
+
+
+def gold_trades(day):
+    """Does gold have a daily close on this day? The shared calendar, less two days it calls open and
+    gold does not: Good Friday, and the Monday after a New Year's Day that fell on a Sunday."""
+    if (day.month, day.day, day.weekday()) == (1, 2, 0):
+        return False
+    return market_basics.is_trading_day(day) and day != _easter(day.year) - timedelta(days=2)
+
+
+def first_day(month):
+    day = date(*month, 1)
+    while not gold_trades(day):
+        day += timedelta(days=1)
+    return day
+
+
+def last_day(month):
+    day = date(*step(month, 1), 1) - timedelta(days=1)
+    while not gold_trades(day):
+        day -= timedelta(days=1)
+    return day
+
+
+def _on_first_day(month, clock):
+    day = first_day(month)
+    return datetime(day.year, day.month, day.day, *clock, tzinfo=PT)
+
+
+def due_at(month):
+    return _on_first_day(month, DUE)
+
+
+def entry_close(month):
+    """When the price the month is entered at exists: 2:00 PM PT on its first day of trading."""
+    return _on_first_day(month, CLOSE)
+
+
+def result_due(month):
+    return _on_first_day(step(month, 1), RESULT_DUE)
+
+
+# ── the two sources ──────────────────────────────────────────────────────────
+# Imported inside, so the Sunday heartbeat can use this file without pandas or requests.
+
+def gold_closes():
+    """[(day it closed, close)], oldest first: the last 300 completed daily candles."""
+    import oanda_feed
+    df = oanda_feed.get_daily_bars("XAU_USD", count=BARS)
+    if df is None:
+        raise NotReady(f"gold prices: {oanda_feed.last_error() or 'no reason given'}")
+    return sorted(((t.to_pydatetime() + timedelta(hours=24)).astimezone(PT).date(), float(c)) for t, c in df["Close"].items())
+
+
+def bill_rates(month):
+    """[(day, 4-week Treasury bill rate in percent, or None)], newest first, for the year before `month`."""
+    from desks import sources
+    ends = [date(*m, 1) - timedelta(days=1) for m in (step(month, -LOOK_BACK), month)]
+    try:
+        tables = [sources.treasury_rates(BILL_KIND, BILL_COLUMN, y) for y in range(ends[0].year, ends[1].year + 1)]
+    except sources.SourceError as e:
+        raise NotReady(str(e)) from e
+    return sorted((r for t in tables for r in t), key=lambda r: r[0], reverse=True)
+
+
+# ── the rule (GST-1 §2) ──────────────────────────────────────────────────────
+
+def bill_return(rates, month):
+    """What Treasury bills pay over `month`, from the last rate published before it starts."""
+    start, end = date(*month, 1), date(*step(month, 1), 1)
+    day, rate = next(((d, r) for d, r in rates if d < start and r is not None), (None, None))
+    if day is None or (start - day).days > MAX_AGE:
+        raise NotReady(f"no Treasury bill rate from the week before {say(month)}")
+    return rate / 100 * (end - start).days / 365
+
+
+def decide(closes, rates, month):
+    """The rule's line for `month`. Reads nothing dated after the month before it."""
+    past = [(d, p) for d, p in closes if d < date(*month, 1)]
+    want, old = last_day(step(month, -1)), step(month, -1 - LOOK_BACK)
+    if not past or past[-1][0] != want:
+        raise NotReady(f"gold's close for {want:%a} {want.day} {want:%b} is not there yet")
+    ago = [(d, p) for d, p in past if (d.year, d.month) == old]
+    if not ago or (date(*step(old, 1), 1) - ago[-1][0]).days > MAX_AGE:
+        raise NotReady("gold's close a year earlier is not in the prices we were sent")
+    bills = math.prod(1 + bill_return(rates, step(month, -k)) for k in range(1, LOOK_BACK + 1)) - 1
+    beat = past[-1][1] / ago[-1][1] - 1 - bills
+    if beat == 0:
+        raise NotReady("gold and Treasury bills tied exactly, so the rule has no side")
+    p = [v for _, v in past[-VOL_DAYS - 1:]]
+    vol = statistics.stdev(math.log(b / a) for a, b in zip(p, p[1:])) * 252 ** 0.5
+    return {"last_close_date": past[-1][0].isoformat(), "last_close": f"{past[-1][1]:.3f}",
+            "year_ago_date": ago[-1][0].isoformat(), "year_ago_close": f"{ago[-1][1]:.3f}",
+            "bill_12m": f"{bills:.6f}", "bill_month": f"{bill_return(rates, month):.6f}",
+            "side": LONG if beat > 0 else SHORT, "size": f"{min(CAP, RISK / vol):.4f}", "yearly_vol": f"{vol:.4f}"}
+
+
+def result(closes, book, month):
+    """What `month` came to, as a share of the account, above Treasury bills and after costs (GST-1 §3).
+    Beside a month that does not count, the rule is taken to have held nothing."""
+    after = step(month, 1)
+    came_in, went_out = (next(((d, p) for d, p in closes if (d.year, d.month) == m), None) for m in (month, after))
+    if came_in is None or went_out is None or any((d - first_day(m)).days > MAX_AGE for (d, _), m in ((came_in, month), (went_out, after))):
+        raise NotReady(f"the prices for {say(month)}'s result are not there yet")
+    counts = [m in book and book[m]["status"] == OK for m in (step(month, -1), month, after)]
+    row, bill = book[month], float(book[month]["bill_month"])
+
+    def held(m, always_long):
+        return float(book[m]["size"]) * (1 if always_long or book[m]["side"] == LONG else -1)
+
+    def paid(always_long):
+        pos, before = held(month, always_long), held(step(month, -1), always_long) if counts[0] else 0.0
+        traded = abs(pos - before) + (0.0 if counts[2] else abs(pos))
+        return pos * (went_out[1] / came_in[1] - 1 - bill) - abs(pos) * MARKUP / 12 - TRADE_COST * traded
+
+    rule = paid(False)
+    interest = float(row["size"]) * bill if row["side"] == SHORT else 0.0
+    return {"entry_date": came_in[0].isoformat(), "entry": f"{came_in[1]:.3f}", "exit_date": went_out[0].isoformat(),
+            "exit": f"{went_out[1]:.3f}", "rule": f"{rule:.6f}", "rule_no_interest": f"{rule - interest:.6f}", "always_long": f"{paid(True):.6f}"}
+
+
+# ── the two files ────────────────────────────────────────────────────────────
+
+def read(path):
+    """{month: row}."""
+    if not os.path.exists(path):
+        return {}
+    with open(path, newline="", encoding="utf-8") as f:
+        return {tuple(int(v) for v in r["month"].split("-")): r for r in csv.DictReader(f)}
+
+
+def _append(path, fields, month, row, when):
+    """Adds the month's row unless it already has one. Never changes a row."""
+    with ledger_io.locked(path):
+        if month not in read(path):
+            stamp = when.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            ledger_io.append_row(path, fields, {**dict.fromkeys(fields, ""), **row, "id": ID, "month": key(month), "written_at": stamp})
+
+
+def _this_month(now):
+    day = now.astimezone(PT)
+    return day.year, day.month
+
+
+def owed(now, first=FIRST, record=RECORD, results=RESULTS):
+    """(this month's line is owed, [finished months with no result])."""
+    month, book, done = _this_month(now), read(record), read(results)
+    line = month >= first and month not in book and now >= due_at(month)
+    return line, [m for m, r in sorted(book.items()) if r["status"] == OK and m not in done and now >= result_due(m)]
+
+
+def _start_text(first):
+    return f"The trend record has not started. Its first line is due {to_display(due_at(first))}."
+
+
+def is_due(now, first=FIRST, record=RECORD, results=RESULTS):
+    line, waiting = owed(now, first, record, results)
+    if line or waiting:
+        return True, "due: " + ", ".join((["this month's line"] if line else []) + [f"{say(m)}'s result" for m in waiting])
+    return False, _start_text(first) if now < due_at(first) else "nothing is due"
+
+
+def run_once(clock, first=FIRST, record=RECORD, results=RESULTS, page=PAGE, out=print):
+    """Writes what is owed, then the page. `clock` gives the time; it is read again just before a line is
+    written, so a slow fetch cannot pass a late line off as on time."""
+    now = clock()
+    if now < due_at(first):
+        out(_start_text(first))
+        return NOT_STARTED
+    line, waiting = owed(now, first, record, results)
+    month, trouble, closes = _this_month(now), [], []
+    if line or waiting:
+        try:
+            closes = gold_closes()
+        except NotReady as e:
+            trouble.append(str(e))
+    if line:
+        try:
+            if trouble:
+                raise NotReady(trouble[0])
+            row, when = decide(closes, bill_rates(month), month), clock()
+            row["status"] = OK if when < entry_close(month) else LATE
+        except NotReady as e:
+            row, when = {"status": NO_DATA, "note": str(e)}, clock()
+            trouble = [str(e)]
+        if row["status"] != NO_DATA or when >= entry_close(month):
+            _append(record, RECORD_FIELDS, month, row, when)
+    for m in waiting if closes else []:
+        try:
+            _append(results, RESULT_FIELDS, m, result(closes, read(record), m), clock())
+        except NotReady as e:
+            trouble.append(str(e))
+    text = render(now, first, read(record), read(results), trouble)
+    try:
+        os.makedirs(os.path.dirname(page), exist_ok=True)
+        with open(page, "w", encoding="utf-8") as f:
+            f.write(text)
+    except OSError as e:                            # the lines are the evidence; the page is a copy
+        out(f"page not written: {e}")
+    out(text)
+    if any(owed(now, first, record, results)):
+        out("Still to do: " + "; ".join(trouble))
+        return WAITING
+    return RAN if line or waiting else ALREADY
+
+
+# ── the page ─────────────────────────────────────────────────────────────────
+
+def _money(share):
+    """A result on the example account: up $31."""
+    return f"{'up' if share >= 0 else 'down'} ${abs(share) * ACCOUNT:,.0f}"
+
+
+def _side_lines(now, month, row, trouble):
+    if row is None and now < due_at(month):
+        return [f"This month's side: due {to_display(due_at(month), style='day_date')}."]
+    if row is None:
+        why = "; ".join(trouble)
+        return [f"This month's side: not written yet. {why[:1].upper()}{why[1:]}.",
+                "  It tries again every 5 minutes until 2:00 PM PT. After that the month does not count."]
+    if row["status"] == NO_DATA:
+        return [f"This month's side: none. The figures could not be read ({row['note']}).", "  This month does not count."]
+    last, ago, size = float(row["last_close"]), float(row["year_ago_close"]), float(row["size"])
+    better = row["side"] == LONG
+    lines = [f"This month's side: {row['side'].upper()}",
+             f"  Gold ended {date(*step(month, -1), 1):%B} at ${last:,.0f}. A year earlier it was ${ago:,.0f}, "
+             f"so it {'rose' if last >= ago else 'fell'} {abs(last / ago - 1):.0%}.",
+             f"  Treasury bills paid about {float(row['bill_12m']):.0%} over the same year. "
+             f"Gold did {'better' if better else 'worse'}, so the rule is {row['side']}.",
+             f"Size: {size:.2f} of the account. On ${ACCOUNT:,} that is about ${size * ACCOUNT:,.0f} of gold."]
+    if row["status"] == LATE:
+        lines.append(f"  Written late ({to_display(row['written_at'])}), after the month's first price. This month does not count.")
+    return lines
+
+
+def _last_month(month, first, book, done):
+    before = step(month, -1)
+    if before < first:
+        return f"Last month: not counted. The record starts in {say(first)}."
+    if before in done:
+        r = done[before]
+        return (f"Last month ({say(before)}): the rule was {book[before]['side']}, and gold went from ${float(r['entry']):,.0f} to "
+                f"${float(r['exit']):,.0f}. On ${ACCOUNT:,} the rule was {_money(float(r['rule']))}.")
+    if before in book and book[before]["status"] == OK:
+        return f"Last month ({say(before)}): the result comes after {to_display(entry_close(month), style='day_date')}, when the month's last price is known."
+    return f"Last month ({say(before)}): not counted."
+
+
+def progress(n):
+    said = f"So far: {n} month{'' if n == 1 else 's'} finished. "
+    if n < 20:
+        return said + "Too few to mean anything before 20."
+    if n < 30:
+        return said + "At 20 there is one check for failure, done once. Nothing else is judged yet."
+    if n < 60:
+        return said + "At 30 there is a look, no decision. The decision is at 60."
+    return said + "That is 60 or more: time to decide whether to keep the rule, retire it or carry on."
+
+
+def _not_counted(month, first, book):
+    out, m = [], first
+    while m <= month:
+        why = {LATE: "written late", NO_DATA: "the figures could not be read", OK: None}[book[m]["status"]] if m in book else "nothing was written"
+        if why and (m in book or m < month):
+            out.append(f"  {say(m)}: {why}")
+        m = step(m, 1)
+    return ["", "Not counted:", *out] if out else []
+
+
+def render(now, first, book, done, trouble):
+    month = _this_month(now)
+    lines = [f"GOLD'S SLOW TREND: {say(month)}", "",
+             *_side_lines(now, month, book.get(month), trouble), "",
+             _last_month(month, first, book, done), "", progress(len(done))]
+    if done:
+        lines.append(f"Added up on ${ACCOUNT:,}, after costs, beyond what Treasury bills paid:")
+        lines += [f"  {name}: {_money(sum(float(r[column]) for r in done.values()))}" for name, column in
+                  (("The rule", "rule"), ("The rule, if shorts are paid no interest", "rule_no_interest"), ("Always long, same size", "always_long"))]
+    lines += [*_not_counted(month, first, book), "", "This is a record of a rule, not a recommendation. It does not say where to enter."]
+    return "\n".join(lines) + "\n"
+
+
+# ── the Sunday heartbeat ─────────────────────────────────────────────────────
+
+def heartbeat_lines(now, first=FIRST, record=RECORD, results=RESULTS, installed=True, stopped=False):
+    """SHORTFALL is the word the heartbeat treats as NEEDS ATTENTION. A LATE or NO DATA line cannot be
+    put right, so it alarms on its first Sunday only."""
+    if not installed or stopped:
+        return [f"trend record: {'stopped (launchd job disabled)' if installed else 'not installed'}; no lines expected"]
+    if now < due_at(first):
+        return [f"trend record: not started; the first line is due {to_display(due_at(first))}"]
+    month = _this_month(now)
+    if now < due_at(month):
+        month = step(month, -1)
+    book, done = read(record), read(results)
+    if month not in book:
+        if now < entry_close(month):
+            return [f"trend record: {say(month)} not written yet; it is tried until 2:00 PM PT"]
+        lines = [f"trend record: SHORTFALL — nothing was written for {say(month)}"]
+    elif book[month]["status"] == OK:
+        lines = [f"trend record: {say(month)} written, OK; {len(done)} month{'' if len(done) == 1 else 's'} finished"]
+    else:
+        fresh = "SHORTFALL — " if now - due_at(month) < timedelta(days=7) else ""
+        lines = [f"trend record: {fresh}{say(month)} is {book[month]['status']} and does not count"]
+    late = [m for m in owed(now, first, record, results)[1] if now - result_due(m) > timedelta(days=1)]
+    return lines + [f"trend record: SHORTFALL — no result was written for {say(m)}" for m in late]

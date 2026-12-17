@@ -126,6 +126,7 @@ def test_read_side_inventory_pinned():
         ".env",
         "notification_log.csv",     # 2026-11-19, configuration_detector_spec §14.2 (gold_briefing reads it)
         "release_actuals_log.csv",  # 2026-12-10, release_actuals_spec D4 (release_actuals reads its own rows)
+        "trend_record.csv", "trend_results.csv",   # 2026-12-17, trend_record_spec.md (trend_record reads its own rows)
     ]
 
 

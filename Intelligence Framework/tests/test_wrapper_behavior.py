@@ -45,6 +45,7 @@ def _project(tmp_path):
     shutil.copy(os.path.join(_ROOT, "market_basics.py"), proj / "market_basics.py")
     shutil.copytree(os.path.join(_ROOT, "desks"), proj / "desks",
                     ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copy(os.path.join(_ROOT, "trend_record.py"), proj / "trend_record.py")   # its heartbeat lines
     (proj / "calendar.csv").write_text("time,currency,event,actual,forecast,previous,impact\n")
     (proj / "calendar_fetch.py").write_text("print('calendar ok')\n")
     git = lambda *a: subprocess.run(["git", "-C", str(proj), *a], check=True,
@@ -140,6 +141,20 @@ def _write_week_of_desks(proj, statuses=None):
             R.write_reports(reports, t, 3700.0, str(proj / "desk_reports.csv"))
 
 
+def _write_trend_record(proj, now=None):
+    """Every line and result owed by now, so the installed trend-record job
+    reads as healthy whatever month the tests run in (trend_record_spec.md)."""
+    from datetime import datetime, timezone
+    import trend_record as T
+    now = now or datetime.now(timezone.utc)
+    month = T.FIRST
+    while now >= T.due_at(month):
+        T._append(str(proj / T.RECORD), T.RECORD_FIELDS, month, {"status": T.OK, "side": T.LONG}, T.due_at(month))
+        if now >= T.result_due(month):
+            T._append(str(proj / T.RESULTS), T.RESULT_FIELDS, month, {"rule": "0.01"}, T.result_due(month))
+        month = T.step(month, 1)
+
+
 def _install_schedule(tmp_path):
     agents = tmp_path / "home" / "Library" / "LaunchAgents"
     agents.mkdir(parents=True, exist_ok=True)
@@ -166,6 +181,7 @@ def _heartbeat_project(tmp_path):
     _install_schedule(tmp_path)
     _write_week_of_briefings(proj)
     _write_week_of_desks(proj)
+    _write_trend_record(proj)
     return proj
 
 
@@ -373,3 +389,32 @@ def test_a_broken_desk_check_makes_the_heartbeat_need_attention(tmp_path):
     _run(tmp_path, proj, "weekly_heartbeat.sh")
     assert "desks: DESK CHECK UNAVAILABLE (boom)" in _log(proj, "heartbeat")
     assert "NEEDS ATTENTION" in _notes(tmp_path)
+
+
+# ── the monthly trend record in the heartbeat (trend_record_spec.md) ─────────
+
+def test_the_heartbeat_reports_the_trend_record(tmp_path):
+    proj = _heartbeat_project(tmp_path)
+    _run(tmp_path, proj, "weekly_heartbeat.sh")
+    log = _log(proj, "heartbeat")
+    assert re.search(r"^trend record: (not started; the first line is due Mon 04 Jan 2027|\w+ 20\d\d written, OK)", log, re.M), log
+    assert "healthy |" in _notes(tmp_path)
+
+
+def test_the_healthy_trend_record_these_tests_write_stays_healthy_later(tmp_path):
+    """The helper writes what is owed at the time of the run. Without this, the
+    healthy-heartbeat tests would start failing on 4 Jan 2027."""
+    from datetime import datetime, timezone
+    import trend_record as T
+    later = datetime(2027, 5, 9, 19, 30, tzinfo=timezone.utc)
+    _write_trend_record(tmp_path, later)
+    assert T.heartbeat_lines(later, record=str(tmp_path / T.RECORD), results=str(tmp_path / T.RESULTS)) == [
+        "trend record: May 2027 written, OK; 4 months finished"]
+
+
+def test_a_broken_trend_check_makes_the_heartbeat_need_attention(tmp_path):
+    proj = _heartbeat_project(tmp_path)
+    (proj / "scripts" / "run_trend_record.py").write_text("raise RuntimeError('boom')\n")
+    _run(tmp_path, proj, "weekly_heartbeat.sh")
+    assert "trend record: TREND CHECK UNAVAILABLE (boom)" in _log(proj, "heartbeat")
+    assert "NEEDS ATTENTION | trend record: TREND CHECK UNAVAILABLE" in _notes(tmp_path)

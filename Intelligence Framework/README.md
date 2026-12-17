@@ -39,6 +39,7 @@ verification tool copies root-level ledgers only. The one exception is the
 - `news_gate.py`: the calendar's coverage rule (docs/specs/news_gate_spec.md).
 - `release_actuals.py` → `release_actuals_log.csv`: the actual figures of US CPI, jobs and Fed releases, run every minute by `scripts/scheduled_release_actuals.sh` (docs/specs/release_actuals_spec.md).
 - `desks/` → `desk_reports.csv`: the six information desks, run once each weekday morning from 3:35 AM PT by `scripts/scheduled_desks.sh` through `scripts/run_desks.py`. Four desks give a lean (up, down or no view) from a frozen rule; two give facts only. The leans are untested rule outputs, not recommendations; nothing grades them yet. The day's page is `logs/desks/latest.txt` (docs/specs/information_desks_design.md).
+- `trend_record.py` → `trend_record.csv`, `trend_results.csv`: the monthly trend record. On the first day of each month gold trades it writes down which side of gold the 12-month trend rule is on (R63), and a month later what happened. Run by `scripts/scheduled_trend_record.sh` through `scripts/run_trend_record.py`; the page is `logs/trend/latest.txt`. A record, not a recommendation (docs/specs/trend_record_spec.md).
 - `display_time.py`: the one place a time becomes human-readable (Pacific, 12-hour).
 - `ledger_io.py`: every ledger write goes through it (locked, crash-safe).
 
