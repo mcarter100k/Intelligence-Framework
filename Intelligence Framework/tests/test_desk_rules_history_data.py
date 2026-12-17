@@ -48,6 +48,11 @@ def test_the_2013_shutdown_reports_are_late():
     assert H.publication(date(2013, 11, 5), BULK)[0] == date(2013, 11, 8)
 
 
+def test_the_report_after_two_closed_days_gets_the_cautious_date():
+    assert H.publication(date(2007, 1, 3), BULK) == (date(2007, 1, 8), "cautious")
+    assert H.publication(date(2007, 1, 9), BULK)[0] == date(2007, 1, 12)
+
+
 def test_a_sealed_or_unasked_report_is_refused():
     lo, hi = H.WINDOWS["study"]
     assert len(H.cftc_rows(_reply(("2013-12-24", BULK)), lo, hi)) == 1

@@ -49,6 +49,10 @@ SHUTDOWN_2013 = {date(2013, 10, 1): date(2013, 10, 25), date(2013, 10, 8): date(
                  date(2013, 10, 15): date(2013, 11, 1), date(2013, 10, 22): date(2013, 11, 8),
                  date(2013, 10, 29): date(2013, 11, 8)}
 
+# Monday 1 and Tuesday 2 Jan 2007 were both closed days (the second a day of mourning), which would
+# leave two days to publish. No record of the true day was found, so the next Monday is used.
+CAUTIOUS = {date(2007, 1, 3): date(2007, 1, 8)}
+
 
 def blocked(d):
     return BLOCK[0] <= d <= BLOCK[1]
@@ -91,6 +95,8 @@ def publication(report_date, created_at):
     """(day published, how it is known)."""
     if report_date in SHUTDOWN_2013:
         return SHUTDOWN_2013[report_date], "shutdown schedule"
+    if report_date in CAUTIOUS:
+        return CAUTIOUS[report_date], "cautious"
     created = datetime.fromisoformat(created_at.replace("Z", "+00:00")).astimezone(G.NY).date()
     if created >= TRUE_TIMES_FROM:
         return created, "table"

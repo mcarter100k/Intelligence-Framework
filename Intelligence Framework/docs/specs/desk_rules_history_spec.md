@@ -1,10 +1,15 @@
-# Spec DRH-1: do the four desk rules say where gold goes next, 2006 to the present? (pre-registration, DRAFT)
+# Spec DRH-1: do the four desk rules say where gold goes next, 2006 to the present? (pre-registration)
 
-**Status: rev 1, Wed 16 Dec 2026. Approved by the owner ("yes, approved, keep
-the sealed years shut, go ahead"); not yet frozen.** Only counts have been taken
-(§4): how often each rule leans. No lean has been compared with what gold did
-next in stage 1 or stage 2. Rev 1 was written before any such look. It dates late futures
-reports from the CFTC's own records and states each statistic exactly (§6).
+**Status: rev 2, FROZEN Wed 16 Dec 2026.** Approved by the owner ("yes, approved,
+keep the sealed years shut, go ahead"; then "go ahead, fix the review findings and
+run stages 1 and 2"). The sha256 of this file, of the live rules and of every
+data file is pinned in the runner, which runs once. At the freeze only counts had
+been taken (§4): no lean had been compared with what gold did next in stage 1 or 2.
+- **Rev 1:** late futures reports dated from the CFTC's own records; each statistic stated exactly (§6).
+- **Rev 2 (independent review, "freeze after fixes"):** what REFUTED means; BACKWARDS
+  needs the same checks as SUPPORTED; a rule that passes the main test but fails a check is
+  INCONCLUSIVE, never REFUTED; the live rules are pinned too; a marker makes a second run
+  impossible; the disclosures in §1a; one futures report dated later. What SUPPORTED needs did not change.
 
 **Owner's request (16 Dec 2026):** "we need plans for 2006 - present. find a way".
 
@@ -14,7 +19,16 @@ A look at gold's eight swings of $100 or more, 2–16 Dec 2026, suggested the
 rules describe what the dollar and rates have already done, and do not
 forecast. Eight swings cannot show that. The design says of the rules' directions
 "none is tested here" (`docs/specs/information_desks_design.md` §5). The rules
-were frozen before any look at history, so history is a fair test of them.
+were frozen on 14 Dec 2026 without testing this question on history.
+
+## 1a. What was already known (house rules M11 and M41)
+
+- **No earlier estimate exists** of these rules' next-day edge on 2006–2013 or 2021–2026.
+- **An estimate does exist for 2–15 Dec 2026** (10 mornings, 14 right and 17 wrong; and the
+  eight swings). It is why this study exists, and it lies in stage 2b, which is never counted.
+- **The years are not untouched.** Earlier studies (R45–R61) used both spans. `CHART_v1` is
+  the same 13-week trend that R61 used to ask whether breakouts hold. The question here
+  is new; the data is not.
 
 ## 2. How every year gets covered
 
@@ -56,7 +70,8 @@ sees a hit rate about 3.5 points better than chance.
   - reports added to the CFTC's table since 26 Aug 2022 (226): the table's own time;
   - the five reports held up by the October 2013 shutdown: the latest day the CFTC's
     schedule allowed (release 6745-13);
-  - the rest (458): the Friday of the week, or the next weekday after the
+  - one report (3 Jan 2007), after two closed days: the next Monday, to be cautious;
+  - the rest (457): the Friday of the week, or the next weekday after the
     weekend when a US holiday fell on that Wednesday, Thursday or Friday.
   - Check: the usual-day rule gives the table's true day for 204 of the 226. The
     22 others are the known late spells (the early-2023 ION outage, the
@@ -78,7 +93,7 @@ dates.
 |---|---|---|---|
 | RATES_v1 | 684 / 601 / 675 | 388 / 500 / 486 | 4.7 points of hit rate, 0.067 ATR a day |
 | DOLLAR_v1 | 673 / 616 / 671 | 359 / 434 / 581 | 4.7 points, 0.067 ATR a day |
-| POSITIONING_v1, by week | 115 / 126 / 155 | 82 / 88 / 107 | 10.8 points, about 0.35 ATR **a week** |
+| POSITIONING_v1, by week | 114 / 126 / 156 | 82 / 88 / 107 | 10.8 points, about 0.35 ATR **a week** |
 | CHART_v1 | 1,196 / 749 / 15 | 904 / 418 / 52 | 3.8 points, 0.054 ATR a day |
 
 - Mornings: 1,960 and 1,374 (stage 2b: 70). ATR here is the plain average of the last
@@ -96,7 +111,8 @@ dates.
 - **The rules:** `RATES_v1`, `DOLLAR_v1`, `POSITIONING_v1` and `CHART_v1`,
   called from `desks/` and not rewritten, so the test covers the code that runs
   live. No threshold or look-back is changed or searched.
-- **The outcome:** gold's move from 3:30 AM PT to 3:30 AM PT the next weekday,
+- **The outcome:** gold's move from 3:30 AM PT to 3:30 AM PT on the next morning that has
+  a price (nearly always the next weekday),
   divided by ATR. A morning more than 4 days before the next one has no outcome.
   Positioning: from the week's first morning to the next week's.
 - **The edge (primary):** the average move in the leaned direction, after
@@ -107,10 +123,11 @@ dates.
   best days.
 
 **Testing the diagnosis (described, no verdict):**
-1. **Same time or ahead?** The link between gold's day and the dollar's and
+1. **Same time or ahead?** On daily closes (2 PM PT), the link between gold's day and the dollar's and
    real rate's move on the same day, the day before, and the past five days.
    The diagnosis predicts a clear same-day link and almost nothing ahead.
-2. **Old news?** The edge on a lean's first morning against its later mornings.
+2. **Old news?** The edge on a lean's first morning against its later mornings. A lean that
+   drops out for one morning and returns counts as starting again.
 3. **Agreement:** results when three or more rules lean one way. This is for
    project 4's planning and cannot be used as a signal.
 
@@ -122,6 +139,8 @@ How each number is made:
   average move is taken out again inside each resample. The range is the middle
   95%. p is two-sided: twice the smaller share of resamples on one side of zero.
 - **Holm:** across the four stage 1 p-values, at 5%.
+- **"Beats" and "without its five strongest"** are read on the edge's own side of zero: for an
+  edge below zero, lower than 95% of the copies, and still below zero without its five worst.
 - **Shifted copies:** the rule's own leans moved in time, around the circle, by
   every shift of at least 60 mornings (8 weeks for positioning).
 
@@ -130,9 +149,22 @@ Checked in this order:
 | Verdict | Needs |
 |---|---|
 | **SUPPORTED** | Stage 1 edge above zero and passes Holm; beats at least 95% of the shifted copies; still above zero without its five best mornings (weeks); and stage 2 edge above zero |
-| **BACKWARDS** | Stage 1 edge below zero and passes Holm. The opposite rule is then a new idea with a new id, not a pass |
-| **REFUTED** | Neither, and the top of the stage 1 range is below 0.07 ATR a day (positioning: 0.35 ATR a week) |
-| **INCONCLUSIVE** | Anything else. Likely for positioning, which can only see large effects |
+| **BACKWARDS** | The same four checks, all below zero. The opposite rule is then a new idea with a new id, not a pass |
+| **INCONCLUSIVE** | Edge above zero and passes Holm, but another check fails |
+| **REFUTED** | Otherwise, the top of the stage 1 range is below 0.07 ATR a day (positioning: 0.35 ATR a week) |
+| **INCONCLUSIVE** | Anything else |
+
+- **What REFUTED means here:** an edge of 0.07 ATR a day or more is ruled out. A smaller one is
+  not, and could matter. 0.07 is about what stage 1 can reliably see, not a line below which
+  an edge is worthless.
+- **What the review's simulations showed** (real lean sequences, made-up gold): with no edge at
+  all, 93–99% of rules come out REFUTED and some rule is SUPPORTED in 0.8% of runs. With a
+  true edge of 0.067 ATR, 83–95% are SUPPORTED. With 0.04, REFUTED and SUPPORTED are about
+  equally likely, so a small real edge can be missed. (These gave every rule the edge at once, which
+  flatters the figures a little.)
+- **Stage 2 is a light check:** a rule with no edge passes it half the time.
+- **One-sided rules:** taking out gold's average move shrinks the chart rule's edge slightly
+  (about 5% in stage 1 and 13% in stage 2).
 
 **What follows.** SUPPORTED: write the exam spec and ask the owner. Otherwise the
 live rule keeps its id and keeps logging as a baseline, and the combined read
@@ -147,9 +179,11 @@ idea.
 
 - **On hand:** release dates and times for jobs, inflation and the Fed, for both open spans
   (`studies/event_tables/`).
-- **Missing:** what forecasters expected at the time. No free, documented source
-  back to 2006 has been found. Trading Economics may sell one; its terms were
-  not checked.
+- **Missing:** what forecasters expected at the time. Two leads, documentation read only:
+  a public GitHub dataset (`superpilot69/fred-us-macro-open-data`) with Investing.com
+  forecasts for retail sales from Jan 2008, jobs from Feb 2008, and yearly inflation and
+  producer prices from Apr 2012, with no licence file; and the San Francisco Fed's measure of
+  Fed surprises from market moves. Neither the data nor the terms have been checked.
 - **Order of work:** find and check a forecast source; compare it with the
   forecasts we already stored; write the spec; then use the same stages as §2.
 - **If no source is found:** start saving forecasts and figures now, adding
@@ -162,9 +196,11 @@ idea.
 2. Done: the runner, `studies/rule_screens/desk_rules_history_study.py`, and its tests: seal refusals, nothing dated on or after the
    morning, a planted edge that must be found, random leans that must not pass,
    and single-line mutants.
-3. Independent review of this spec and the runner, then freeze: the sha256 of the
-   spec and of every data file goes into the runner, which refuses anything else.
-4. Run once through `scripts/reality_run.py`. Log the result in
+3. Done: independent review of this spec and the runner, fixes, then the freeze: the sha256 of
+   the spec, of the live rules and of every data file goes into the runner, which refuses anything else.
+4. Run once through `scripts/reality_run.py`. A marker is left at
+   `~/intel_study_archives/desk_rules_history/drh1_run_started.json` before anything is
+   computed, and the result goes beside it. Log the result in
    `validation_log.md` whichever way it goes, and add it to `foundation/research_findings.md`.
 
 No live file changes and no protected module is touched.

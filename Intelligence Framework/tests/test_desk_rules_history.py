@@ -4,6 +4,8 @@ docs/specs/desk_rules_history_spec.md): the sealed years are refused, a
 morning sees only what was known by then, a real edge is found and random
 leans are not.
 """
+import csv
+import json
 import os
 import sys
 from datetime import date, datetime, timedelta, timezone
@@ -152,9 +154,14 @@ def _one(**k):
     (_one(), True, 0.01, "SUPPORTED"),
     (_one(), False, 0.01, "INCONCLUSIVE"),
     (_one(), True, -0.01, "INCONCLUSIVE"),
+    (_one(hi=0.066), True, -0.01, "INCONCLUSIVE"),                 # a pass that fails the repeat is never REFUTED
+    (_one(hi=0.066, beat=0.94), True, 0.01, "INCONCLUSIVE"),
     (_one(beat=0.949), True, 0.01, "INCONCLUSIVE"),
     (_one(no_best=-0.001), True, 0.01, "INCONCLUSIVE"),
-    (_one(edge=-0.1, hi=-0.02), True, 0.01, "BACKWARDS"),
+    (_one(edge=-0.1, hi=-0.02, no_best=-0.05), True, -0.01, "BACKWARDS"),
+    (_one(edge=-0.1, hi=-0.02, no_best=-0.05), True, 0.01, "REFUTED"),
+    (_one(edge=-0.1, hi=-0.02, no_best=0.001), True, -0.01, "REFUTED"),
+    (_one(edge=-0.1, hi=-0.02, no_best=-0.05, beat=0.94), True, -0.01, "REFUTED"),
     (_one(edge=-0.01, hi=0.069), False, 0.01, "REFUTED"),
     (_one(edge=-0.01, hi=0.07), False, 0.01, "INCONCLUSIVE"),
     (_one(edge=-0.01, hi=0.34, unit="week"), False, 0.01, "REFUTED"),
@@ -205,9 +212,28 @@ def test_shifted_copies_and_best_rows():
     m, s = _world(np.random.default_rng(5), 0.3)
     share, n = S.shifted_share(m, s, 60)
     assert share == 1.0 and n == len(m) - 119
-    c = np.zeros(20)
-    c[:5] = 100.0
-    assert S.without_best(c, np.ones(20, int)) == pytest.approx(-25.0)
+    lucky, leans = np.r_[np.full(5, 10.0), np.full(5, -10.0), np.full(90, -0.1)], np.r_[np.ones(5, int), np.zeros(5, int), np.ones(90, int)]
+    assert S.edge(lucky, leans) > 0 > S.without_best(lucky, leans)
+    assert S.edge(-lucky, leans) < 0 < S.without_best(-lucky, leans)
+    assert S.shifted_share(m, -s, 60)[0] == 1.0                    # below zero, "more extreme" means lower
+
+
+def test_the_frozen_numbers():
+    assert (S.DRAWS, S.SEED, S.ALPHA, S.ATR_N, S.MAX_GAP, S.BEST_OUT, S.SMALL_N) == (10_000, 20261216, 0.05, 14, 4, 5, 20)
+    assert S.BLOCK_LEN == {"day": 20, "week": 4} and S.MIN_SHIFT == {"day": 60, "week": 8}
+    assert S.RULED_OUT == {"day": 0.07, "week": 0.35}
+    assert [(x.first, x.last) for x in S.SPANS.values()] == [
+        (date(2006, 6, 1), date(2013, 12, 30)), (date(2021, 4, 28), date(2026, 9, 9)), (date(2026, 9, 10), date(2026, 12, 16))]
+    assert set(S.CODE_FILES) == {f"desks/{n}.py" for n in ("rates", "dollar", "positioning", "chart", "report", "sources")} | {
+        "studies/shared_tools/history_study_convert.py"}
+
+
+def test_holm_is_judged_on_stage_1_and_the_repeat_on_stage_2():
+    strong, weak = dict(_one(), p=0.001), dict(_one(edge=0.001, hi=0.05), p=0.9)
+    one, two = {r: weak for r in S.RULES}, {r: dict(weak) for r in S.RULES}
+    one["dollar"], one["chart"], two["chart"], two["rates"] = strong, strong, dict(strong, edge=-0.1), strong
+    got = S.judge(one, two)
+    assert got["dollar"] == ("SUPPORTED", True) and got["chart"] == ("INCONCLUSIVE", True) and got["rates"] == ("REFUTED", False)
 
 
 # ── the diagnosis ────────────────────────────────────────────────────────────
@@ -230,30 +256,174 @@ def test_lead_and_same_day_are_told_apart():
     assert b[1][0] < -0.99 and abs(b[0][0]) < 0.15 and b[2][0] < -0.3
 
 
+def test_a_real_rate_that_rises_with_gold_gives_a_positive_link():
+    days, step = _weekdays(date(2012, 12, 31), 400), np.random.default_rng(2).normal(0, 0.01, 400)
+    gold = [sources.Bar(d, 1, 1, p) for d, p in zip(days, 1000 * np.exp(np.cumsum(step)))]
+    fx = {p: [sources.Bar(d, 1, 1, 1 + 0.001 * (i % 3)) for i, d in enumerate(days)] for p in S.PAIRS[1:]}
+    got = S.lead_lag(gold, fx, list(zip(days, np.cumsum(step))), days[0], days[-1])["the real rate"]
+    assert got[0][0] > 0.99 and abs(got[1][0]) < 0.2
+
+
 def test_first_rows_and_agreement():
     m, s = np.array([2.0, 0.0, -2.0, 0.0]), np.array([1, 1, -1, 0])
-    assert S.first_and_later(m, s) == ((2.0, 2), (0.0, 1))
+    a, b = S.first_and_later(m, s)
+    assert a == (2.0, 0.0, 2) and (b[0] != b[0] and b[2] == 1)
+    assert S.mean_se_n(np.array([1.0, 3.0])) == pytest.approx((2.0, 1.0, 2))
     mk = lambda mv, vs: S.Morning(DAY, 1, 1, mv, {k: (v, "") for k, v in zip(S.RULES, vs)})
-    e, n, hit = S.agreement([mk(1.0, (1, 1, 1, -1)), mk(-1.0, (-1, -1, 0, -1)), mk(0.0, (1, 1, 0, -1))])
-    assert (e, n, hit) == (1.0, 2, 1.0)
+    mv, ag = S.agreement([mk(1.0, (1, 1, 1, -1)), mk(-1.0, (-1, -1, 0, -1)), mk(0.0, (1, 1, 0, -1)), mk(None, (1, 1, 1, 1))])
+    assert list(mv) == [1.0, -1.0, 0.0] and list(ag) == [1, -1, 0]
+
+
+def test_the_hit_rate_stands_beside_its_luck():
+    m, s = np.array([1.0, 1.0, 1.0, -1.0]), np.array([1, 1, -1, 0])
+    assert S.hit_and_chance(m, s) == pytest.approx((2 / 3, (0.75 + 0.75 + 0.25) / 3))
+
+
+# ── a small made-up archive, end to end ──────────────────────────────────────
+
+NYC = S.NY
+WORLD = {"stage 1": (date(2011, 1, 3), date(2013, 12, 20)), "stage 2": (date(2022, 1, 3), date(2024, 12, 20)),
+         "stage 2b": (date(2026, 5, 4), date(2026, 12, 16))}
+
+
+def _session_open(d):
+    """A daily bar opens at 5 PM New York on the day before its session."""
+    e = d - timedelta(days=1)
+    return datetime(e.year, e.month, e.day, 17, tzinfo=NYC).astimezone(timezone.utc)
+
+
+def _write(path, head, rows):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "a", newline="") as fh:
+        w = csv.writer(fh)
+        if fh.tell() == 0:
+            w.writerow(head)
+        w.writerows(rows)
+
+
+def _archive(root, plant, seed=4):
+    """An archive in which gold's next move is `plant[stage]` ATR times the dollar rule's lean,
+    worked out here without the study's code. Returns {stage: (moves, leans)} for the dollar."""
+    rng, truth = np.random.default_rng(seed), {}
+    for name, (lo, hi) in WORLD.items():
+        sp = S.SPANS[name]
+        days = [lo + timedelta(k) for k in range((hi - lo).days + 1) if (lo + timedelta(k)).weekday() < 5]
+        fx = {p: np.exp(np.cumsum(rng.normal(0, 0.004, len(days)))) for p in S.PAIRS[1:]}
+        sign = {"USD_JPY": 1, "EUR_USD": -1, "AUD_USD": -1}
+        lean = np.zeros(len(days), int)
+        for i in range(6, len(days)):                 # morning i knows closes up to day i-1
+            b = round(sum(sign[p] * (fx[p][i - 1] / fx[p][i - 6] - 1) for p in fx) / 3 * 100, 2)
+            lean[i] = -1 if b >= 0.5 else 1 if b <= -0.5 else 0
+        close, half = 1500 + np.cumsum(rng.normal(0, 5, len(days))), rng.uniform(3, 9, len(days))
+        price, atr = np.full(len(days), 1500.0), np.zeros(len(days))
+        for i in range(14, len(days)):
+            atr[i] = 2 * half[i - 14:i].mean()
+            if i + 1 < len(days):
+                price[i + 1] = price[i] + atr[i] * (plant[name] * lean[i] + rng.normal(0.05, 0.3))
+        head = ["time_utc", "o", "h", "l", "c"]
+        iso = lambda t: t.isoformat()
+        for p in S.PAIRS:
+            c, h = (close, half) if p == "XAU_USD" else (fx[p], np.zeros(len(days)))
+            rows = [[iso(_session_open(d)), x, x + y, x - y, x] for d, x, y in zip(days, c, h)]
+            path = str(root / sp.daily_dir / sp.daily_name.format(p))
+            if name == "stage 1":                     # weekend bars, which the approved rule must remove
+                sat = [[iso(_session_open(d + timedelta(1))), 9, 9999, 1, 9] for d in days if d.weekday() == 4]
+                sun = [[iso(_session_open(d + timedelta(2))), x, x, x, 7] for d, x in zip(days, np.r_[c[1:], c[-1:]])
+                       if d.weekday() == 4 and d != days[-1]]
+                rows = sorted(rows + sat + sun)
+            _write(path, head, rows)
+            if name != "stage 2b":
+                _write(str(root / sp.daily_dir / f"{p}_H4.csv"), head, rows)
+        _write(str(root / sp.m15), head, [[iso(datetime(d.year, d.month, d.day, 3, 15, tzinfo=S.PT).astimezone(timezone.utc)),
+                                          x, x, x, x] for d, x in zip(days, price)])
+        _write(str(root / sp.yields), ["date", "dfii10"], [[d, round(float(v), 2)] for d, v in
+                                                          zip(days, 1 + np.cumsum(rng.normal(0, 0.03, len(days))))])
+        _write(str(root / sp.cftc), ["report_date", "long", "short", "open_interest", "published", "published_how"],
+               [[d, int(rng.integers(40, 60)) * 1000, 30000, 100000, d + timedelta(3), "usual day"] for d in days if d.weekday() == 1])
+        keep = [i for i in range(14, len(days) - 1) if days[i] >= sp.first]
+        truth[name] = (np.array([(price[i + 1] - price[i]) / atr[i] for i in keep]), lean[keep], [days[i] for i in keep])
+    return truth
+
+
+@pytest.fixture
+def small(monkeypatch):
+    monkeypatch.setattr(S, "DRAWS", 500)
+    monkeypatch.setattr(S.boot, "__defaults__", (500, S.SEED))
+
+
+def test_the_replay_matches_an_independent_calculation(tmp_path, small):
+    truth = _archive(tmp_path, {"stage 1": 0.2, "stage 2": -0.2, "stage 2b": 0.0})
+    loaded = {n: S.load(str(tmp_path), sp) for n, sp in S.SPANS.items()}
+    for n, (m, s, days) in truth.items():
+        got_days, gm, gs, unit = S.series(loaded[n][0], "dollar")
+        assert got_days == days and unit == "day"
+        np.testing.assert_allclose(gm, m, atol=1e-6)
+        assert list(gs) == list(s)
+    gold = loaded["stage 1"][1]
+    assert all(b.closed.weekday() < 5 and b.high < 5000 for b in gold) and gold[0].closed == date(2011, 1, 3)
+    x = S.measure(loaded["stage 1"][0], "dollar")
+    m, s, _ = truth["stage 1"]
+    assert x["edge"] == pytest.approx(float(np.sum(s * (m - m.mean())) / np.count_nonzero(s)), abs=1e-6) and x["edge"] > 0.15
+    assert (x["lo"], x["hi"]) == pytest.approx(tuple(np.percentile(S.boot(x["m"], x["s"], 20), [2.5, 97.5])))
+    assert S.measure(loaded["stage 1"][0], "positioning")["unit"] == "week"
+
+
+def _text(tmp_path, plant):
+    _archive(tmp_path, plant)
+    return "\n".join(S.report_lines({n: S.load(str(tmp_path), sp) for n, sp in S.SPANS.items()}, ["head"]))
+
+
+def test_the_report_supports_a_repeated_edge_only(tmp_path, small):
+    both = _text(tmp_path / "a", {"stage 1": 0.2, "stage 2": 0.2, "stage 2b": 0.0})
+    one = _text(tmp_path / "b", {"stage 1": 0.2, "stage 2": -0.2, "stage 2b": 0.0})
+    back = _text(tmp_path / "c", {"stage 1": -0.2, "stage 2": -0.2, "stage 2b": 0.0})
+    assert "| DOLLAR_v1 | **SUPPORTED** |" in both and both.count("**SUPPORTED**") == 1
+    assert "| DOLLAR_v1 | **INCONCLUSIVE** |" in one and "| DOLLAR_v1 | **BACKWARDS** |" in back
+    assert "| POSITIONING_v1, per week |" in both and "INSUFFICIENT" in both and "nan" not in both.split("## Stage 2b")[0]
 
 
 # ── the freeze ───────────────────────────────────────────────────────────────
 
-def test_the_full_run_refuses_a_changed_spec_changed_data_or_a_second_run(tmp_path, monkeypatch):
-    spec = tmp_path / "spec.md"
+def test_the_full_run_refuses_anything_that_changed_and_runs_once(tmp_path, monkeypatch, small):
+    arch, spec = tmp_path / "arch", tmp_path / "spec.md"
+    _archive(arch, {"stage 1": 0.2, "stage 2": 0.2, "stage 2b": 0.0})
     spec.write_text("frozen")
     monkeypatch.setattr(S, "SPEC", str(spec))
-    monkeypatch.setattr(S, "SPEC_SHA", "0" * 64)
-    with pytest.raises(SystemExit, match="not frozen"):
-        S.full(str(tmp_path), str(tmp_path / "r.md"))
-    monkeypatch.setattr(S, "SPEC_SHA", S.sha(str(spec)))
-    (tmp_path / "old.md").write_text("x")
-    with pytest.raises(SystemExit, match="runs once"):
-        S.full(str(tmp_path), str(tmp_path / "old.md"))
-    (tmp_path / "d.csv").write_text("x")
-    monkeypatch.setattr(S, "data_files", lambda: ["d.csv"])
-    monkeypatch.setattr(S, "DATA_SHA", {"d.csv": "1" * 64})
-    with pytest.raises(SystemExit, match="data file differs"):
-        S.full(str(tmp_path), str(tmp_path / "r.md"))
-    assert not (tmp_path / "r.md").exists()
+    monkeypatch.setattr(S, "MARKER", str(tmp_path / "started.json"))
+    monkeypatch.setattr(S, "REPORT", str(tmp_path / "result.md"))
+    good = {"SPEC_SHA": S.sha(str(spec)), "DATA_SHA": {f: S.sha(str(arch / f)) for f in S.data_files()},
+            "CODE_SHA": {f: S.sha(os.path.join(study_paths.PROJECT_ROOT, f)) for f in S.CODE_FILES}}
+    for name, says in (("SPEC_SHA", "not frozen"), ("DATA_SHA", "data file differs"), ("CODE_SHA", "rule differs")):
+        for k, v in good.items():
+            monkeypatch.setattr(S, k, v)
+        for bad in (None, "0" * 64 if name == "SPEC_SHA" else dict(good[name], **{next(iter(good[name])): "0" * 64})):
+            monkeypatch.setattr(S, name, bad)
+            with pytest.raises(SystemExit, match=says):
+                S.full(str(arch))
+    assert not os.path.exists(S.MARKER) and not os.path.exists(S.REPORT)
+    for k, v in good.items():
+        monkeypatch.setattr(S, k, v)
+    real = S.load
+    monkeypatch.setattr(S, "load", lambda *a: os.path.exists(S.MARKER) and real(*a))   # the marker comes first
+    S.full(str(arch))
+    assert "**SUPPORTED**" in open(S.REPORT).read() and json.load(open(S.MARKER))["code"] == good["CODE_SHA"]
+    for gone in (S.REPORT, None):
+        with pytest.raises(SystemExit, match="runs once"):
+            S.full(str(arch))
+        if gone:
+            os.remove(gone)
+
+
+def test_the_marker_and_the_result_have_one_fixed_place_outside_the_project():
+    for p in (S.MARKER, S.REPORT):
+        assert os.path.isabs(p) and not p.startswith(study_paths.PROJECT_ROOT)
+
+
+def test_the_freeze_matches_the_spec_and_the_live_rules():
+    """Red here means the spec or a live rule changed after DRH-1 was frozen: the result no longer
+    describes the rule that runs. A changed rule needs a new id (design §5); never re-pin this one."""
+    assert S.sha(S.SPEC) == S.SPEC_SHA
+    for r in S.RULES:
+        assert S.sha(os.path.join(study_paths.PROJECT_ROOT, "desks", r + ".py")) == S.CODE_SHA[f"desks/{r}.py"]
+    assert sorted(S.CODE_SHA) == sorted(S.CODE_FILES)
+    assert sorted(S.DATA_SHA) == S.data_files()
