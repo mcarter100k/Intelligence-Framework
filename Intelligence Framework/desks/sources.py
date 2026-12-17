@@ -3,7 +3,7 @@ sources.py — where the desks get their figures from.
 
 Three sources (docs/specs/information_desks_design.md §4):
   - the US Treasury's daily rate tables (public CSV, no key);
-  - the CFTC's weekly Disaggregated report, futures only, COMEX gold
+  - the CFTC's Disaggregated report (twice a week from 2026-12-16), futures only, COMEX gold
     (public dataset 72hh-3qpy, contract code 088691, no key);
   - OANDA candles, through oanda_feed unchanged.
 
@@ -42,7 +42,7 @@ TREASURY_REAL = "daily_treasury_real_yield_curve"
 TREASURY_NOMINAL = "daily_treasury_yield_curve"
 CFTC_URL = "https://publicreporting.cftc.gov/resource/72hh-3qpy.json"
 CFTC_PARAMS = {"cftc_contract_market_code": "088691",
-               "$order": "report_date_as_yyyy_mm_dd DESC", "$limit": "2"}
+               "$order": "report_date_as_yyyy_mm_dd DESC", "$limit": "6"}
 CFTC_FIELDS = ("report_date_as_yyyy_mm_dd", "m_money_positions_long_all",
                "m_money_positions_short_all", "open_interest_all")
 
@@ -102,7 +102,7 @@ class Week:
 
 
 def parse_cftc(text: str) -> List[Week]:
-    """The weekly reports in a CFTC reply, newest first."""
+    """The reports in a CFTC reply, newest first."""
     problem = "the CFTC reply could not be read"
     try:
         rows = json.loads(text)
