@@ -4269,3 +4269,70 @@ schedule):**
   the briefing does not, so the two could name different thirds exactly at a
   boundary.
 - No test falls in daylight-saving time.
+
+## 2026-12-16 — The desks merged and installed; the positioning rule amended before its first row (branch `fix/positioning-week-apart`)
+
+**Merged and installed (owner: "yes, merge, push and install").** Merge
+commit `a0a9fcb`. Full suite on `main` after the merge: `1280 passed, 1
+skipped, 3 deselected` (the skip is the desk ledger header check: no ledger
+yet). Pushed `9ec7658..a0a9fcb`. `scripts/launchd/install.sh` loaded five
+jobs where `launchctl list` had shown four. The desks job ran once on load at
+2:21 PM PT, after the 2:00 PM PT cutoff, and wrote nothing: no
+`desk_reports.csv`, no `logs/desks/`, no new notification row.
+
+**What changed at the source.** The CFTC began publishing its positioning
+report twice a week on 2026-12-16 (Monday's positions on Wednesday,
+Wednesday's on Friday). OBSERVED, not confirmed on cftc.gov: the public
+table's gold row dated Mon 2026-12-14 (Report Week 50) was added at
+2026-12-16T20:30:09Z, where the four rows before it were added on a Friday
+or, after Thanksgiving, a Monday; several news reports say the same.
+
+**Why the rule had to change.** `POSITIONING_v1` compared "the newest two
+reports", which were always a week apart. From the second twice-a-week
+report on they would be two or five days apart, while the page said "in a
+week". The earlier review listed this as a deferred minor ("does not check
+its two reports are one week apart"); the source change makes it a real
+fault.
+
+**The amendment (owner: "yes, fix it tonight, go ahead"; design §5, commit
+`2f37e22` before the code).** The newest report is compared with the earlier
+report closest to seven days before it (the later on a tie), which must be 5
+to 9 days before; otherwise the row is `NO DATA`. The request asks for six
+reports, not two. Rule id, threshold (1.0 point) and direction are unchanged,
+because no row had been logged: the live checkout had no `desk_reports.csv`
+when this was written.
+
+| # | Claim | Status | Evidence | Could it fail? |
+|---|---|---|---|---|
+| 1 | The full suite passes on the branch | VERIFIED | `1287 passed, 3 skipped, 3 deselected` before the first code commit; re-run after this entry (count in the commit) | 7 new tests failed against the old code first |
+| 2 | A report two days earlier is passed over for the one a week earlier | VERIFIED | `test_the_report_two_days_earlier_is_passed_over_for_the_one_a_week_earlier` and four more | 10 single-line mutants (gap limits 4/6/8/10, the seven-day aim, the old "second newest", the tie order, the NO DATA branch, the request size, the named day), all caught; the tree was clean and `54 passed` after restoring |
+| 3 | Real sources, real code: the rule compares Mon 14 Dec with Tue 8 Dec | VERIFIED | `reality_run.py script <worktree>/scripts/run_desks.py run --code <worktree>` at 4:30 PM PT: `exit code : 0`, `ledger copy created: desk_reports.csv`, `project files : UNCHANGED (verified by hash)`, six OK rows; the page reads "29.50% … in the report for Mon 14 Dec, 1.46 points higher than the report for Tue 8 Dec (28.04%)" | The tool fails on a changed project or a traceback |
+| 4 | The live CFTC request returns six reports | VERIFIED | `pytest -m integration tests/test_desks_sources.py`: `3 passed` | It failed (`6 == 2`) until the test was updated; the default suite deselects it, which is why the full run did not show it |
+| 5 | The 8 Dec figure on the page matches the CFTC's table | VERIFIED | Table row: long 124,338, short 25,487, open interest 352,525 = 28.04% | Arithmetic from the fetched row |
+| 6 | Tomorrow's scheduled run writes this row | PENDING | Needs the merge and the 3:35 AM PT run of 2026-12-17 | n/a |
+
+**Corrections.**
+- The build entry above gave the page's positioning figures as checked
+  against "the saved reply only". They are now checked against the table
+  (claim 5).
+- `desks/positioning.py` and `docs/capability_inventory.md` said the report
+  "changes once a week". It changes at most twice a week from 2026-12-16;
+  both are reworded. Grading still counts this desk by week.
+- In conversation on 2026-12-16 I said the gold moves of 2–16 Dec were
+  "likely" driven by the three desks not built yet. That was said before any
+  check. After checking, one of the three (Fed expectations) has some
+  support and the other two have none shown.
+
+**A look-back that is not evidence.** The four rules as frozen were run
+backwards over the ten weekday mornings 2–15 Dec 2026, using only data
+dated before each morning, against gold's move to the next morning (read
+only, through `reality_run.py`, project unchanged by hash): rates 3 right
+and 6 wrong, dollar 3 and 4, positioning 3 and 2, chart 5 and 5. N is 5 to
+10 per rule: INSUFFICIENT, it shows nothing either way, and it changes no
+rule.
+
+### Gate 3 — PENDING LIVE CONFIRMATION
+- The first scheduled desks run (3:35 AM PT, 2026-12-17) writes six rows,
+  and the positioning row names the reports for Mon 14 Dec and Tue 8 Dec.
+- The first run after the CFTC's Friday release (Mon 2026-12-21) compares
+  Wed 16 Dec with Tue 8 Dec, not with Mon 14 Dec.

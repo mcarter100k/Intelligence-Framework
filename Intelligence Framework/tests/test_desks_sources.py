@@ -213,7 +213,7 @@ def test_live_treasury_answers():
 @pytest.mark.integration
 def test_live_cftc_answers():
     weeks = S.cftc_gold()
-    assert len(weeks) == 2 and weeks[0].report_date > weeks[1].report_date
+    assert len(weeks) == 6 and weeks[0].report_date > weeks[1].report_date > weeks[5].report_date
     assert weeks[0].open_interest > 0
 
 
