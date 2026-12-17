@@ -136,8 +136,8 @@ def write_reports(reports: List[DeskReport], run_time: datetime,
 
 NAMES = {"rates": "RATES", "dollar": "DOLLAR", "positioning": "POSITIONING",
          "chart": "CHART", "news": "NEWS", "evidence": "EVIDENCE"}
-CLOSING = ("These leans are untested rule outputs, one from each desk. They are not a "
-           "recommendation, and nothing has validated them.")
+CLOSING = ("Use the facts, not the leans. Tested on gold's history, the leans did not predict "
+           "gold's next move. They are kept as a record and are not a recommendation.")
 NOTE_LIMIT = 300
 # Instrument codes that can appear in a source's error text, in plain words.
 CODES = (("XAU_USD", "gold"), ("USD_JPY", "dollar-yen"), ("EUR_USD", "euro-dollar"),

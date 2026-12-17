@@ -176,7 +176,8 @@ def test_no_view_is_shown_only_for_a_desk_that_looked():
 def test_fact_desks_say_facts_only_and_the_page_ends_with_the_warning():
     page = R.render_page(_rows())
     assert "NEWS — facts only" in page and page.rstrip().endswith(R.CLOSING)
-    assert "not a recommendation" in R.CLOSING and "untested" in R.CLOSING
+    assert "not a recommendation" in R.CLOSING
+    assert "did not predict gold's next move" in R.CLOSING and "untested" not in R.CLOSING       # R62
 
 
 def test_a_missing_price_is_said_in_words():
