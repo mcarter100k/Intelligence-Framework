@@ -27,8 +27,7 @@ def open_for_the_desks(now: datetime) -> bool:
     """Gold is trading AND today is a PT trading day. The second half keeps a
     run by hand on a Sunday evening, when the market has reopened, from
     writing a set of rows for a day that is not a weekday."""
-    return (bool(market_basics._market_status(_now=now)["open"])
-            and market_basics.is_trading_day(R.pt_date(now)))
+    return market_basics.gold_open(now) and market_basics.is_trading_day(R.pt_date(now))
 
 
 def is_due(now: datetime, ledger: str = LEDGER) -> Tuple[bool, str]:

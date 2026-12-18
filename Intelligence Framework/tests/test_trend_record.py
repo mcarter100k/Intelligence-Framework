@@ -87,7 +87,7 @@ def rows(path):
 
 def test_gold_trades_matches_the_days_our_saved_prices_have_no_close():
     """Seen 17 Dec 2026 in OANDA's daily gold candles, 2022 to 2026: no close on Good Friday, nor on
-    Mon 2 Jan 2023. The shared calendar (market_basics) calls those days open."""
+    Mon 2 Jan 2023. Before AF-1 the shared calendar (market_basics) called those days open; since 17 Dec 2026 it agrees."""
     shut = [date(2022, 4, 15), date(2023, 4, 7), date(2024, 3, 29), date(2025, 4, 18), date(2026, 4, 3),
             date(2012, 1, 2), date(2023, 1, 2), date(2026, 12, 25), date(2027, 1, 1), date(2027, 1, 2)]
     assert [d for d in shut if T.gold_trades(d)] == []

@@ -43,6 +43,7 @@ import gold_briefing as B          # noqa: E402  (read-only reuse: label, cut po
 import gold_levels as G            # noqa: E402
 from display_time import to_display  # noqa: E402
 from news_gate import covered_through  # noqa: E402
+from market_basics import GOLD_REOPEN_NY_HOUR  # noqa: E402
 
 PT = ZoneInfo("America/Los_Angeles")
 NY = ZoneInfo("America/New_York")
@@ -189,7 +190,7 @@ def week_open(monday):
     """Gold reopens 6:00 PM New York (3:00 PM PT) on the Sunday before `monday`:
     OANDA's first Sunday hourly bar starts then (Sun 15 Nov 2026: 3:00 PM PT),
     an hour after FX's 5:00 PM New York open."""
-    return datetime.combine(monday - timedelta(days=1), time(18), NY).astimezone(UTC)
+    return datetime.combine(monday - timedelta(days=1), time(GOLD_REOPEN_NY_HOUR), NY).astimezone(UTC)
 
 
 def levels_moment(now, monday):
@@ -471,7 +472,8 @@ def holidays_section(monday):
                 f"calendars.")
     elif rows:
         note = ("US stock and bond market holidays and early closes this week, from the NYSE and "
-                "SIFMA calendars. Gold's own holiday hours are not verified.")
+                "SIFMA calendars. Gold closed on Good Friday and on Christmas and New Year's Day as "
+                "observed in 2022–2026; early closes were not checked.")
     elif friday > SIFMA_THROUGH:
         note = "No US stock market holidays this week (NYSE)."
     else:

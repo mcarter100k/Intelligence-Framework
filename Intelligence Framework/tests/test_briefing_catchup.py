@@ -7,7 +7,7 @@ The wrapper's should-it-reach-the-owner cases are in test_gold_briefing.py.
 import os
 import plistlib
 import sys
-from datetime import datetime
+from datetime import date, datetime
 
 import pytest
 
@@ -243,3 +243,24 @@ def test_the_plist_fires_every_5_minutes_at_load_in_pt():
     assert d["ProgramArguments"][-1].endswith("/scripts/scheduled_briefing.sh")
 
 
+
+
+# ── gold's holidays are not missed mornings (AF-1, docs/specs/one_source_fixes_spec.md §2.2) ──
+
+def test_golds_holidays_are_not_missed(logs):
+    block(logs, "2026-12-21", "03:52", 0)                 # first record: Mon 21 Dec
+    got = C.missed(C.blocks(str(logs)), pt("12-29T09:00").date())   # Tue 29 Dec
+    assert [d.isoformat() for d in got] == ["2026-12-22", "2026-12-23", "2026-12-24", "2026-12-28"]  # not Fri 25 Dec
+
+
+def test_good_friday_is_not_missed(logs):
+    block(logs, "2027-03-22", "03:52", 0, zone="PDT")
+    got = C.missed(C.blocks(str(logs)), datetime.fromisoformat("2027-03-30T09:00:00-07:00").date())
+    assert date(2027, 3, 26) not in got and date(2027, 3, 25) in got
+
+
+def test_the_heartbeat_counts_no_holiday_as_a_trading_day(tmp_path, logs, installed):
+    for d in ("2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24"):
+        block(logs, d, "03:52", 0)
+    out = C.report(pt("12-27T12:30"), project=str(tmp_path), directory=str(installed), disabled=set())
+    assert len(out) == 1 and "25 Dec" not in out[0] and "MISSED" not in out[0], out

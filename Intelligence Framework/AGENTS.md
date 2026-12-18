@@ -21,7 +21,8 @@ reads, the calendar it is built on, and the shared infrastructure under them):
 gold_briefing.py         gold_levels.py           market_basics.py
 oanda_feed.py            calendar_fetch.py        news_gate.py
 display_time.py          ledger_io.py             release_actuals.py
-desks/                   scripts/run_desks.py
+desks/                   scripts/run_desks.py     trend_record.py
+scripts/run_trend_record.py
 ```
 
 (History: `gold_levels.py` and `gold_briefing.py` were added 2026-11-19 per
@@ -36,6 +37,11 @@ notification after each covered US release.
 2026-12-14 per docs/specs/information_desks_design.md §10.6: the six
 information desks and their frozen lean rules. A lean rule is never edited;
 a change is a new rule id with its rows graded separately.
+`trend_record.py` and `scripts/run_trend_record.py` added 2026-12-17 (owner:
+"yes, fix the four audit items too"; docs/specs/one_source_fixes_spec.md
+§2.3, as trend_record_spec.md proposed): the monthly trend record, candidate
+GOLD_TREND12_v1. The same day `market_basics.py` became the one home of
+gold's hours (`gold_open`), holidays (`is_trading_day`) and the simple ATR.
 Protected-path specs become repo artifacts before building.)
 
 **Frozen candidate specs.** Any future forward-test candidate is FROZEN once

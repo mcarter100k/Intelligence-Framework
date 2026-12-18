@@ -71,21 +71,15 @@ def say(month):
     return f"{date(*month, 1):%B %Y}"
 
 
-def _easter(year):
-    """Easter Sunday (the standard Gregorian calculation)."""
-    a, b, c = year % 19, year // 100, year % 100
-    h = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
-    k = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7
-    m = h + k - 7 * ((a + 11 * h + 22 * k) // 451) + 114
-    return date(year, m // 31, m % 31 + 1)
+_easter = market_basics._easter          # AF-1: one copy, in market_basics
 
 
 def gold_trades(day):
-    """Should gold have a daily close on this day? The shared calendar, less two days it calls open that
-    had no gold close in 2022-2026: Good Friday, and the Monday after a New Year's Day on a Sunday."""
-    if (day.month, day.day, day.weekday()) == (1, 2, 0):
-        return False
-    return market_basics.is_trading_day(day) and day != _easter(day.year) - timedelta(days=2)
+    """Should gold have a daily close on this day? Gold's one calendar, market_basics.is_trading_day.
+    Before AF-1 (17 Dec 2026) this added Good Friday and the Monday after a New Year's Day on a Sunday
+    to a shared calendar that lacked them; the shared calendar now has both, and every month's first
+    and last trading day 2000-2060 is unchanged (tests/test_one_source.py)."""
+    return market_basics.is_trading_day(day)
 
 
 def first_day(month):
