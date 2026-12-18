@@ -163,21 +163,55 @@ def test_unmuted_still_sends_and_records(tmp_path):
     assert not (proj / "logs" / "briefing_2026-09-09.log").exists()
 
 
-def test_notify_is_the_only_sender():
-    """Nothing in scripts/ may post around the mute switch."""
+# The one other sender: scripts/imessage.sh, the gold watcher's iMessage to
+# the owner's phone (docs/specs/gold_watcher_spec.md §2.9 item 1, owner
+# 17 Dec 2026). It does not read the mute switch itself; mute is decided
+# before a message is queued (§2.9 item 5: a muted message is marked
+# "muted, not sent" in watcher_messages.csv and never reaches the sender).
+# So only the listed callers may run it, and each must take its messages
+# from that mute-aware queue.
+_OTHER_SENDERS = {os.path.join("scripts", "imessage.sh")}
+_IMESSAGE_CALLERS = {os.path.join("scripts", "scheduled_gold_watcher.sh")}
+
+
+def _script_files():
     scripts = os.path.join(_ROOT, "scripts")
-    offenders = []
     for root, dirs, files in os.walk(scripts):
         dirs[:] = [d for d in dirs if d != "__pycache__"]
         for name in files:
-            if name == "notify.sh" or not name.endswith((".sh", ".py", ".plist")):
-                continue
-            path = os.path.join(root, name)
-            for line in open(path, encoding="utf-8"):
-                code = line.split("#", 1)[0]
-                if "osascript" in code or "terminal-notifier" in code:
-                    offenders.append(os.path.relpath(path, _ROOT))
+            if name.endswith((".sh", ".py", ".plist")):
+                yield os.path.join(root, name)
+
+
+def _code_lines(path):
+    for line in open(path, encoding="utf-8"):
+        yield line.split("#", 1)[0]
+
+
+def test_notify_is_the_only_sender():
+    """Nothing in scripts/ may post around the mute switch."""
+    offenders = []
+    for path in _script_files():
+        rel = os.path.relpath(path, _ROOT)
+        if os.path.basename(path) == "notify.sh" or rel in _OTHER_SENDERS:
+            continue
+        for code in _code_lines(path):
+            if "osascript" in code or "terminal-notifier" in code:
+                offenders.append(rel)
     assert offenders == []
+
+
+def test_imessage_is_run_only_by_the_listed_callers():
+    """imessage.sh skips the mute switch, so a new caller must be reviewed
+    (and added above) rather than slip in."""
+    callers = set()
+    for path in _script_files():
+        rel = os.path.relpath(path, _ROOT)
+        if rel in _OTHER_SENDERS:
+            continue
+        if any("imessage.sh" in code for code in _code_lines(path)):
+            callers.add(rel)
+    assert callers <= _IMESSAGE_CALLERS, sorted(callers - _IMESSAGE_CALLERS)
 
 
 # ── Y3: a test copy is never mistakable for the live system (I35) ───────────
