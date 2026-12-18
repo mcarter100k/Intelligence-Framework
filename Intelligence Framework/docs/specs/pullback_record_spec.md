@@ -1,6 +1,8 @@
 # GPF-6: the forward record of your with-trend pullback (plan, 17 Dec 2026)
 
 **Status: PLAN ONLY, waiting for the owner.** Owner, 17 Dec 2026: "yes to both, write the forward record plan". Nothing is built.
+
+**Update, 17 Dec 2026:** the owner answered (phone messages yes; buys and sells on the trend's side). This record is now built as part of GW-1, `gold_watcher_spec.md`, which keeps §2 below unchanged and replaces only the module names.
 Part 1 is written to be read on its own. Part 2 is the detail for the builder.
 
 ---

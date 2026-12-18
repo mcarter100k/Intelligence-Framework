@@ -4647,3 +4647,10 @@ Found by the read-only code audit of 17 Dec (`~/intel_study_archives/foundation_
   only until 2:00 PM PT.
 - Stale wording fixed in the same commit: the headers of `market_basics.py`, the `_market_status` docstring, `briefing_catchup.py`,
   a `test_trend_record.py` docstring, and the week-ahead line "Gold's own holiday hours are not verified".
+## 2026-12-17 — CORRECTION: "your phone buzzes" was wrong (second time)
+
+I told the owner, in the watcher design, that the phone would get a message at each stage. `scripts/notify.sh` posts Mac banners
+(terminal-notifier, falling back to osascript), not phone pushes. The same overclaim was corrected on 30 Nov ("Reached your phone was
+wrong"). It was caught by the independent builder check of GW-1 and told to the owner the same day. The watcher plan now says so
+(`gold_watcher_spec.md` §2.9), and delivery to the phone is the owner's open decision. Also told: the Mac sleeps on battery after 1 minute
+(`pmset -g`), so nothing is watched while it sleeps. Rule for me: never say "phone" for a notification without naming the channel and checking it.
