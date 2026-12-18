@@ -45,6 +45,13 @@ LEDGERS = [
     # docs/specs/trend_record_spec.md
     ("trend_record.csv",              "trend_record",             "RECORD_FIELDS"),
     ("trend_results.csv",             "trend_record",             "RESULT_FIELDS"),
+    # docs/specs/gold_watcher_spec.md §2.1 (GPF-6 pullback_record_spec.md §2.4); practice files share the schemas
+    ("pullback_orders.csv",           "gold_watcher",             "ORDER_FIELDS"),
+    ("pullback_trades.csv",           "gold_watcher",             "TRADE_FIELDS"),
+    ("pullback_checks.csv",           "gold_watcher",             "CHECK_FIELDS"),
+    ("practice_orders.csv",           "gold_watcher",             "ORDER_FIELDS"),
+    ("practice_trades.csv",           "gold_watcher",             "TRADE_FIELDS"),
+    ("practice_checks.csv",           "gold_watcher",             "CHECK_FIELDS"),
 ]
 
 

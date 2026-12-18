@@ -10,9 +10,20 @@ never sends anything itself.
 This file is built in sections (plan Tasks 2-5). So far:
   - the side: which way the rule may trade at a given moment, from the trend record (trend_record.py,
     protected, only called here), or before its first line a PRACTICE side from the same frozen rule.
+  - the record: the frozen rule (gold_pullback_rule.py, pinned by its hash) replayed over the live window,
+    and only what is new appended to the order and trade ledgers (pullback_*.csv, or practice_*.csv).
 """
-from datetime import datetime
+import bisect
+import csv
+import hashlib
+import os
+import random
+import statistics
+from contextlib import ExitStack
+from datetime import date, datetime, timedelta, timezone
 
+import gold_pullback_rule as R
+import ledger_io
 import trend_record
 from display_time import to_display
 
@@ -86,3 +97,472 @@ def side_in_force(t, record_rows, practice_closes=None, practice_rates=None):
     if record_rows or month >= trend_record.FIRST:
         return _from_record(month, record_rows or {})
     return _practice(month, practice_closes, practice_rates)
+
+
+# ── the record (Task 3) ──────────────────────────────────────────────────────
+# pullback_record_spec.md §2.3-2.4 and gold_watcher_spec.md §2.9 items 2-4. Each run replays the frozen rule over
+# the window of finished candles and appends only what is not written yet: an order row at the break (A, the first
+# top B0, the daily ATR and the levels as they were then), an end row once the order or trade is over (the frozen
+# top and the levels used, the fill, the exit, the result), and, once the trade's random entries are all over, a
+# row with their average. A row never changes: when a later replay disagrees with a written row (OANDA revised a
+# candle), the row stands and the disagreement is returned for the log. Nothing is written when the rule file's
+# hash is not RULE_SHA, when the candles could not be read, or when practice could not name its side.
+
+RULE_SHA = "dc73fedfca98fe3bfef8cd01ce035013f33aca5d1ac4dfb05e87cf2a7c770bf2"   # gold_pullback_rule.py, GW-1 Task 1
+RULE_FILE = os.path.abspath(R.__file__)
+
+WINDOW = 4999                        # finished candles per timeframe, as oanda_feed serves them (oanda_feed.py:207)
+LATE_AFTER = timedelta(minutes=20)   # one 15-minute slot and five minutes for the run itself
+UNKNOWN = "unknown"                  # the month's trend line may still be written: nothing is decided on it yet
+END, RANDOM, MISSED, LATE = "END", "RANDOM", "MISSED", "LATE"
+RANDOM_N, RANDOM_HOURS = 200, 480    # GPF-4 2.9.6: RANDOM_N, WINDOW
+EARLIEST, FAR = datetime(1900, 1, 1, tzinfo=timezone.utc), datetime(2100, 1, 1, tzinfo=timezone.utc)
+UTC = timezone.utc
+
+ORDER_FIELDS = ["rule_id", "key", "side", "swing_t", "swing_px", "break_t", "order_t", "A", "B0", "atr",
+                "entry0", "stop0", "target0", "cancel_by", "written_at", "late", "rule_sha"]
+TRADE_FIELDS = ["rule_id", "key", "row", "outcome", "decided_t", "B", "entry", "stop", "target", "fill_t", "fill_px",
+                "exit_how", "exit_detail", "exit_t", "exit_px", "gross_r", "cost_r", "r", "fed_rate", "rate_as_of",
+                "random_r", "random_n", "random_seed", "missed_from", "missed_to", "written_at", "late", "rule_sha", "note"]
+CHECK_FIELDS = ["rule_id", "written_at", "first_candle", "last_order_time", "last_candle_close", "rule_sha"]
+FIELDS = {"orders": ORDER_FIELDS, "trades": TRADE_FIELDS, "checks": CHECK_FIELDS}
+FILES = {RECORD: {"orders": "pullback_orders.csv", "trades": "pullback_trades.csv", "checks": "pullback_checks.csv"},
+         PRACTICE: {"orders": "practice_orders.csv", "trades": "practice_trades.csv", "checks": "practice_checks.csv"}}
+LEDGERS = ("orders", "trades", "checks")
+
+# Compared with a written row; the rest (when and by what it was written, and the cancel time, unknown at the break)
+# is the writing's own.
+ORDER_SAME = ("side", "swing_t", "swing_px", "break_t", "order_t", "A", "B0", "atr", "entry0", "stop0", "target0")
+END_SAME = ("outcome", "decided_t", "B", "entry", "stop", "target", "fill_t", "fill_px", "exit_how", "exit_detail",
+            "exit_t", "exit_px", "gross_r", "cost_r", "r", "fed_rate", "rate_as_of")
+RANDOM_SAME = ("random_r", "random_n", "random_seed")
+
+
+def rule_hash(path=None):
+    with open(path or RULE_FILE, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def ts(t):
+    """A moment as the ledgers write it: UTC, to the second (to the microsecond when it has one)."""
+    if t is None:
+        return ""
+    t = t.astimezone(UTC)
+    return t.strftime("%Y-%m-%dT%H:%M:%S") + (f".{t.microsecond:06d}" if t.microsecond else "") + "Z"
+
+
+def _when(s):
+    return datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+
+def _num(v):
+    """repr: a float written this way reads back as the same float."""
+    return "" if v is None else repr(float(v))
+
+
+# ── the side, as the record uses it ──────────────────────────────────────────
+
+def _pt_month(t):
+    here = t.astimezone(trend_record.PT)
+    return here.year, here.month
+
+
+def mode_at(now, record_rows):
+    """RECORD once the trend record has any line or its first month is in force; PRACTICE before (side_in_force)."""
+    return RECORD if record_rows or month_in_force(now) >= trend_record.FIRST else PRACTICE
+
+
+def side_source(now, record_rows, practice_closes=None, practice_rates=None):
+    """side_at(t) for the record, seen from `now`: side_in_force's side, or UNKNOWN for a month of the record whose
+    line is missing while it can still be written. The trend record writes a month's line only during that month
+    (trend_record.line_owed), so a line missing in the month `now` is in may still come, written late, and counts
+    when it does (pullback_record_spec.md §2.1); a month that ended without one never gets one, and has no side.
+    Only a NO DATA line, a damaged line, or a month over without a line ends a waiting order."""
+    this, known = _pt_month(now), {}
+
+    def side_at(t):
+        m = month_in_force(t)
+        if m not in known:
+            if m >= trend_record.FIRST and m not in (record_rows or {}) and m >= this:
+                known[m] = UNKNOWN
+            else:
+                known[m] = side_in_force(t, record_rows, practice_closes, practice_rates)[0]
+        return known[m]
+    return side_at
+
+
+# ── the Fed rate (GW-1 §2.9 item 2) ──────────────────────────────────────────
+# The tested cost used the Fed's upper target from the pinned FRED file (fred_DFEDTARU.csv, GPF-4's pins). Its last
+# value: 4.00 %, held from 17 Sep 2026 to the file's end, 31 Oct 2026. The live module cannot read the archive, so the
+# value is kept here; test_the_pinned_fred_value_is_the_tested_files_last_value checks it against the file.
+FRED_RATE, FRED_FROM, FRED_TO = 4.00, date(2026, 9, 17), date(2026, 10, 31)
+RELEASE_LOG = "release_actuals_log.csv"           # release_actuals.LEDGER, written by release_actuals.py
+FED_RELEASE, FED_EVENT, GOT_IT = "FOMC", "Federal Funds Rate", "GOT IT"
+
+
+def read_fed(path):
+    """[(release time, rate %)] of the Fed decisions release_actuals got. A row not GOT IT, or whose figure cannot be
+    read, is left out, never guessed: the rate before it carries on."""
+    if not os.path.exists(path):
+        return []
+    out = []
+    with open(path, newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            if (r.get("release"), r.get("event"), r.get("status")) != (FED_RELEASE, FED_EVENT, GOT_IT):
+                continue
+            try:
+                when = datetime.strptime(r["release_time_utc"], "%Y-%m-%d %H:%M").replace(tzinfo=UTC)
+                rate = float(r["actual"].strip().rstrip("%"))
+            except (KeyError, ValueError, AttributeError):
+                continue
+            out.append((when, rate))
+    return sorted(out)
+
+
+class FedRate:
+    """rate_at(t) for the rule: the newest Fed decision released before t; before any, the FRED file's last value.
+    as_of(t): the date that rate is from, written beside the trade."""
+
+    def __init__(self, decisions):
+        self.decisions = sorted(decisions)
+        self.times = [t for t, _ in self.decisions]
+
+    def info(self, t):
+        k = bisect.bisect_left(self.times, t) - 1
+        if k >= 0:
+            when, rate = self.decisions[k]
+            return rate, when.date()
+        if t.astimezone(R.NY).date() >= FRED_FROM:
+            return FRED_RATE, FRED_TO
+        raise ValueError(f"no Fed rate known for {t:%d %b %Y}: before the tested file's last value began")
+
+    def __call__(self, t):
+        return self.info(t)[0]
+
+    def as_of(self, t):
+        return self.info(t)[1].isoformat()
+
+
+# ── random entries (GPF-4 2.9.6, copied from gold_fib_with_trend_study.add_random) ──
+
+def seed_of(key):
+    """The random entries' seed, fixed per order key (the same on every run and every machine)."""
+    return int.from_bytes(hashlib.sha256(key.encode()).digest()[:8], "big")
+
+
+def random_entries(q, h1_times, side, fi, t_in, entry, risk, target, side_at, rate_at, rng, n=RANDOM_N):
+    """GPF-4's add_random for one trade: the average R of n entries at random 15-minute closes in the RANDOM_HOURS
+    1-hour candles after the fill, while the side was the trade's own, with the trade's stop and target distances,
+    exits and costs. Never before the fill (spec 2.9.6). q: real 15-minute rows (t, o, h, l, c); fi: the fill
+    candle's index; entry, risk and target in the trade's own space (a sell's prices negated, as GPF-4 keeps them).
+
+    Returns (average R or None, entries counted), or None while it cannot be worked out yet: the 480 hours are not
+    over, an entry's hold is not over (GPF-4, at its data's end, dropped such entries; live, they are waited for),
+    or the side is not known for part of the span."""
+    q_times = [b[0] for b in q]
+    bars = q if side == "long" else R.mirror(q)
+    k = bisect.bisect_right(h1_times, t_in) - 1 + RANDOM_HOURS
+    if k >= len(h1_times):
+        return None
+    end = h1_times[k] + R.H1BAR
+    if q_times[-1] < end - R.Q:
+        return None
+    span = range(fi + 1, bisect.bisect_right(q_times, end - R.Q))
+    sides = [side_at(q_times[i] + R.Q) for i in span]
+    if UNKNOWN in sides:
+        return None
+    pool = [i for i, s in zip(span, sides) if s == side]
+    got = []
+    for i in pool if n >= len(pool) else rng.sample(pool, n):
+        e, ti = bars[i][4], q_times[i] + R.Q
+        xi = R.last_bar(i, q_times, h1_times)
+        if xi >= len(q):
+            return None
+        res = R.manage(bars, i, e, e - risk, e + target - entry, xi, False)
+        if res:
+            fin = R.financing(side, e, ti, q_times[res[0]] + R.Q, rate_at)
+            got.append(R.r_value(res[1] - e, R.spread_of(e), fin, risk))
+    return (statistics.fmean(got) if got else None), len(got)
+
+
+# ── one step: the replay against what is written ─────────────────────────────
+
+def _rows(cols):
+    return list(zip(cols["t"], cols["O"], cols["H"], cols["L"], cols["C"]))
+
+
+def finished(rec):
+    return rec["outcome"] != "open" and not (rec["outcome"] == "filled" and rec["exit_how"] == "open")
+
+
+def _order_row(rec, setup, h4):
+    row = {"rule_id": rec["rule_id"], "key": rec["key"], "side": rec["side"], "swing_t": "", "swing_px": "",
+           "break_t": "", "order_t": ts(rec["order_t"]), "A": _num(rec["A"]), "B0": _num(rec["B0"]),
+           "atr": _num(rec["atr"]), "entry0": _num(rec["entry0"]), "stop0": _num(rec["stop0"]),
+           "target0": _num(rec["target0"]), "cancel_by": ts(rec["cancel_by"]), "rule_sha": RULE_SHA}
+    if setup is not None:
+        sgn = 1 if rec["side"] == "long" else -1
+        row.update(swing_t=ts(h4[setup["level_i"]][0]), swing_px=_num(sgn * setup["level"]),
+                   break_t=ts(h4[setup["break_i"]][0]))
+    return row
+
+
+def _end_row(rec, rate_at):
+    row = dict.fromkeys(TRADE_FIELDS, "")
+    row.update({"rule_id": rec["rule_id"], "key": rec["key"], "row": END, "outcome": rec["outcome"],
+                "decided_t": ts(rec["decided_t"]), "fill_t": ts(rec["fill_t"]), "exit_t": ts(rec["exit_t"]),
+                "exit_how": rec["exit_how"] or "", "exit_detail": rec["exit_detail"] or "", "rule_sha": RULE_SHA})
+    for col in ("B", "entry", "stop", "target", "fill_px", "exit_px", "gross_r", "cost_r", "r"):
+        row[col] = _num(rec[col])
+    if rec["fill_t"] is not None:
+        row["fed_rate"] = _num(rate_at(rec["fill_t"]))
+        as_of = getattr(rate_at, "as_of", None)
+        row["rate_as_of"] = as_of(rec["fill_t"]) if as_of else ""
+    return row
+
+
+def _differ(old, new, cols):
+    return {c: (old.get(c, ""), new[c]) for c in cols if (old.get(c) or "") != new[c]}
+
+
+def _month_said(t):
+    return trend_record.say(month_in_force(t))
+
+
+def record_step(now, bars, side_at, rate_at, written):
+    """What this run adds to the ledgers. Pure: no file, network or clock.
+
+    bars: the rule's candles (gold_pullback_rule.replay); side_at(t): "long", "short", None or UNKNOWN; rate_at(t):
+    the Fed rate (%), optionally with .as_of(t); written: {"orders", "trades", "checks": [rows as read back]}.
+    Returns {"orders", "trades", "checks": new rows to append, in order; "disagreements": written rows a replay now
+    contradicts; "pending": orders and setups waiting for a side; "missed": the MISSED rows among the new trade rows;
+    "random_waiting": trades whose random entries are not all over yet; "stranded": written orders that started
+    before the window and never ended; "replay": the replay's records (the current state, for the page)}."""
+    out = {k: [] for k in ("orders", "trades", "checks", "disagreements", "pending", "missed", "random_waiting", "stranded")}
+    out["replay"] = []
+    conv = R.weekend_rule(bars)
+    q = _rows(conv["M15"])
+    if not q:
+        return out
+    q_times, h1_times, h4, d = [b[0] for b in q], list(conv["H1"]["t"]), _rows(conv["H4"]), _rows(conv["D"])
+    first, stamp = q_times[0], ts(now)
+
+    def plain(t):
+        s = side_at(t)
+        return None if s == UNKNOWN else s
+
+    def late(t):
+        return LATE if now - t > LATE_AFTER else ""
+
+    recs = R.replay(bars, plain, rate_at, EARLIEST, FAR)
+    out["replay"] = recs
+    setups = {(s["order_t"], s["side"]): s for s in R.build_setups(h4, R.session_table(d))}
+
+    w_orders, w_ends, w_random, w_missed = {}, {}, {}, set()
+    for r in written.get("orders", []):
+        w_orders.setdefault(r["key"], r)
+    for r in written.get("trades", []):
+        if r["row"] == END:
+            w_ends.setdefault(r["key"], r)
+        elif r["row"] == RANDOM:
+            w_random.setdefault(r["key"], r)
+        elif r["row"] == MISSED:
+            w_missed.add(r["missed_from"])
+
+    def disagree(key, row, fields, why):
+        out["disagreements"].append({"key": key, "row": row, "fields": fields, "why": why})
+
+    seen = set()
+    for rec in recs:
+        key = rec["key"]
+        seen.add(key)
+        orow = _order_row(rec, setups.get((rec["order_t"], rec["side"])), h4)
+        if key in w_orders:
+            diff = _differ(w_orders[key], orow, ORDER_SAME)
+            if diff:
+                disagree(key, "order", diff, "the candles now give this order other numbers; the written row stands")
+        else:
+            out["orders"].append({**orow, "written_at": stamp, "late": late(rec["order_t"])})
+        waiting = rec["outcome"] == "cancelled" and side_at(rec["decided_t"]) == UNKNOWN
+        if not finished(rec) or waiting:
+            if waiting:
+                out["pending"].append({"key": key, "since": rec["decided_t"], "why": (
+                    f"The order from {to_display(rec['order_t'])} waits: the trend record has no line yet for "
+                    f"{_month_said(rec['decided_t'])}, so it is not known whether the order still stands.")})
+            if key in w_ends:
+                disagree(key, END, {}, "an end is written for an order the candles now say has not ended")
+            continue
+        erow = _end_row(rec, rate_at)
+        if key in w_ends:
+            diff = _differ(w_ends[key], erow, END_SAME)
+            if diff:
+                disagree(key, END, diff, "the candles now end this order differently; the written row stands")
+        else:
+            out["trades"].append({**erow, "written_at": stamp, "late": late(rec["decided_t"])})
+        if rec["outcome"] != "filled":
+            continue
+        sgn = 1 if rec["side"] == "long" else -1
+        fi = bisect.bisect_left(q_times, rec["fill_t"])
+        got = random_entries(q, h1_times, rec["side"], fi, rec["fill_t"], sgn * rec["fill_px"],
+                             sgn * (rec["entry"] - rec["stop"]), sgn * rec["target"], side_at, rate_at,
+                             random.Random(seed_of(key)))
+        if got is None:
+            if key not in w_random:
+                out["random_waiting"].append(key)
+            continue
+        rrow = {**dict.fromkeys(TRADE_FIELDS, ""), "rule_id": rec["rule_id"], "key": key, "row": RANDOM,
+                "random_r": _num(got[0]), "random_n": str(got[1]), "random_seed": str(seed_of(key)), "rule_sha": RULE_SHA}
+        if key in w_random:
+            diff = _differ(w_random[key], rrow, RANDOM_SAME)
+            if diff:
+                disagree(key, RANDOM, diff, "the candles now give other random entries; the written row stands")
+        else:
+            out["trades"].append({**rrow, "written_at": stamp})
+
+    # setups not taken because their month's side is not known yet
+    for (order_t, side), s in sorted(setups.items(), key=lambda kv: kv[0][0]):
+        if order_t >= first and s["atr"] is not None and s["A"] is not None and side_at(order_t) == UNKNOWN:
+            out["pending"].append({"key": f"{order_t:%Y-%m-%dT%H:%MZ} {side}", "since": order_t, "why": (
+                f"A {'buy' if side == 'long' else 'sell'} setup at {to_display(order_t)} waits for the trend "
+                f"record's line for {_month_said(order_t)}.")})
+    waiting_keys = {p["key"] for p in out["pending"]}
+    for key, row in w_orders.items():
+        try:
+            t = _when(row["order_t"])
+        except (KeyError, ValueError):
+            continue
+        if key not in seen and key not in waiting_keys and t >= first:
+            disagree(key, "order", {}, "a written order is no longer found in the candles; the written row stands")
+
+    # MISSED: order times between the last check and the window's first candle were never looked at
+    ended = set(w_ends) | {r["key"] for r in out["trades"] if r["row"] == END}
+    out["stranded"] = sorted(k for k, r in w_orders.items()
+                             if k not in ended and r.get("order_t") and _when(r["order_t"]) < first)
+    checks = [_when(r["last_order_time"]) for r in written.get("checks", []) if r.get("last_order_time")]
+    last_check = max(checks, default=None)
+    closes = [b[0] + R.H4BAR for b in h4]
+    if last_check is not None and first > last_check and \
+            (not h4 or h4[0][0] > last_check or any(last_check < c < first for c in closes)) and \
+            ts(last_check) not in w_missed:
+        note = "never looked at; never filled in later"
+        if out["stranded"]:
+            note += "; orders left without an end: " + ", ".join(out["stranded"])
+        m = {**dict.fromkeys(TRADE_FIELDS, ""), "rule_id": R.RULE_ID, "key": f"{MISSED} {ts(last_check)}", "row": MISSED,
+             "missed_from": ts(last_check), "missed_to": ts(first), "written_at": stamp, "rule_sha": RULE_SHA, "note": note}
+        out["trades"].append(m)
+        out["missed"].append(m)
+    if closes and (last_check is None or closes[-1] > last_check):
+        out["checks"].append({"rule_id": R.RULE_ID, "written_at": stamp, "first_candle": ts(first),
+                              "last_order_time": ts(closes[-1]), "last_candle_close": ts(q_times[-1] + R.Q),
+                              "rule_sha": RULE_SHA})
+    return out
+
+
+# ── one run: candles in, rows out (the I/O around record_step) ───────────────
+
+class NoBars(Exception):
+    """Gold's candles could not be read. The message is plain, for the page."""
+
+
+_TF_NAMES = {"D": "daily", "H4": "4-hour", "H1": "1-hour", "M15": "15-minute"}
+
+
+def fetch_bars(count=WINDOW):
+    """The last `count` finished mid candles of each timeframe from OANDA, as the rule's candles."""
+    import oanda_feed
+    out = {}
+    for tf, get in (("D", oanda_feed.get_daily_bars), ("H4", oanda_feed.get_h4_bars),
+                    ("H1", oanda_feed.get_hourly_bars), ("M15", oanda_feed.get_m15_bars)):
+        df = get("XAU_USD", count=count)
+        if df is None or len(df) == 0:
+            raise NoBars(f"gold's {_TF_NAMES[tf]} candles could not be read ({oanda_feed.last_error() or 'no reason given'})")
+        out[tf] = {"t": [ts_.to_pydatetime().astimezone(UTC) for ts_ in df.index],
+                   **{k: [float(v) for v in df[col]] for k, col in (("O", "Open"), ("H", "High"), ("L", "Low"), ("C", "Close"))}}
+    return out
+
+
+def _practice_inputs(now):
+    return trend_record.gold_closes(), trend_record.bill_rates(month_in_force(now))
+
+
+def _read(path, fields):
+    """The ledger's rows; refused (ValueError) when its header is not the writer's, so no row lands in the wrong column."""
+    if not os.path.exists(path) or os.path.getsize(path) == 0:
+        return []
+    with open(path, newline="", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        if list(reader.fieldnames or []) != fields:
+            raise ValueError(f"{os.path.basename(path)}'s header is not the watcher's; nothing was added to it")
+        return list(reader)
+
+
+def counts(orders, trades):
+    end_rows = [r for r in trades if r["row"] == END]
+    filled = [r for r in end_rows if r["outcome"] == "filled"]
+    return {"orders": len(orders), "ends": len(end_rows), "trades": len(filled),
+            "late": sum(r["late"] == LATE for r in orders + end_rows),
+            "missed": sum(r["row"] == MISSED for r in trades), "random": sum(r["row"] == RANDOM for r in trades),
+            "total_r": sum(float(r["r"]) for r in filled)}
+
+
+def _plain(reason):
+    said = str(reason).split(" [")[0]
+    return said[:1].upper() + said[1:]
+
+
+def run_record(now, fetch=None, project_dir="", practice=None):
+    """One run of the record. Returns a summary for the page and the messages (Tasks 4-5); `ok` is False whenever
+    nothing, or not everything, could be written, and `reason` / `errors` say why."""
+    out = {"ok": False, "reason": None, "source": None, "side": None, "side_reason": None, "files": None,
+           "written": dict.fromkeys(LEDGERS, 0), "late": 0, "missed": [], "disagreements": [], "pending": [],
+           "random_waiting": [], "stranded": [], "errors": [], "replay": [], "counts": {}}
+    have = rule_hash()
+    if have != RULE_SHA:
+        out["reason"] = (f"The frozen rule's file has changed (fingerprint {have[:12]}, pinned {RULE_SHA[:12]}), so "
+                         f"nothing was written. A changed rule is a new candidate with its own empty record.")
+        return out
+    here = lambda name: os.path.join(project_dir, name)
+    try:
+        book = trend_record.read(here(trend_record.RECORD))
+    except (OSError, ValueError, KeyError) as e:
+        out["reason"] = f"The trend record could not be read ({e}), so nothing was written."
+        return out
+    source = mode_at(now, book)
+    closes = rates = None
+    if source == PRACTICE:
+        try:
+            closes, rates = (practice or _practice_inputs)(now)
+        except trend_record.NotReady as e:
+            out.update(source=source, reason=f"No practice side: {_plain(e)}. Nothing was written.")
+            return out
+    side, _, why = side_in_force(now, book, closes, rates)
+    files = {k: here(v) for k, v in FILES[source].items()}
+    out.update(source=source, side=side, side_reason=why, files=files)
+    try:
+        bars = (fetch or fetch_bars)()
+    except NoBars as e:
+        out["reason"] = f"No candles: {e}. Nothing was written; the next run tries again."
+        return out
+    if not bars or any(not (bars.get(tf) or {}).get("t") for tf in R.TIMEFRAMES):
+        out["reason"] = "No candles: gold's candles came back empty. Nothing was written; the next run tries again."
+        return out
+    side_at = side_source(now, book, closes, rates)
+    try:
+        with ExitStack() as held:
+            for k in LEDGERS:
+                held.enter_context(ledger_io.locked(files[k]))
+            written = {k: _read(files[k], FIELDS[k]) for k in LEDGERS}
+            got = record_step(now, bars, side_at, FedRate(read_fed(here(RELEASE_LOG))), written)
+            for k in LEDGERS:
+                for row in got[k]:
+                    ledger_io.append_row(files[k], FIELDS[k], row)
+                    out["written"][k] += 1
+                    out["late"] += row.get("late") == LATE
+                written[k] += got[k]
+    except (OSError, ValueError, KeyError, csv.Error, ledger_io.LedgerLockTimeout) as e:
+        out["errors"].append(f"the record could not be written: {e}")
+        return out
+    out.update({k: got[k] for k in ("missed", "disagreements", "pending", "random_waiting", "stranded", "replay")})
+    out["counts"] = counts(written["orders"], written["trades"])
+    out["ok"] = True
+    return out
