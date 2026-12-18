@@ -16,7 +16,8 @@ on 25 Nov):
   - done: a block in the day logs (logs/briefing_*.log) whose header time
     is in today's window and whose exit is 0 (sent) or 3 (market closed);
   - late: sent at or after 4:00 AM PT, when gold's 4-8 AM window opens;
-  - missed: a weekday in the last 7 days with no done block, counted only
+  - missed: a gold trading day (market_basics.is_trading_day) in the last
+    7 days with no done block, counted only
     from the first BRIEFING record.
 
 The day logs are the only record: no state file. The header line is written

@@ -71,6 +71,12 @@ evidence (log line / ledger row / notification) is cited here.
       feat/notification-review, unmerged).
       **UNBLOCKED 2026-10-19:** team review given; merged 42e15b8. Cleared
       by the first row a real scheduled notification writes.
+- [ ] **AF-1: gold's new holidays stay silent** (added 2026-12-17,
+      docs/specs/one_source_fixes_spec.md) — on Good Friday, Fri 26 Mar
+      2027, the BRIEFING exits 3 with no notification, the desks write no
+      rows, and Sunday's heartbeat counts no missed morning. Again on
+      Fri 24 Dec 2027 (Christmas on a Saturday). Days the old calendar
+      already closed (25 Dec, 1 Jan) prove nothing here.
 
 ---
 
@@ -4624,3 +4630,20 @@ Found by the read-only code audit of 17 Dec (`~/intel_study_archives/foundation_
   A planted unlisted file name in `trend_record.py` then failed 2 guard tests.
 - **`foundation/market_data_facts.md`:** the holiday and FX-week lines are corrected, with the old wording quoted.
 - **Not done:** `scripts/briefing_catchup.py` was not added to the protected list. The audit raised it too; it is the owner's call.
+
+## 2026-12-17 — CORRECTION to the AF-1 entry above: two claims overstated (found by the independent review)
+
+- **Claim 4 overstated what changed.** Before AF-1 the heartbeat already showed 25 Dec and 1 Jan as "market closed", because exit 3 counts as
+  done (`DONE_EXITS = {0, 3}`). The visible change is that gold's holidays drop out of the heartbeat's list of trading days. On Good Friday the
+  BRIEFING no longer runs at all. The three tests stand: they failed on the old code.
+- **Claim 8 named the wrong days.** 25 Dec 2026 and 1 Jan 2027 were closed under the old calendar too, so they prove nothing new. The pending
+  check is now Good Friday, 26 Mar 2027, and Fri 24 Dec 2027, added to PENDING LIVE CONFIRMATION above.
+- **One changed day was missing from the spec's list:** Mon 2 Jan when New Year's Day is a Sunday (next: 2 Jan 2034). It was already closed in
+  the trend record, but not for the BRIEFING, desks and heartbeat. The reviewer's sweep of 2026–2035 found exactly 14 days that differ, all of
+  them holidays.
+- **`_market_status` has no live caller left** (only tests). Its "Next open Sun 3:00 PM PT" note is therefore shown to the owner nowhere, and
+  the spec's "changes you could see" line overstated it.
+- **A desks run by hand at 2:00–3:00 PM PT now prints "closed"**: it uses gold's daily break. The scheduled run is unaffected, because it is due
+  only until 2:00 PM PT.
+- Stale wording fixed in the same commit: the headers of `market_basics.py`, the `_market_status` docstring, `briefing_catchup.py`,
+  a `test_trend_record.py` docstring, and the week-ahead line "Gold's own holiday hours are not verified".

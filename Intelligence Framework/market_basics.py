@@ -2,7 +2,8 @@
 market_basics.py — the price helpers the gold path shares.
 
 Moved here verbatim on 2026-12-10 (owner ruling: gold only) from the
-modules that held them before; behaviour is unchanged, and tests pin it.
+modules that held them before. On 2026-12-17 (AF-1) the calendar and the
+open/closed answer were corrected to gold's own hours and holidays.
 
   true_ranges         daily true ranges (gold_levels, gold_briefing, desks)
   simple_atr          THE "ATR" the owner reads: mean of the last 14 completed
@@ -12,7 +13,7 @@ modules that held them before; behaviour is unchanged, and tests pin it.
   _detect_structure   higher-highs / lower-lows swing structure (studies)
   is_trading_day      gold's one trading calendar
   gold_open           is gold quoting now: the one answer
-  _market_status      gold_open plus when gold next opens (BRIEFING, desks)
+  _market_status      gold_open plus when gold next opens (tests only since AF-1)
 AF-1 (docs/specs/one_source_fixes_spec.md, 17 Dec 2026) put each of these
 questions in one place.
   _detect_engulfing   two-candle engulfing pattern (studies only)
@@ -271,13 +272,12 @@ def _market_status(*, _now=None) -> dict:
     Is gold open, and if not, when does it next open? (AF-1; was the FX
     week's 5 PM open, docs/specs/data_at_source_spec.md P2)
 
-    The FX trading day D runs from 17:00 America/New_York on D-1 to 17:00 on
-    D, so trading date = (New York local time + 7h).date(). The market is
-    CLOSED when the trading date is a Saturday or Sunday, or Dec 25 / Jan 1
-    (the only weekdays missing from OANDA's D1 bars in the 2023-2026 census,
-    foundation/market_data_facts.md). New York time makes this correct on
-    both sides of daylight saving: the old version hard-coded 21:00 UTC,
-    which is an hour wrong from the first Sunday of November to March.
+    Gold's trading day D runs from 6:00 PM New York on D-1 to 5:00 PM on D,
+    so trading date = (New York local time + 7h).date(). Open is exactly
+    gold_open(now); closed days are those is_trading_day rejects. The next
+    open is 6:00 PM New York the evening before the next trading date (that
+    same evening inside the daily break). New York time makes this correct
+    on both sides of daylight saving.
 
     Returns {"open": bool, "next_open_utc": iso str or "", "note": str}.
     _now: optional aware datetime for testing; defaults to now (UTC).

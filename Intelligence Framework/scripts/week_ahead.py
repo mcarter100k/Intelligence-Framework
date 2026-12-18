@@ -472,7 +472,8 @@ def holidays_section(monday):
                 f"calendars.")
     elif rows:
         note = ("US stock and bond market holidays and early closes this week, from the NYSE and "
-                "SIFMA calendars. Gold's own holiday hours are not verified.")
+                "SIFMA calendars. Gold closed on Good Friday and on Christmas and New Year's Day as "
+                "observed in 2022–2026; early closes were not checked.")
     elif friday > SIFMA_THROUGH:
         note = "No US stock market holidays this week (NYSE)."
     else:

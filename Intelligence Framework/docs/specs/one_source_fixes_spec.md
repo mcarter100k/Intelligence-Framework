@@ -33,7 +33,10 @@ OANDA gold 5-minute candles, 20 Dec 2021 to 9 Sep 2026 (the USED span; no sealed
 - `gold_briefing.market_open(now)` becomes a one-line call to `market_basics.gold_open`. The name is kept for its callers.
 - `desks/runner.open_for_the_desks` uses `gold_open`.
 - `scripts/week_ahead.week_open` uses `GOLD_REOPEN_NY_HOUR`.
-- **Changes you could see:** the closed-market note says "Next open Sun 3:00 PM PT" (was 2:00 PM PT, an hour before gold opens).
+- **Changes you could see:** none from this part on the scheduled path.
+  - `_market_status`'s note now says "Next open Sun 3:00 PM PT" (was 2:00 PM PT), but no live job shows it any more; only tests read it
+    (found by the review).
+  - A desks run started by hand between 2:00 and 3:00 PM PT now says "closed", because of gold's daily break.
 
 ### 2.2 Gold's holidays: one calendar (C1, C9, D6)
 
@@ -44,12 +47,15 @@ OANDA gold 5-minute candles, 20 Dec 2021 to 9 Sep 2026 (the USED span; no sealed
 - **Gold closes that the old calendar called open:**
   - Good Friday, every year;
   - Fri 24 Dec 2027 (Christmas on a Saturday);
-  - Mon 26 Dec in a year when Christmas is on a Sunday (next in 2033).
+  - Mon 26 Dec in a year when Christmas is on a Sunday (next in 2033);
+  - Mon 2 Jan in a year when New Year's Day is a Sunday (next in 2034). The trend record already had it; the BRIEFING, desks and heartbeat did not.
+  - The independent review's sweep of 2026–2035 found exactly 14 such days, all of them holidays.
 - `trend_record.gold_trades(day)` becomes `market_basics.is_trading_day(day)`. A test shows this gives the trend record the same
   first and last trading day for every month from 2000 to 2060. No observed-Christmas day is ever a month's first or last
   trading day, so the record's lines cannot change.
-- `scripts/briefing_catchup.py` counts trading days with `is_trading_day` (was "any weekday"). On Good Friday, 25 Dec and 1 Jan
-  the heartbeat no longer reports a BRIEFING as missed.
+- `scripts/briefing_catchup.py` counts trading days with `is_trading_day` (was "any weekday"). Gold's holidays drop out of the
+  heartbeat's list of trading days. (25 Dec and 1 Jan already showed as "market closed" before, because exit 3 counts as done; corrected
+  after review.)
 - **Changes you could see:**
   - No BRIEFING and no desk rows on Good Friday or an observed Christmas or New Year's Day.
   - Before this, the calendar called Good Friday open, so the BRIEFING would have run on stale prices and sent its notification. INFERRED from the code; no Good Friday has passed since the BRIEFING went live.
@@ -105,6 +111,5 @@ OANDA gold 5-minute candles, 20 Dec 2021 to 9 Sep 2026 (the USED span; no sealed
 - **Gate 1:** the full suite green.
 - **Gate 2:** `scripts/reality_run.py --code <worktree>` for the BRIEFING and for the desks, on live prices.
   The project must be unchanged by hash, and the real output is shown.
-- **Gate 3 (PENDING):**
-  - Fri 25 Dec 2026 and Fri 1 Jan 2027: no BRIEFING and no desk rows, and the heartbeat reports nothing missed.
-  - The first Good Friday after merge, 26 Mar 2027.
+- **Gate 3 (PENDING):** Good Friday, 26 Mar 2027, and Fri 24 Dec 2027: no BRIEFING notification, no desk rows, and no missed morning in
+  the heartbeat. 25 Dec and 1 Jan were closed before this change, so they prove nothing (corrected after review).

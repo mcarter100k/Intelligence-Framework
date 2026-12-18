@@ -580,7 +580,10 @@ def test_thanksgiving_week_shows_thursday_and_the_friday_early_close(sunday):
         assert NYSE in r["source"] and SIFMA in r["source"]
         assert "live calendar shows the actual times" in r["releases_note"]
     assert "moved" in thu["releases_note"] and "early-close" in fri["releases_note"]
-    assert "Gold's own holiday hours are not verified" in sunday["holidays_note"]
+    # AF-1 (17 Dec 2026), old -> new: "Gold's own holiday hours are not verified" -> gold's closures were
+    # checked against its 5-minute candles 2022-2026 (one_source_fixes_spec.md §1); early closes were not.
+    assert "Gold closed on Good Friday and on Christmas and New Year's Day as observed in 2022–2026" in sunday["holidays_note"]
+    assert "early closes were not checked" in sunday["holidays_note"]
 
 
 def test_a_week_with_no_holiday_gives_an_empty_list_and_says_so(tmp_path):
