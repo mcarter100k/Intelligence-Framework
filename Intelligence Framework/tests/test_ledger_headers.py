@@ -52,6 +52,8 @@ LEDGERS = [
     ("practice_orders.csv",           "gold_watcher",             "ORDER_FIELDS"),
     ("practice_trades.csv",           "gold_watcher",             "TRADE_FIELDS"),
     ("practice_checks.csv",           "gold_watcher",             "CHECK_FIELDS"),
+    # docs/specs/gold_watcher_spec.md §2.4 and §2.9 item 5: the watcher's own message log
+    ("watcher_messages.csv",          "gold_watcher",             "MESSAGE_FIELDS"),
 ]
 
 

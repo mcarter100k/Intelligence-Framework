@@ -12,6 +12,9 @@ This file is built in sections (plan Tasks 2-5). So far:
     protected, only called here), or before its first line a PRACTICE side from the same frozen rule.
   - the record: the frozen rule (gold_pullback_rule.py, pinned by its hash) replayed over the live window,
     and only what is new appended to the order and trade ledgers (pullback_*.csv, or practice_*.csv).
+  - the stages and the page (Task 4): each setup's stage read from the replay, and logs/watcher/latest.txt.
+  - the message queue (Task 5): each new stage queued once in watcher_messages.csv and written to
+    logs/watcher/outbox.txt for the shell wrapper, which reports back through mark_sent.
 """
 import bisect
 import csv
@@ -890,3 +893,216 @@ def _replace(path, text):
 def write_page(text, path=PAGE):
     """The page is a convenience copy, not a ledger: it is replaced each run."""
     _replace(path, text)
+
+
+
+# ── the message queue (Task 5) ───────────────────────────────────────────────
+# gold_watcher_spec.md §2.4 and §2.9 items 1, 5 and 6; AGENTS.md rule 12. Each run, every stage a setup reached that
+# is not in the message log yet is queued once, one message per setup naming its new stages in order. Python never
+# sends: it writes logs/watcher/outbox.txt and the shell wrapper sends each block, then reports SENT or FELL BACK with
+# mark_sent. watcher_messages.csv is append-only, through ledger_io; a key's status is its latest row.
+#   - Quiet hours, 9:00 PM to 4:00 AM PT: a message is HELD, and the first run at or after 4:00 AM PT sends every held
+#     message as ONE combined message (its own key, OVERNIGHT <time>).
+#   - ALERTS_MUTED present when a message is queued: MUTED, logged and never sent, even after the mute is lifted.
+#   - Stages that happened before the watcher's first run (its first check row) are history: on the page, never sent.
+#   - A run whose record failed (the rule's hash refused, no candles, a ledger not written) queues nothing; a message
+#     log that cannot be written queues nothing, and the error goes on the page.
+#   - A stage change is queued at the first run that sees it, even in the daily break or after Friday's close (§2.9
+#     item 6); a closed market's unchanged state queues nothing, because nothing in it is new.
+
+MESSAGES_FILE = "watcher_messages.csv"
+MESSAGE_FIELDS = ["key", "stage", "due_t", "status", "written_at", "text"]
+QUEUED, SENT, FELL_BACK, MUTED, HELD = "QUEUED", "SENT", "FELL BACK", "MUTED", "HELD"
+OVERNIGHT = "OVERNIGHT"
+OUTBOX = os.path.join("logs", "watcher", "outbox.txt")
+BLOCK = "==="                         # an outbox line starting with this heads a message: "=== <key>"
+MUTE_FILE = "ALERTS_MUTED"            # scripts/notify.sh's switch (docs/specs/alert_mute_spec.md)
+QUIET_FROM, QUIET_TO = 21, 4          # 9:00 PM to 4:00 AM PT
+PT_ZONE = trend_record.PT
+JOIN = " + "
+
+
+def is_muted(project_dir=""):
+    return os.path.exists(os.path.join(project_dir, MUTE_FILE))
+
+
+def quiet_hours(now):
+    h = now.astimezone(PT_ZONE).hour
+    return h >= QUIET_FROM or h < QUIET_TO
+
+
+def release_at(now):
+    """4:00 AM PT ending the quiet hours `now` is in."""
+    here = now.astimezone(PT_ZONE)
+    day = here.date() + timedelta(days=1 if here.hour >= QUIET_FROM else 0)
+    return datetime(day.year, day.month, day.day, QUIET_TO, tzinfo=PT_ZONE)
+
+
+def watching_since(summary):
+    """When the watcher began for this run's source: the first check row's written_at, or None."""
+    path = (summary.get("files") or {}).get("checks")
+    if not path:
+        return None
+    try:
+        rows = _read(path, CHECK_FIELDS)
+    except (OSError, ValueError, csv.Error):
+        return None
+    got = [_when(r["written_at"]) for r in rows if r.get("written_at")]
+    return min(got) if got else None
+
+
+def _order_key(row):
+    return row["key"][:-(len(row["stage"]) + 1)] if row["key"].endswith(" " + row["stage"]) else row["key"]
+
+
+def logged_stages(log):
+    """{(order key, stage)} every stage the log holds, whatever its status: each is handled, never queued again."""
+    out = set()
+    for r in log:
+        if r["stage"] != OVERNIGHT:
+            out.update((_order_key(r), s) for s in r["stage"].split(JOIN))
+    return out
+
+
+def changes(now, summary, logged, since, last_close=None):
+    """[(record, [(stage, when)])]: each setup's stages that are new (not logged) and not history (at or after
+    `since`), in the replay's order."""
+    pending = {p["key"] for p in summary.get("pending") or []}
+    out = []
+    for rec in summary.get("replay") or []:
+        reached = stages_reached(rec, now, last_close, rec["key"] in pending)
+        new = [(s, t) for s, t in reached if t >= since and (rec["key"], s) not in logged]
+        if new:
+            out.append((rec, new))
+    return out
+
+
+def message_text(rec, new, source, now, last_close=None):
+    """One setup's new stages as one message: the stages named in order, the levels, the times in 12-hour PT, and
+    the "Not proven" line last. PRACTICE first when it is practice."""
+    names = [s for s, _ in new]
+    head = f"GOLD {', then '.join(names)} — {side_words(rec['side'])}"
+    lines = [("PRACTICE — " if source == PRACTICE else "") + head]
+    for name in names:
+        lines += stage_lines(rec, name, now, last_close)
+    first = min(t for _, t in new)
+    if now - first > LATE_AFTER:
+        lines.append(f"Seen late: this began {_when_said(first)}; the watcher saw it {_when_said(now)} "
+                     f"(the Mac was asleep or the job did not run).")
+    return "\n".join(lines + [NOT_PROVEN])
+
+
+def combined_text(held):
+    """The held messages as one, in the order they were held, each with its first line and details; one "Not proven"
+    line at the end. PRACTICE first when any held message is practice."""
+    practice = any(r["text"].startswith("PRACTICE — ") for r in held)
+    lines = [("PRACTICE — " if practice else "") +
+             f"GOLD OVERNIGHT — {len(held)} message{'s' if len(held) != 1 else ''} held during quiet hours "
+             f"(9:00 PM to 4:00 AM PT)",
+             "Each is as it was when held; the page has the levels now."]
+    for k, r in enumerate(held, 1):
+        body = [ln for ln in r["text"].split("\n") if ln != NOT_PROVEN]
+        lines.append(f"{k}) {body[0]} (held from {_when_said(_when(r['written_at']))})")
+        lines += body[1:]
+    return "\n".join(lines + [NOT_PROVEN])
+
+
+def unreleased(log, now):
+    """HELD rows due by `now` that no combined message has carried yet. A held row is carried by the first OVERNIGHT
+    row written at or after its due time (every held row then due goes into that one message)."""
+    carried = [_when(r["written_at"]) for r in log if r["stage"] == OVERNIGHT and r["status"] in (QUEUED, MUTED)]
+    out = []
+    for r in log:
+        if r["status"] != HELD:
+            continue
+        due = _when(r["due_t"])
+        if due <= now and not any(w >= due for w in carried):
+            out.append(r)
+    return out
+
+
+def queue_messages(now, summary, sent_log, muted, last_close=None, since=None):
+    """Append this run's new messages to the message log (sent_log, a path) and return the rows written. Nothing is
+    queued when the run's record did not complete; when the log cannot be written nothing is returned and the error
+    is added to summary["errors"] for the page. since: when the watcher began (default: its first check row)."""
+    if not summary.get("ok"):
+        return []
+    if since is None:
+        since = watching_since(summary) or now
+    stamp, quiet = ts(now), quiet_hours(now)
+    try:
+        with ledger_io.locked(sent_log):
+            log = _read(sent_log, MESSAGE_FIELDS)
+            rows = []
+            if not quiet:
+                held = unreleased(log, now)
+                if held:
+                    rows.append({"key": f"{OVERNIGHT} {stamp}", "stage": OVERNIGHT, "due_t": stamp,
+                                 "status": MUTED if muted else QUEUED, "written_at": stamp, "text": combined_text(held)})
+            for rec, new in changes(now, summary, logged_stages(log), since, last_close):
+                names = JOIN.join(s for s, _ in new)
+                rows.append({"key": f"{rec['key']} {names}", "stage": names,
+                             "due_t": ts(release_at(now) if quiet and not muted else now),
+                             "status": MUTED if muted else HELD if quiet else QUEUED, "written_at": stamp,
+                             "text": message_text(rec, new, summary.get("source"), now, last_close)})
+            for row in rows:
+                ledger_io.append_row(sent_log, MESSAGE_FIELDS, row)
+    except (OSError, ValueError, KeyError, csv.Error, ledger_io.LedgerLockTimeout) as e:
+        summary.setdefault("errors", []).append(f"the messages could not be written, so none was sent: {e}")
+        return []
+    return rows
+
+
+def outbox(rows, path=OUTBOX):
+    """Write the outbox for the shell wrapper: one block per QUEUED message, headed by a line "=== <key>", then its
+    text. Replaced every run (empty when nothing is queued), so a message is never in two runs' outboxes. Returns the
+    number of messages in it."""
+    out = []
+    for r in rows:
+        if r["status"] != QUEUED:
+            continue
+        if any(ln.startswith(BLOCK) for ln in r["text"].split("\n")):
+            raise ValueError(f"a message line starts with {BLOCK!r}, which would split its block")
+        out.append(f"{BLOCK} {r['key']}\n{r['text']}\n")
+    _replace(path, "".join(out))
+    return len(out)
+
+
+def mark_sent(key, status, sent_log, now=None):
+    """The wrapper's report for one queued message: SENT (iMessage) or FELL BACK (a Mac banner instead). Appended as a
+    status row; never an edit. Refused for a key that is not a QUEUED message, or one already reported."""
+    if status not in (SENT, FELL_BACK):
+        raise ValueError(f"a message is reported SENT or FELL BACK, not {status!r}")
+    now = now or datetime.now(UTC)
+    with ledger_io.locked(sent_log):
+        mine = [r for r in _read(sent_log, MESSAGE_FIELDS) if r["key"] == key]
+        if not mine or mine[0]["status"] != QUEUED:
+            raise ValueError(f"no queued message has the key {key!r}")
+        if any(r["status"] in (SENT, FELL_BACK) for r in mine):
+            raise ValueError(f"the message {key!r} was already reported")
+        ledger_io.append_row(sent_log, MESSAGE_FIELDS, {"key": key, "stage": mine[0]["stage"], "due_t": mine[0]["due_t"],
+                                                        "status": status, "written_at": ts(now), "text": ""})
+
+
+def message_counts(log, now, queued_now=()):
+    """The page's message counts from the log: queued this run, held and not yet carried, muted, sent, fell back, and
+    queued earlier but never reported (a wrapper that did not report: said, never hidden)."""
+    reported = {r["key"] for r in log if r["status"] in (SENT, FELL_BACK)}
+    first = {}
+    for r in log:
+        first.setdefault(r["key"], r)
+    return {"queued": sum(r["status"] == QUEUED for r in queued_now),
+            "held": len(unreleased(log, FAR)),
+            "muted": sum(r["status"] == MUTED for r in first.values()),
+            "sent": sum(r["status"] == SENT for r in log),
+            "fell_back": sum(r["status"] == FELL_BACK for r in log),
+            "unconfirmed": sum(r["status"] == QUEUED and k not in reported and r["written_at"] != ts(now)
+                               for k, r in first.items())}
+
+
+def read_messages(sent_log):
+    """The message log's rows, or None when it cannot be read (the page then says the counts are not known)."""
+    try:
+        return _read(sent_log, MESSAGE_FIELDS)
+    except (OSError, ValueError, csv.Error):
+        return None
