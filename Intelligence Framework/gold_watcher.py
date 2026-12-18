@@ -566,3 +566,327 @@ def run_record(now, fetch=None, project_dir="", practice=None):
     out["counts"] = counts(written["orders"], written["trades"])
     out["ok"] = True
     return out
+
+
+# ── stages (Task 4) ──────────────────────────────────────────────────────────
+# gold_watcher_spec.md Part 1 (the stages table) and §2.3. A stage is read from the frozen replay's state each run;
+# nothing about it is stored except in the message log. NEARING (the latest 15-minute close within a quarter of the
+# order's daily range of the current order line) is for the page and the messages only: it never changes the rule.
+# The table's stages, and CANCELLED for an order the trend record took down while it waited (the side changed, or the
+# record gave no side): the replay has those two endings too, and they are said plainly rather than hidden.
+
+QUIET, FORMING, NEARING, FILLED, SKIPPED = "QUIET", "SETUP FORMING", "NEARING", "FILLED", "SKIPPED"
+WON, STOPPED, TIME_UP, MOVED_ON, NO_PULLBACK, CANCELLED = ("WON", "STOPPED", "TIME UP", "MOVED ON WITHOUT US",
+                                                           "NO PULLBACK IN TIME", "CANCELLED")
+STAGES = (QUIET, FORMING, NEARING, FILLED, SKIPPED, WON, STOPPED, TIME_UP, MOVED_ON, NO_PULLBACK, CANCELLED)
+ENDINGS = (SKIPPED, WON, STOPPED, TIME_UP, MOVED_ON, NO_PULLBACK, CANCELLED)
+NEAR_ATR = 0.25                       # a choice, not a tested number (spec Part 1): it only decides the heads-up
+_EXITS = {"open": FILLED, "target": WON, "stop": STOPPED, "time": TIME_UP}
+_UNFILLED = {"left without a pullback": MOVED_ON, "no pullback in time": NO_PULLBACK, "below 1:3": SKIPPED,
+             "opened through stop": SKIPPED, "cancelled": CANCELLED, "side changed": CANCELLED}
+
+
+def near(rec, last_close):
+    """The latest 15-minute close is within NEAR_ATR daily ranges of the order's current order line."""
+    if last_close is None or rec.get("entry") is None or not rec.get("atr"):
+        return False
+    return abs(last_close - rec["entry"]) <= NEAR_ATR * rec["atr"]
+
+
+def stage(rec, last_close=None, pending=False):
+    """The stage of one replay record (None: no setup, QUIET). pending: the record's order waits for the trend record's
+    line (run_record's "pending"); the replay stopped following it at the month's start, so it stays SETUP FORMING."""
+    if rec is None:
+        return QUIET
+    o = rec["outcome"]
+    if pending:
+        return FORMING
+    if o == "open":
+        return NEARING if near(rec, last_close) else FORMING
+    if o == "filled":
+        if rec.get("exit_how") not in _EXITS:
+            raise ValueError(f"a filled trade with an exit not known to the stages: {rec.get('exit_how')!r}")
+        return _EXITS[rec["exit_how"]]
+    if o not in _UNFILLED:
+        raise ValueError(f"an outcome not known to the stages: {o!r}")
+    return _UNFILLED[o]
+
+
+def stages_reached(rec, now, last_close=None, pending=False):
+    """[(stage, when)] the record has passed through, in order: SETUP FORMING at the order time, NEARING when it is
+    near now (seen at `now`), FILLED at the close of the fill candle, and its ending at its decision time."""
+    now_stage = stage(rec, last_close, pending)
+    out = [(FORMING, rec["order_t"])]
+    if now_stage == NEARING:
+        out.append((NEARING, now))
+    if rec["outcome"] == "filled" and not pending:
+        out.append((FILLED, rec["fill_t"] + R.Q))
+    if now_stage in ENDINGS:
+        out.append((now_stage, rec["decided_t"]))
+    return out
+
+
+# ── the words: one setup's stage, for the page and the messages ──────────────
+
+NOT_PROVEN = "Not proven: a forward record, not a recommendation."
+NOT_ADVICE = "This is a record of a rule, not a recommendation."
+
+
+def usd(v):
+    return f"${v:,.2f}"
+
+
+def side_words(side):
+    return "buy side (trend up)" if side == "long" else "sell side (trend down)"
+
+
+def _when_said(t):
+    return to_display(t, "day_date")
+
+
+def pays(rec):
+    """Reward to risk at the current order line, as the rule's 1:3 test works it out (spread included)."""
+    sgn = 1 if rec["side"] == "long" else -1
+    z, stop, target = rec["entry"], rec["stop"], rec["target"]
+    spread = R.spread_of(z)
+    return (sgn * (target - z) - spread) / (sgn * (z - stop) + spread)
+
+
+def _result(r):
+    if r is None:
+        return "result not worked out"
+    return f"{'a gain' if r >= 0 else 'a loss'} of {abs(r):.2f} times the risk, after costs"
+
+
+def stage_lines(rec, name, now=None, last_close=None):
+    """Plain sentences for one stage of one record."""
+    buy = rec["side"] == "long"
+    act, way, goes = ("buy", "up", "rising") if buy else ("sell", "down", "falling")
+    levels = f"Stop {usd(rec['stop'])}. Target {usd(rec['target'])}."
+    if name in (FORMING, NEARING):
+        if rec["outcome"] == "open":
+            out = [f"Order level: {act} at {usd(rec['entry'])} (moves {way} while gold keeps {goes}).",
+                   f"{levels} Pays {pays(rec):.1f} to 1 right now."]
+        else:
+            out = [f"Order level: {act} at {usd(rec['entry'])}. {levels} Pays {pays(rec):.1f} to 1."]
+        if name == FORMING:
+            out.insert(0, f"A 4-hour candle closed beyond the last swing {'high' if buy else 'low'}: the setup started "
+                          f"{_when_said(rec['order_t'])}.")
+        elif last_close is not None:
+            out.insert(0, f"Price {usd(last_close)} is {usd(abs(last_close - rec['entry']))} from the order level, within "
+                          f"a quarter of a day's usual range ({usd(NEAR_ATR * rec['atr'])}).")
+        return out
+    t = _when_said(rec["decided_t"]) if rec.get("decided_t") else ""
+    if name == FILLED:
+        return [f"Filled: {act} at {usd(rec['fill_px'])} by {_when_said(rec['fill_t'] + R.Q)}.",
+                f"{levels} Out at the close of the 120th hour if neither is reached."]
+    if name == WON:
+        return [f"Target reached at {usd(rec['exit_px'])}, {t}: {_result(rec['r'])}."]
+    if name == STOPPED:
+        gap = " (gold opened past the stop)" if rec.get("exit_detail") == "stop_gap" else ""
+        return [f"Stopped at {usd(rec['exit_px'])}{gap}, {t}: {_result(rec['r'])}."]
+    if name == TIME_UP:
+        return [f"Out at the 120-hour limit at {usd(rec['exit_px'])}, {t}: {_result(rec['r'])}."]
+    if name == SKIPPED:
+        if rec["outcome"] == "below 1:3":
+            return [f"Price reached the order level by {t}, but the trade paid less than 3 to 1 there, so no order."]
+        return [f"Price jumped straight through to the stop by {t}, so no fill."]
+    if name == MOVED_ON:
+        return [f"Price reached the target area by {t} before any pullback: a continuation, not a pullback. No trade."]
+    if name == NO_PULLBACK:
+        return [f"No pullback to the order level in 30 four-hour candles, by {t}. No trade."]
+    if name == CANCELLED:
+        if rec["outcome"] == "side changed":
+            return [f"The trend record turned to the other side, {t}, so the waiting order was taken down. No trade."]
+        return [f"The trend record gave no side, {t}, so the waiting order was taken down. No trade."]
+    raise ValueError(f"no words for the stage {name!r}")
+
+
+# ── the page (Task 4): logs/watcher/latest.txt ───────────────────────────────
+# gold_watcher_spec.md §2.3; AGENTS.md rules 4, 8 and 9. Rewritten each run. A run that did not complete never reads
+# as a quiet market: it says so first, and shows no counts rather than zeros.
+
+PAGE = os.path.join("logs", "watcher", "latest.txt")
+STALE_AFTER_MIN = 30
+TOO_FEW = 20
+_FILE_WORDS = {"pullback_orders.csv": "the order ledger", "pullback_trades.csv": "the trade ledger",
+               "pullback_checks.csv": "the checks ledger", "practice_orders.csv": "the practice order ledger",
+               "practice_trades.csv": "the practice trade ledger", "practice_checks.csv": "the practice checks ledger",
+               "watcher_messages.csv": "the message log", "trend_record.csv": "the trend record",
+               "release_actuals_log.csv": "the release record", "calendar.csv": "the calendar"}
+
+
+def say_plainly(text):
+    """Words from elsewhere (an error, a reason) made safe for the page: known file names said in words, and any
+    other internal name's underscores turned to spaces (AGENTS.md rule 4)."""
+    import re
+    s = str(text)
+    for name, words in _FILE_WORDS.items():
+        s = re.sub(r"[^\s'\"(]*" + re.escape(name), words, s)
+    return re.sub(r"\b([A-Za-z]+)_(?=[A-Za-z0-9])", r"\1 ", s)
+
+
+def last_swings(bars):
+    """The last confirmed 4-bar swing high and low of the 4-hour candles, by the frozen rule's own swing function:
+    {"high", "high_t", "low", "low_t"} (a side None when there is none), or None without candles."""
+    h4 = (bars or {}).get("H4") or {}
+    if not h4.get("t"):
+        return None
+    hs = R.swing_highs(h4["H"], R.K4)
+    ls = R.swing_highs([-x for x in h4["L"]], R.K4)
+    return {"high": h4["H"][hs[-1]] if hs else None, "high_t": h4["t"][hs[-1]] if hs else None,
+            "low": h4["L"][ls[-1]] if ls else None, "low_t": h4["t"][ls[-1]] if ls else None}
+
+
+def last_close(bars):
+    c = ((bars or {}).get("M15") or {}).get("C") or []
+    return c[-1] if c else None
+
+
+def next_release(now, calendar):
+    """One sentence: the next high-impact US release, or which kind of 'none' it is (rule 9)."""
+    from desks import news
+    from news_gate import covered_through
+    rows, problem = calendar if calendar is not None else (None, "the calendar was not read")
+    if rows is None:
+        return f"The calendar could not be read: {say_plainly(problem)}. The next release is not known."
+    timed = news.events(rows)
+    if not timed:
+        return "The calendar holds no event with a readable time, so the next release is not known."
+    ahead = [(t, r) for t, r in timed if t > now]
+    if ahead:
+        t, r = ahead[0]
+        return f"Next high-impact US release: {(r.get('event') or '').strip()}, {to_display(t, 'day_date')}."
+    through = covered_through(timed[-1][0].replace(tzinfo=None)).replace(tzinfo=UTC)
+    if now > through:
+        return (f"The calendar only covers up to {to_display(through, 'day_date')}, so the next release is not known "
+                f"(it is fetched on Sundays).")
+    return (f"No high-impact US release is left in the calendar, which covers up to "
+            f"{to_display(through, 'day_date')}.")
+
+
+def _current(summary, closes):
+    """(the record shown as 'now' or None, the last ended record or None)."""
+    recs = summary.get("replay") or []
+    pending = {p["key"] for p in summary.get("pending") or []}
+    if not recs:
+        return None, None
+    last = recs[-1]
+    if last["key"] in pending or stage(last, closes) not in ENDINGS:
+        ended = next((r for r in reversed(recs[:-1]) if r["key"] not in pending), None)
+        return last, ended
+    return None, last
+
+
+def render_page(now, summary, bars=None, calendar=None, messages=None, gold_is_open=None):
+    """The "where we are" page, as text. summary: run_record's; bars: this run's candles (or None); calendar:
+    desks.news.read_calendar's (rows, problem); messages: message_counts' dict (None: the log was not read)."""
+    import market_basics
+    lines = ["GOLD WATCHER: where we are",
+             f"Run: {to_display(now)}. The watcher runs every 15 minutes while the Mac is awake; if this time is more "
+             f"than {STALE_AFTER_MIN} minutes old while the Mac is awake, the watcher is not running.",
+             "Gold is open now." if (market_basics.gold_open(now) if gold_is_open is None else gold_is_open) else
+             "Gold is closed now (the weekend, a holiday, or the daily 5 to 6 PM New York break)."]
+    ok = bool(summary.get("ok"))
+    problems = [say_plainly(summary["reason"])] if summary.get("reason") else []
+    problems += [say_plainly(e) for e in summary.get("errors") or []]
+    if not ok or problems:
+        lines += ["", "THIS RUN DID NOT COMPLETE" if not ok else "PROBLEMS THIS RUN"]
+        lines += [f"- {p[:1].upper() + p[1:]}" for p in problems] or ["- No reason was given."]
+        if not ok:
+            lines.append("- So the stage below is not known this run, and nothing new was written or sent.")
+
+    source, side = summary.get("source"), summary.get("side")
+    lines += ["", "THE SIDE"]
+    if side in ("long", "short"):
+        lines.append(f"{side_words(side)[:1].upper() + side_words(side)[1:]}. Source: {source}.")
+    else:
+        lines.append(f"No side now, so the rule takes no new orders. Source: {source or 'none'}.")
+    if summary.get("side_reason"):
+        lines.append(say_plainly(summary["side_reason"]))
+    if source == PRACTICE:
+        lines.append("PRACTICE: nothing here is graded. Practice orders still open when the graded record starts on "
+                     "4 Jan 2027 are left unfinished in the practice files.")
+
+    lines += ["", "PRICE AND THE LAST SWINGS (4-hour candles, 4 on each side)"]
+    sw, close = last_swings(bars), last_close(bars)
+    if sw is None:
+        lines.append("No candles this run, so the swings and the price are not known.")
+    else:
+        for word in ("high", "low"):
+            lines.append(f"Swing {word} {usd(sw[word])} (4-hour candle from {_when_said(sw[word + '_t'])})."
+                         if sw[word] is not None else f"No confirmed swing {word} in the candles seen.")
+        if close is not None:
+            lines.append(f"Last price {usd(close)} (15-minute close at "
+                         f"{_when_said(bars['M15']['t'][-1] + R.Q)}).")
+
+    lines += ["", "THE STAGE"]
+    if not ok:
+        lines.append("Not known this run (see above).")
+    else:
+        pending = {p["key"]: p for p in summary.get("pending") or []}
+        now_rec, ended = _current(summary, close)
+        if now_rec is not None:
+            name = stage(now_rec, close, now_rec["key"] in pending)
+            lines.append(f"Stage now: {name}, {side_words(now_rec['side'])}.")
+            lines += stage_lines(now_rec, name, now, close)
+            if name == FORMING and now_rec["outcome"] == "open" and close is not None:
+                lines.append(f"Price is {usd(abs(close - now_rec['entry']))} from the order level; NEARING is within "
+                             f"{usd(NEAR_ATR * now_rec['atr'])} (a quarter of a day's usual range).")
+            if now_rec["key"] in pending:
+                lines.append(say_plainly(pending[now_rec["key"]]["why"]))
+        elif ended is not None:
+            lines.append(f"Stage now: QUIET since {_when_said(ended['decided_t'])}: no setup on the trend's side since "
+                         f"the last one ended.")
+        else:
+            first = ((bars or {}).get("M15") or {}).get("t") or []
+            since = f", back to {to_display(first[0])}" if first else ""
+            lines.append(f"Stage now: QUIET: no setup on the trend's side in the candles seen{since}.")
+        if ended is not None:
+            name = stage(ended)
+            lines.append(f"Last setup: {name}, {side_words(ended['side'])}, started {_when_said(ended['order_t'])}.")
+            lines += stage_lines(ended, name)
+        others = [p for k, p in pending.items() if now_rec is None or k != now_rec["key"]]
+        lines += [say_plainly(p["why"]) for p in others]
+
+    lines += ["", "NEXT BIG US RELEASE", next_release(now, calendar)]
+
+    c = summary.get("counts") or {}
+    lines += ["", "THE RECORD" + (" (PRACTICE: not graded)" if source == PRACTICE else "")]
+    if not ok or not c:
+        lines.append("The record could not be read this run, so no counts are shown (not zero: unknown).")
+    else:
+        lines += [f"Orders {c['orders']}, trades {c['trades']}, total {c['total_r']:+.2f} R so far (R: results in units "
+                  f"of the amount risked on each trade). Too few to mean anything before {TOO_FEW} trades.",
+                  f"Written late: {c['late']}. Missed stretches: {c['missed']}.",
+                  f"Waiting for the trend record's line: {len(summary.get('pending') or [])}. "
+                  f"Disagreements with revised candles: {len(summary.get('disagreements') or [])}. "
+                  f"Orders left without an end: {len(summary.get('stranded') or [])}. "
+                  f"Trades waiting for their random-entry comparison: {len(summary.get('random_waiting') or [])}."]
+
+    lines += ["", "MESSAGES"]
+    if messages is None:
+        lines.append("The message log could not be read this run, so the message counts are not known.")
+    else:
+        lines.append(f"Queued this run: {messages['queued']}. Held for quiet hours: {messages['held']}. "
+                     f"Muted, never sent: {messages['muted']}.")
+        lines.append(f"Sent by iMessage: {messages['sent']}. Sent as a Mac banner instead (the iMessage failed): "
+                     f"{messages['fell_back']}. Queued but never reported sent: {messages['unconfirmed']}.")
+    lines += ["", NOT_ADVICE]
+    return "\n".join(lines) + "\n"
+
+
+def _replace(path, text):
+    """Write a whole file by a temporary file and a rename, so a reader never sees half of it."""
+    folder = os.path.dirname(path)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    tmp = os.path.join(folder, f".{os.path.basename(path)}.tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
+def write_page(text, path=PAGE):
+    """The page is a convenience copy, not a ledger: it is replaced each run."""
+    _replace(path, text)
