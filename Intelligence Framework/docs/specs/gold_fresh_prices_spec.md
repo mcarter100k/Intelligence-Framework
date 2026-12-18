@@ -1,6 +1,8 @@
 # GPF-5: testing your with-trend pullback on prices we have never used (plan, 17 Dec 2026)
 
-**Status: PLAN ONLY, waiting for the owner.** Nothing is bought, built or run. Part 1 is written to be read on its own.
+**Status: steps 1a and 1b APPROVED by the owner, 17 Dec 2026: "yes to both, write the forward record plan".** The owner sends the email in 2.8;
+step 1b's hours are frozen from the seller's answer, then it is built, reviewed, frozen and run once. **The $220 (step 2) is not approved.** Nothing is bought or run yet.
+The forward record is planned in `pullback_record_spec.md`. Part 1 is written to be read on its own.
 Part 2 is the detail for the builder.
 
 ---
