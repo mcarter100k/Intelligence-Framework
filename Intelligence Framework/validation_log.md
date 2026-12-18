@@ -4575,3 +4575,18 @@ after `pytest ... | tail -1`, and a pipeline's exit status is `tail`'s, so the f
 `test_skill_build.py::test_shipped_equals_documented`: every `foundation/*.md` is shipped into the trading-foundation skill and must be listed
 in its SKILL.md. Fixed in the next commit by moving the draft to `docs/how_we_trade.md` until the owner approves it. The second time on this branch
 family (53c675c was the first). From now on the commit step checks pytest's own exit status, not a pipe's.
+
+## 2026-12-17 — Branch clean-up: 13 unmerged branches archived by tag, Call 3 saved; owner decided buys and sells
+
+Owner: "We want to now do buys and sells ... Let's make sure we're cleaning up the branches. If we need to go in there and pull out important
+things, let's make sure we do that." List of tags and what each holds: `docs/archived_branches.md`.
+
+| # | Claim | Status | Evidence | Could it fail? |
+|---|---|---|---|---|
+| 1 | Every archived branch's commits are still in the repository | VERIFIED | Each `archive/*` tag matched its branch's tip before `git branch -D` (13 of 13). `archive/feat-gold-arrival` restored as a test branch showed the same diff (11 files, +1,448), then was removed | a mismatched tag stopped that branch's deletion (scripted check) |
+| 2 | The owner's Call 3 text was not lost | VERIFIED | It is in `markups/gold_forward_calls.md` on this branch and in `~/intel_study_archives/branch_cleanup_2026-12-17/call3_uncommitted.patch`. Compared byte for byte (`diff`, `cmp`) before its worktree was removed with `--force` | the force-remove was gated on `cmp` matching |
+| 3 | No other worktree held unsaved or ignored work | OBSERVED | `git status --porcelain -uall` and `git ls-files --others --ignored` per worktree. Only gold-call-3 had a change | `git worktree remove` without `--force` would refuse a dirty tree |
+| 4 | Nothing remote was changed | OBSERVED | `git branch -r` lists only `origin/main`. The tags were not pushed | — |
+
+- `docs/how_we_trade.md` §1 now records the owner's decision: buys and sells, each on the 12-month trend's side.
+- The evidence at the time of the decision is kept beside it: sells on the trend's side +0.08R on 77 trades (R64).

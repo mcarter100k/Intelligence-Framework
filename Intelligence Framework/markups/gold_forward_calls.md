@@ -239,6 +239,67 @@ neither happens, it scores as "neither".
   is harder to reach than a touch of it. None of these reasons is tested
   as a predictor.
 
+**Status, Mon 14 Dec 2026, 12:41 PM PT** (OANDA 1-hour and 4-hour candles
+via `reality_run.py`, project unchanged by hash; a status line, not the final
+score; ties inside one hour are assumed stop-first):
+- **1a** (paper sell from $3,786.25): **target hit** in the 3 PM PT hour
+  Thu 10 Dec at $3,671.27, **+1.56R** after spread. The 3-to-1 filter
+  skipped it.
+- **1b:** triggered by the Thu 10 AM PT 4-hour candle's close at
+  $3,683.32. B $3,641.615; the sell at $3,722.89 filled in the 1 AM PT hour
+  Fri 11 Dec. Stop $3,753.29 is 0.29 of a daily range: **"setup fired, stop
+  too tight: not taken"**, scored on paper. Target $3,586.29. Open, +1.88R
+  before spread at $3,665.68; the hold ends Wed 16 Dec 1 AM PT.
+- **1c:** the buy at $3,691.04 filled in the 1 PM PT hour Thu 10 Dec. The
+  stop $3,635.30 is untouched (low since $3,641.61). Open, −0.46R; the hold
+  ends Tue 15 Dec 1 PM PT. Variant ($3,669.15) filled in the 3 PM PT hour
+  Thu, open −0.08R.
+- **1e:** **$3,691.04 traded first** (1 PM PT hour Thu 10 Dec). Lean 50% vs
+  baseline 42%: squared error 0.25 vs 0.34, the lean was closer.
+- **Call 2:** **down first**, the Thu 10 AM PT 4-hour candle closed at
+  $3,683.32. Lean 75% vs baseline 79%: squared error 0.0625 vs 0.0441, the
+  baseline was closer.
+
+## Call 3: Mon 14 Dec 2026, 12:45 PM PT (owner: "i like the sell right now on Gold", then "so whats you analysis at this point in time?")
+
+**Snapshot** (`markup_swings.py XAU_USD` at 12:41 PM PT and the 15-minute
+candles and live price at 12:44 PM PT, through `reality_run.py`, project
+unchanged by hash):
+- Price $3,666.05 mid; bid $3,665.85, ask $3,666.26.
+- Monthly, weekly and daily **down** (daily: $4,148.71 lower high, then
+  $3,426.81 lower low). Daily range $109.00.
+- 4-hour **down**: lower low $3,641.615 (Thu 6 PM PT candle), lower high
+  $3,747.66 (Sun 2 PM PT candle). Older 4-hour lows: $3,630.72 (Dec 3),
+  $3,570.99 (Dec 1).
+- 1-hour: last high $3,718.195 (Mon 4 AM PT).
+- Since 10 AM PT price has sat in a $12.57 box, $3,659.70 to $3,672.27.
+- Price is $24.44 (0.22 range) above $3,641.615 and $35.33 (0.32 range)
+  above $3,630.72.
+- PPI is due Tue 15 Dec 5:30 AM PT, Retail Sales Wed 16 Dec 5:30 AM PT
+  (calendar.csv).
+
+### 3a. Sell now at market: DOES NOT QUALIFY (scored on paper)
+
+- Sell at $3,666.05; stop above the 1-hour high, $3,718.195 + 0.05 range =
+  $3,723.64 (0.53 range).
+- Target just above the Dec 1 low, $3,570.99 + 0.02 range = $3,573.17.
+- **1.60 to 1** after spread, under the 3-to-1 minimum. 3-to-1 from here
+  would need $3,492.77, below two more lows.
+- With the stop above the 4-hour high instead ($3,753.11), 3-to-1 would
+  need $3,404.37, below November's low.
+- Scored like 1a, to learn whether the filter costs winners. Window to Fri
+  18 Dec 2026 2:00 PM PT.
+
+### 3b. Which trades first: $3,630.72 or $3,718.20?
+
+- **Random-walk baseline: 59.6% down first** ($35.33 down, $52.14 up).
+- **Claude's lean: 60% down first**, the same as the baseline. Every
+  timeframe is down and this morning's bounce has gone sideways, but
+  nothing tested says either predicts the next move: trend did not change
+  whether 4-hour breaks hold (R61), and levels are not barriers (R56,
+  R58/R59). PPI tomorrow can move it either way.
+- Window to Fri 18 Dec 2026 2:00 PM PT; neither = "neither".
+
 ---
 
 ## Lessons (one line each, dated, with the call that taught it)

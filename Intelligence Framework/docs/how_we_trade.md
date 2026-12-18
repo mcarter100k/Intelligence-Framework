@@ -19,7 +19,8 @@ Sources: the four rebuild reports in `~/intel_study_archives/foundation_rebuild/
   - What has held up is slow: the 12-month trend (R63, TESTED, SUPPORTED), and your pullback on its side (R64, +0.41R a trade on seen prices,
     not proven).
 - **The trend's side** is written down once a month by the trend record (from 4 Jan 2027). Against the trend, the same setup lost −0.25R a trade (R64).
-- **YOU DECIDE: buys only, or sells too?**
+- **DECIDED by the owner, 17 Dec 2026: buys and sells**, each only on the trend's side ("We want to now do buys and sells").
+  What the evidence said when it was decided, kept so the forward record can be read against it:
   - Sells on the trend's side made little: +0.08R on 77 trades (R64). Trend-side shorts made about nothing from 1980 to 2005 (R65).
   - Being "long or out" beat "long or short" in every pair of trend rules tested (R65).
   - **The trend is short now (December 2026).** Buys only means no trades until it turns up.
