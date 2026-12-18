@@ -1,7 +1,8 @@
 # GPF-5: testing your with-trend pullback on prices we have never used (plan, 17 Dec 2026)
 
-**Status: steps 1a and 1b APPROVED by the owner, 17 Dec 2026: "yes to both, write the forward record plan".** The owner sends the email in 2.8;
-step 1b's hours are frozen from the seller's answer, then it is built, reviewed, frozen and run once. **The $220 (step 2) is not approved.** Nothing is bought or run yet.
+**Status: CLOSED by the owner, 17 Dec 2026, before anything was bought, sent or run:** "we can easily use what we have, OANADA", then "cut all the unnecessary things like this sending email".
+Earlier the same day the free steps 1a and 1b had been approved ("yes to both, write the forward record plan"); they are withdrawn with it. No data is bought. The work moved to a
+search of every open year of our own data (2014-2021 stays shut, kept as the exam for whatever survives).
 The forward record is planned in `pullback_record_spec.md`. Part 1 is written to be read on its own.
 Part 2 is the detail for the builder.
 
