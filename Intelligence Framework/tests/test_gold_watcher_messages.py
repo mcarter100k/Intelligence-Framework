@@ -461,3 +461,17 @@ def test_the_recipient_never_appears_in_a_message_the_log_the_outbox_or_the_page
         assert "15550001111" not in text and "IMESSAGE" not in text, path
     out = capsys.readouterr()
     assert "15550001111" not in out.out + out.err
+
+
+# ── one ending per order (final review M5, 18 Dec 2026) ──────────────────────────────────────────────────────────
+# A trade's end is written once and never changed; if a revised candle later gives the replay another ending, the
+# record keeps the first, so the owner must not get a second message that contradicts it.
+
+def test_an_order_that_was_messaged_an_ending_gets_no_second_ending(log):
+    (first,) = q(DAY, summary([stopped()]), log)
+    assert W.STOPPED in first["stage"].split(W.JOIN)
+    t = ORDER_T + 3 * H
+    won = made("filled", exit_how="target", exit_px=3726.2, exit_t=t, decided_t=t, r=4.4)
+    assert W.stage(won) == W.WON
+    assert q(DAY + 15 * MIN, summary([won]), log) == []
+    assert len(rows(log)) == 1

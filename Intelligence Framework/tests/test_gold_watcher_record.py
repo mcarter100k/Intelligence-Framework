@@ -761,3 +761,121 @@ def test_each_trades_random_entries_use_its_own_keys_seed():
         own = W.random_entries(*args, random.Random(W.seed_of(row["key"])))
         other = W.random_entries(*args, random.Random(W.seed_of(row["key"]) + 1))
         assert row["random_r"] == repr(own[0]) and own[0] != other[0]
+
+
+# ── the sliding window: an order that left the window still holds the slot (final review C1, 18 Dec 2026) ─────
+# The live job sees only the last 4,999 candles. The rule takes one order or trade at a time, so an order that began
+# before the window can still be holding the slot when the window starts. The first version replayed each window from
+# an empty slot: on made-up prices it wrote three orders the rule never took, two of them graded trades. Here the
+# real record_step is driven run after run, exactly as the job will, and compared with one replay of every candle.
+
+def _as_read(rows):
+    return [{k: "" if v is None else str(v) for k, v in r.items()} for r in rows]
+
+
+@pytest.fixture(scope="module")
+def sliding_runs():
+    G = studies()
+    names = {1: "long", -1: "short", 0: None}
+    out = []
+    for seed, d in ((11, 0.02), (12, -0.02), (13, 0.0)):
+        fr = made_up(seed, d)
+        side_at = (lambda s: lambda t: names[G.side_at(s, t)])(made_up_sides(fr))
+        bars = to_bars(fr)
+        sess_days = [session_day(t) for t in bars["D"]["t"]]
+        q = bars["M15"]["t"]
+        runs = [q[i] + Q for i in range(5000, len(q), 32)]          # a run every 8 hours of candles
+        written, shown, starts = nothing(), [], []
+        for now in runs:
+            win = window_at(bars, sess_days, now)
+            starts.append(win["M15"]["t"][0])
+            got = W.record_step(now, win, side_at, fixed_rate, {k: _as_read(v) for k, v in written.items()})
+            written = add(written, got)
+            shown.append([r["key"] for r in got["replay"]])
+        # the reference: one replay of every candle from the first run's window to the last run
+        ref_bars = window_at(bars, sess_days, runs[-1], n=10 ** 9)
+        k = ref_bars["M15"]["t"].index(starts[0])
+        ref_bars["M15"] = {c: v[k:] for c, v in ref_bars["M15"].items()}
+        ref = {r["key"]: r for r in R.replay(ref_bars, side_at, fixed_rate, W.EARLIEST, W.FAR)}
+        held = sum(any(r["order_t"] < s < (r["decided_t"] or W.FAR) for r in ref.values()) for s in starts)
+        out.append((seed, written, shown, ref, held))
+    return out
+
+
+def test_the_slot_is_held_across_the_window_edge_in_these_runs(sliding_runs):
+    # the case under test happens: some run's window starts while an order that began before it holds the slot
+    assert sum(held for *_, held in sliding_runs) > 0
+
+
+def test_a_sliding_window_writes_exactly_the_orders_one_replay_takes(sliding_runs):
+    for seed, written, _, ref, _ in sliding_runs:
+        assert sorted(r["key"] for r in written["orders"]) == sorted(ref), seed
+
+
+def test_a_sliding_window_writes_exactly_the_ends_one_replay_gives(sliding_runs):
+    for seed, written, _, ref, _ in sliding_runs:
+        got = {r["key"]: (r["outcome"], r["r"]) for r in ends(written["trades"])}
+        want = {k: (r["outcome"], W._num(r["r"])) for k, r in ref.items() if W.finished(r)}
+        assert got == want, seed
+
+
+def test_the_page_and_messages_never_see_an_order_the_rule_never_took(sliding_runs):
+    # the page's stages and the messages are read from each run's replay records
+    for seed, _, shown, ref, _ in sliding_runs:
+        assert not {k for keys in shown for k in keys} - set(ref), seed
+
+
+# slot_free_at, by hand: 4-hour candles from T0, 1-hour candles from T0; an order whose break is the 11th 4-hour candle
+T0 = datetime(2027, 1, 4, tzinfo=UTC)
+H4_TIMES = [T0 + i * H4 for i in range(200)]
+H1_TIMES = [T0 + i * timedelta(hours=1) for i in range(1000)]
+OLD = {"key": "old", "order_t": W.ts(T0 + 11 * H4)}            # break candle index 10 closes at T0 + 44h
+
+
+def test_no_order_before_the_window_leaves_the_slot_free():
+    assert W.slot_free_at(nothing(), T0 + 44 * timedelta(hours=1), H4_TIMES, H1_TIMES) is None
+
+
+def test_a_written_end_frees_the_slot_at_that_end():
+    end = {"key": "old", "row": W.END, "decided_t": W.ts(T0 + timedelta(hours=70))}
+    got = W.slot_free_at({"orders": [OLD], "trades": [end], "checks": []}, T0 + timedelta(hours=60), H4_TIMES, H1_TIMES)
+    assert got == T0 + timedelta(hours=70)
+
+
+def test_an_order_never_ended_holds_the_slot_to_the_latest_it_could_end():
+    # deadline: the close of the 30th 4-hour candle after the break, T0 + 4 * 40 + 4 = 164h; filled at the last
+    # 15 minutes (the hour opening at 163h), held 120 one-hour candles: out at the close of hour 283, T0 + 284h
+    got = W.slot_free_at({"orders": [OLD], "trades": [], "checks": []}, T0 + timedelta(hours=60), H4_TIMES, H1_TIMES)
+    assert got == T0 + timedelta(hours=284)
+
+
+def test_an_order_never_ended_holds_the_slot_while_the_candles_do_not_reach_its_latest_end():
+    assert W.slot_free_at({"orders": [OLD], "trades": [], "checks": []}, T0 + timedelta(hours=60), H4_TIMES,
+                          H1_TIMES[:283]) == R.NEVER
+    assert W.slot_free_at({"orders": [OLD], "trades": [], "checks": []}, T0 + timedelta(hours=60), H4_TIMES[:40],
+                          H1_TIMES) == R.NEVER
+
+
+def test_an_order_inside_the_window_is_left_to_the_replay():
+    assert W.slot_free_at({"orders": [OLD], "trades": [], "checks": []}, T0 + 11 * H4, H4_TIMES, H1_TIMES) is None
+
+
+def test_the_latest_end_among_earlier_orders_holds_the_slot():
+    older = {"key": "older", "order_t": W.ts(T0 + 2 * H4)}
+    rows = [{"key": "older", "row": W.END, "decided_t": W.ts(T0 + timedelta(hours=300))},
+            {"key": "old", "row": W.END, "decided_t": W.ts(T0 + timedelta(hours=70))}]
+    got = W.slot_free_at({"orders": [older, OLD], "trades": rows, "checks": []}, T0 + timedelta(hours=60), H4_TIMES,
+                         H1_TIMES)
+    assert got == T0 + timedelta(hours=300)
+
+
+def test_a_setup_the_slot_blocks_is_not_listed_as_waiting_for_its_side():
+    # as test_a_setup_whose_side_is_not_known_yet_..., but an order that began before the window holds the slot past
+    # the January setup: the rule could not take it whatever the side, so nothing waits
+    bars, tt = jan_order(2)
+    now = after(tt)
+    held = {"orders": [{"key": "earlier", "order_t": W.ts(bars["M15"]["t"][0] - timedelta(hours=1))}],
+            "trades": [{"key": "earlier", "row": W.END, "decided_t": W.ts(datetime(2027, 1, 29, 7, tzinfo=UTC))}],
+            "checks": []}
+    got = step(now, bars, side_at=W.side_source(now, {}), written=held)
+    assert got["orders"] == [] and JAN_KEY not in [p["key"] for p in got["pending"]]

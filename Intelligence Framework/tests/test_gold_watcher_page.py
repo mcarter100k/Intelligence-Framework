@@ -326,3 +326,27 @@ def test_write_page_replaces_the_file(tmp_path):
     W.write_page("two\n", str(p))
     assert p.read_text() == "two\n"
     assert os.listdir(p.parent) == ["latest.txt"]
+
+
+# ── a closed market is not a stopped watcher (final review I1, 18 Dec 2026) ─────────────────────────────────────
+# With gold closed and the candles up to the close checked, the job does not run, so the page keeps its last run
+# time through the weekend. It must say when the next run is, not tell the owner an old time means "not running".
+
+@pytest.mark.parametrize("made,opens", [
+    (datetime(2026, 12, 18, 22, 15, tzinfo=UTC), datetime(2026, 12, 20, 23, tzinfo=UTC)),   # Fri close -> Sun 6 PM NY
+    (datetime(2026, 12, 24, 22, 15, tzinfo=UTC), datetime(2026, 12, 27, 23, tzinfo=UTC)),   # Christmas Fri 25 Dec
+    (datetime(2026, 12, 17, 22, 15, tzinfo=UTC), datetime(2026, 12, 17, 23, tzinfo=UTC)),   # the daily break
+])
+def test_a_page_made_while_gold_is_closed_says_when_the_next_run_is(made, opens):
+    text = W.render_page(made, summary([]), bars=flat_bars(), calendar=CAL)
+    assert "Gold is closed now" in text
+    assert f"runs again when gold opens, {W.to_display(opens)}" in text
+    assert "not running" not in text
+    plain(text)
+
+
+def test_a_page_made_while_gold_is_open_says_how_to_tell_it_stopped():
+    text = page(summary([]))
+    assert "Gold is open now." in text
+    assert f"more than {W.STALE_AFTER_MIN} minutes old while gold is open and the Mac is awake, the watcher is not " \
+           "running" in text

@@ -334,6 +334,35 @@ def _month_said(t):
     return trend_record.say(month_in_force(t))
 
 
+def _latest_end(order_t, h4_times, h1_times):
+    """The latest an order whose end was never written can hold the slot: filled in the last 15 minutes before its
+    deadline (the close of the 30th 4-hour candle after the break) and held the full 120 one-hour candles. NEVER when
+    the candles do not reach that far yet: it may still be open."""
+    b = bisect.bisect_left(h4_times, order_t - R.H4BAR) + R.WINDOW_H4
+    if b >= len(h4_times):
+        return R.NEVER
+    k = bisect.bisect_right(h1_times, h4_times[b] + R.H4BAR - R.Q) - 1 + R.HOLD_H1
+    return h1_times[k] + R.H1BAR if k < len(h1_times) else R.NEVER
+
+
+def slot_free_at(written, first, h4_times, h1_times):
+    """When the rule's one-at-a-time slot is free again, for a window whose first 15-minute candle opens at `first`:
+    the latest end among the written orders that began before it (the written end, or else _latest_end). None when
+    no written order began before the window (the first run: the record starts with the window)."""
+    ended = {r["key"]: r for r in written.get("trades", []) if r.get("row") == END and r.get("decided_t")}
+    free = None
+    for o in written.get("orders", []):
+        try:
+            t = _when(o["order_t"])
+        except (KeyError, ValueError):
+            continue
+        if t >= first:
+            continue
+        at = _when(ended[o["key"]]["decided_t"]) if o["key"] in ended else _latest_end(t, h4_times, h1_times)
+        free = at if free is None else max(free, at)
+    return free
+
+
 def record_step(now, bars, side_at, rate_at, written):
     """What this run adds to the ledgers. Pure: no file, network or clock.
 
@@ -352,9 +381,17 @@ def record_step(now, bars, side_at, rate_at, written):
     q_times, h1_times, h4, d = [b[0] for b in q], list(conv["H1"]["t"]), _rows(conv["H4"]), _rows(conv["D"])
     first, stamp = q_times[0], ts(now)
 
+    # An order that began before the window can still hold the slot (final review C1): the replay is told there is no
+    # side before the slot frees. replay() skips a setup with no side before it looks at the slot, and a skipped setup
+    # never moves the slot, so this is the full replay's own state at the window's edge. The frozen rule is unchanged.
+    free_at = slot_free_at(written, first, [b[0] for b in h4], h1_times)
+
+    def blocked(t):
+        return free_at is not None and t < free_at
+
     def plain(t):
         s = side_at(t)
-        return None if s == UNKNOWN else s
+        return None if s == UNKNOWN or blocked(t) else s
 
     def late(t):
         return LATE if now - t > LATE_AFTER else ""
@@ -426,7 +463,8 @@ def record_step(now, bars, side_at, rate_at, written):
 
     # setups not taken because their month's side is not known yet
     for (order_t, side), s in sorted(setups.items(), key=lambda kv: kv[0][0]):
-        if order_t >= first and s["atr"] is not None and s["A"] is not None and side_at(order_t) == UNKNOWN:
+        if order_t >= first and not blocked(order_t) and s["atr"] is not None and s["A"] is not None \
+                and side_at(order_t) == UNKNOWN:
             out["pending"].append({"key": f"{order_t:%Y-%m-%dT%H:%MZ} {side}", "since": order_t, "why": (
                 f"A {'buy' if side == 'long' else 'sell'} setup at {to_display(order_t)} waits for the trend "
                 f"record's line for {_month_said(order_t)}.")})
@@ -787,11 +825,20 @@ def render_page(now, summary, bars=None, calendar=None, messages=None, gold_is_o
     """The "where we are" page, as text. summary: run_record's; bars: this run's candles (or None); calendar:
     desks.news.read_calendar's (rows, problem); messages: message_counts' dict (None: the log was not read)."""
     import market_basics
-    lines = ["GOLD WATCHER: where we are",
-             f"Run: {to_display(now)}. The watcher runs every 15 minutes while the Mac is awake; if this time is more "
-             f"than {STALE_AFTER_MIN} minutes old while the Mac is awake, the watcher is not running.",
-             "Gold is open now." if (market_basics.gold_open(now) if gold_is_open is None else gold_is_open) else
-             "Gold is closed now (the weekend, a holiday, or the daily 5 to 6 PM New York break)."]
+    is_open = market_basics.gold_open(now) if gold_is_open is None else gold_is_open
+    if is_open:
+        head = [f"Run: {to_display(now)}. The watcher runs every 15 minutes while gold is open and the Mac is awake; if "
+                f"this time is more than {STALE_AFTER_MIN} minutes old while gold is open and the Mac is awake, the "
+                f"watcher is not running.", "Gold is open now."]
+    else:
+        # final review I1: with the close checked the job does not run, so this page stays as it is until gold opens
+        opens = market_basics._market_status(_now=now).get("next_open_utc")
+        when = to_display(datetime.fromisoformat(opens)) if opens else "not known"
+        head = [f"Run: {to_display(now)}.",
+                "Gold is closed now (the weekend, a holiday, or the daily 5 to 6 PM New York break). The watcher stops "
+                f"once the candles up to the close are checked, and runs again when gold opens, {when}; until then "
+                "this page stays as it is."]
+    lines = ["GOLD WATCHER: where we are"] + head
     ok = bool(summary.get("ok"))
     problems = [say_plainly(summary["reason"])] if summary.get("reason") else []
     problems += [say_plainly(e) for e in summary.get("errors") or []]
@@ -970,8 +1017,11 @@ def changes(now, summary, logged, since, last_close=None):
     """[(record, [(stage, when)])]: each setup's stages that are new (not logged) and not history (at or after
     `since`), in the replay's order."""
     pending = {p["key"] for p in summary.get("pending") or []}
+    ended = {k for k, s in logged if s in ENDINGS}      # final review M5: one ending per order, never a second
     out = []
     for rec in summary.get("replay") or []:
+        if rec["key"] in ended:
+            continue
         reached = stages_reached(rec, now, last_close, rec["key"] in pending)
         new = [(s, t) for s, t in reached if t >= since and (rec["key"], s) not in logged]
         if new:
