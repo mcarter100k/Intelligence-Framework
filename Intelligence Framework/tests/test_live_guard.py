@@ -79,7 +79,11 @@ def test_every_scheduled_wrapper_runs_the_guard():
     # 5 -> 6 on 2026-12-17: scheduled_trend_record.sh (trend_record_spec.md, approved
     #   by the owner that day with "no phone message"). Like the desks it sends nothing
     #   and does not run off main, so it has the same main-only check and no guard.
-    assert len(wrappers) == 6
+    # 6 -> 7 on 2026-12-18: scheduled_gold_watcher.sh (gold_watcher_spec.md, GW-1 Task 7). It sends messages, so
+    #   it runs the guard (asserted below) for the code check; like the trend record it does not run off main, so
+    #   unmerged code never writes its record (its main-only check is asserted at the end, and exercised in
+    #   test_gold_watcher_job.py).
+    assert len(wrappers) == 7
     silent = {"scheduled_desks.sh": "scripts/run_desks.py run", "scheduled_trend_record.sh": "scripts/run_trend_record.py run"}
     desks = [w for w in wrappers if os.path.basename(w) in silent]
     assert len(desks) == 2
@@ -96,6 +100,9 @@ def test_every_scheduled_wrapper_runs_the_guard():
         assert 'live_guard "$LOG"' in body, w
         # the guard needs notify(), so notify.sh must be sourced before it
         assert body.index("scripts/notify.sh") < body.index("scripts/live_guard.sh"), w
+    watcher = open(os.path.join(ROOT, "scripts", "scheduled_gold_watcher.sh")).read()
+    assert watcher.index('"$BRANCH" != "main"') < watcher.index('live_guard "$LOG"') < \
+        watcher.index("scripts/run_gold_watcher.py run"), "the branch check, then the guard, then the run"
 
 
 # ── Live code must match main (2026-11-01, incident I31) ──────────────────────

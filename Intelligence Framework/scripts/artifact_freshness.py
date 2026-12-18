@@ -78,6 +78,45 @@ READ_SIDE_NO_CADENCE = [
                    "monthly, one row after each counted month ends; a result "
                    "more than a day overdue is the same heartbeat line's "
                    "SHORTFALL (trend_record_spec.md)."),
+    # The gold watcher (gold_watcher.py, run every 15 minutes by
+    # scripts/scheduled_gold_watcher.sh; docs/specs/gold_watcher_spec.md).
+    # It reads back every file below to append only what is new. Its live
+    # check is its own heartbeat lines (gold_watcher.heartbeat_lines): the
+    # last run, and SHORTFALL when the candles up to gold's last close were
+    # not checked. A file-age cadence cannot do that job: the graded files
+    # are absent until the record starts (4 Jan 2027) and the practice files
+    # stop then, and orders come at no fixed pace.
+    ("pullback_orders.csv",
+                   "event-driven: one row per order of the rule, at no fixed "
+                   "pace (about two fills a month on past prices); written by "
+                   "gold_watcher.run_record, absent until 4 Jan 2027."),
+    ("pullback_trades.csv",
+                   "event-driven: one row per order's end, its random-entry "
+                   "row, and any MISSED stretch; written by "
+                   "gold_watcher.run_record, absent until 4 Jan 2027."),
+    ("pullback_checks.csv",
+                   "one row per new 4-hour candle the record checked, so a "
+                   "quiet market is not a false MISSED; whether it is "
+                   "current is the watcher's heartbeat line, which knows "
+                   "when gold was closed."),
+    ("practice_orders.csv",
+                   "the practice run before the graded record (GW-1 spec "
+                   "2.5), never graded; written only until 4 Jan 2027."),
+    ("practice_trades.csv",
+                   "the practice run before the graded record, never graded; "
+                   "written only until 4 Jan 2027."),
+    ("practice_checks.csv",
+                   "the practice run before the graded record, never graded; "
+                   "written only until 4 Jan 2027."),
+    ("watcher_messages.csv",
+                   "event-driven: one row per message queued, held, muted, "
+                   "and each wrapper report (SENT or FELL BACK); none in a "
+                   "week with no stage change. The FELL BACK and never-"
+                   "reported counts are in the watcher's heartbeat lines."),
+    ("watcher_disagreements.csv",
+                   "event-driven: one row per revised candle that contradicts "
+                   "a written row, logged once; normally empty. Counted in "
+                   "the watcher's heartbeat lines."),
 ]
 
 

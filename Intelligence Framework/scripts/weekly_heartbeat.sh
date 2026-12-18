@@ -84,6 +84,17 @@ try:
 except Exception as e:
     lines.append(f"trend record: TREND CHECK UNAVAILABLE ({e})")
 
+# 3d. the gold watcher: installed and running, the last run, the last candle
+# checked, this week in the record, disagreements, the messages (FELL BACK and
+# never reported sent) and the frozen rule fingerprint (gold_watcher_spec.md,
+# pullback_record_spec.md 2.6). No apostrophes in this block: bash 3.2 cannot
+# parse one here.
+try:
+    import run_gold_watcher
+    lines.extend(run_gold_watcher.heartbeat())
+except Exception as e:
+    lines.append(f"gold watcher: WATCHER CHECK UNAVAILABLE ({e})")
+
 # 4. installed skills vs a fresh build of their source (owner ruling U1,
 # docs/specs/skill_freshness_spec.md). Reported, never repaired.
 try:
@@ -128,7 +139,7 @@ HB_STAMP="$(python3 -c 'from datetime import datetime, timezone; from display_ti
   echo "$REPORT"; echo; } >> "$LOG"
 
 # One-line summary for the notification: worst signal first.
-ATTN='MISSING|STALE|SHORTFALL|BRIEFING CHECK UNAVAILABLE|DESK CHECK UNAVAILABLE|TREND CHECK UNAVAILABLE|SKILL DRIFT|SKILL CHECK UNAVAILABLE|LIVE BRANCH|GUARD BLIND'
+ATTN='MISSING|STALE|SHORTFALL|BRIEFING CHECK UNAVAILABLE|DESK CHECK UNAVAILABLE|TREND CHECK UNAVAILABLE|WATCHER CHECK UNAVAILABLE|SKILL DRIFT|SKILL CHECK UNAVAILABLE|LIVE BRANCH|GUARD BLIND'
 if printf '%s\n' "$REPORT" | grep -qE "$ATTN"; then
     SUMMARY="NEEDS ATTENTION | $(printf '%s\n' "$REPORT" \
         | grep -E "$ATTN" | head -1)"

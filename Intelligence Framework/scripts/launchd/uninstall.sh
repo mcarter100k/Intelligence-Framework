@@ -8,7 +8,8 @@ for name in \
     com.quis.intelligence.briefing \
     com.quis.intelligence.release-actuals \
     com.quis.intelligence.desks \
-    com.quis.intelligence.trend-record; do
+    com.quis.intelligence.trend-record \
+    com.quis.intelligence.gold-watcher; do
     plist="$DEST/${name}.plist"
     if [ -f "$plist" ]; then
         launchctl unload -w "$plist" 2>/dev/null || true

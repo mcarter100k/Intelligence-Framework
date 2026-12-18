@@ -54,6 +54,8 @@ LEDGERS = [
     ("practice_checks.csv",           "gold_watcher",             "CHECK_FIELDS"),
     # docs/specs/gold_watcher_spec.md §2.4 and §2.9 item 5: the watcher's own message log
     ("watcher_messages.csv",          "gold_watcher",             "MESSAGE_FIELDS"),
+    # gold_watcher_spec.md §2.1 (GPF-6 §2.3): a revised candle against a written row, logged once (GW-1 Task 7)
+    ("watcher_disagreements.csv",     "gold_watcher",             "DISAGREE_FIELDS"),
 ]
 
 

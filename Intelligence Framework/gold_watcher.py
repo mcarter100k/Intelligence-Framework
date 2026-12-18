@@ -7,7 +7,7 @@ month's trend side only. It writes the forward record, keeps a "where we are" pa
 change once as a message; the shell wrapper sends it by iMessage, falling back to a Mac banner. Python here
 never sends anything itself.
 
-This file is built in sections (plan Tasks 2-5). So far:
+This file is built in sections (plan Tasks 2-5 and 7):
   - the side: which way the rule may trade at a given moment, from the trend record (trend_record.py,
     protected, only called here), or before its first line a PRACTICE side from the same frozen rule.
   - the record: the frozen rule (gold_pullback_rule.py, pinned by its hash) replayed over the live window,
@@ -15,6 +15,8 @@ This file is built in sections (plan Tasks 2-5). So far:
   - the stages and the page (Task 4): each setup's stage read from the replay, and logs/watcher/latest.txt.
   - the message queue (Task 5): each new stage queued once in watcher_messages.csv and written to
     logs/watcher/outbox.txt for the shell wrapper, which reports back through mark_sent.
+  - the job (Task 7): when a run is due, one whole run (run_once, for scripts/run_gold_watcher.py), the
+    disagreement log (each disagreement once) and the Sunday heartbeat's lines.
 """
 import bisect
 import csv
@@ -1106,3 +1108,241 @@ def read_messages(sent_log):
         return _read(sent_log, MESSAGE_FIELDS)
     except (OSError, ValueError, csv.Error):
         return None
+
+
+# ── the job (Task 7): when a run is due, one run, the disagreement log, the heartbeat ──
+# gold_watcher_spec.md §2.6 and §2.9 item 6; pullback_record_spec.md §2.3 and §2.6; AGENTS.md rules 8, 9 and 12.
+# scripts/run_gold_watcher.py is the command line; scripts/scheduled_gold_watcher.sh runs it every 15 minutes and
+# sends the outbox. Every path here is relative: the files land in the working folder (the project folder under
+# launchd, a temp folder under scripts/reality_run.py).
+#   - Due: whenever gold is open; with gold closed, until the candles up to its last close are checked (the job runs
+#     once after each close, so the last candle is graded on time), and whenever held messages are due.
+#   - A disagreement (a revised candle against a written row) is logged once in watcher_disagreements.csv: the replay
+#     finds it again every run, and the same disagreement is never logged twice.
+
+DISAGREEMENTS_FILE = "watcher_disagreements.csv"
+DISAGREE_FIELDS = ["logged_at", "key", "row", "what", "why"]
+LAST_RUN = os.path.join("logs", "watcher", "last_run.txt")
+RAN, RAN_CLOSED, INCOMPLETE, CRASHED = 0, 3, 4, 5      # run_once's exit codes
+COMPLETE_WORD, INCOMPLETE_WORD, CRASHED_WORD = "complete", "did not complete", "stopped on an unexpected error"
+SLOT = timedelta(minutes=15)
+CLOSE_LOOKBACK = timedelta(days=10)                   # longer than any closure gold has (AF-1's calendar)
+GRACE = timedelta(hours=1)                            # the heartbeat lets a just-closed market's run happen first
+WEEK = timedelta(days=7)
+
+
+def _what(fields):
+    return "; ".join(f"{c} {old or 'blank'} to {new or 'blank'}" for c, (old, new) in sorted(fields.items()))
+
+
+def log_disagreements(now, disagreements, path=DISAGREEMENTS_FILE):
+    """Append each disagreement not already logged; returns how many were new. The same disagreement (its key, row,
+    what differs and why) is logged once, however many runs find it again."""
+    if not disagreements:
+        return 0
+    new = 0
+    with ledger_io.locked(path):
+        seen = {(r["key"], r["row"], r["what"], r["why"]) for r in _read(path, DISAGREE_FIELDS)}
+        for d in disagreements:
+            row = {"logged_at": ts(now), "key": d["key"], "row": d["row"], "what": _what(d.get("fields") or {}),
+                   "why": d["why"]}
+            ident = (row["key"], row["row"], row["what"], row["why"])
+            if ident in seen:
+                continue
+            ledger_io.append_row(path, DISAGREE_FIELDS, row)
+            seen.add(ident)
+            new += 1
+    return new
+
+
+def last_close_before(now, lookback=CLOSE_LOOKBACK):
+    """When gold last closed at or before `now` (market_basics.gold_open: the weekend, a holiday or the daily 5 to
+    6 PM New York break), or None when it did not close in the lookback. Closes fall on whole hours."""
+    import market_basics
+    t = now.astimezone(UTC).replace(second=0, microsecond=0)
+    t -= timedelta(minutes=t.minute % 15)
+    for _ in range(int(lookback / SLOT)):
+        if market_basics.gold_open(t - SLOT) and not market_basics.gold_open(t):
+            return t
+        t -= SLOT
+    return None
+
+
+def last_checked(project_dir=""):
+    """The close of the latest 4-hour candle the record has checked, in either the graded or the practice files, or
+    None. A checks file whose header is not the watcher's raises (the caller fails open)."""
+    got = []
+    for source in (RECORD, PRACTICE):
+        for r in _read(os.path.join(project_dir, FILES[source]["checks"]), CHECK_FIELDS):
+            if r.get("last_order_time"):
+                got.append(_when(r["last_order_time"]))
+    return max(got, default=None)
+
+
+def is_due(now, project_dir=""):
+    """(due, why). Gold open: due. Gold closed: due until the candles up to its last close are checked, and when
+    messages held for the quiet hours are due."""
+    import market_basics
+    if market_basics.gold_open(now):
+        return True, "due: gold is open"
+    closed, checked = last_close_before(now), last_checked(project_dir)
+    if closed is not None and (checked is None or checked < closed):
+        return True, f"due: gold closed {to_display(closed)} and its candles up to the close are not checked yet"
+    if not quiet_hours(now) and unreleased(_read(os.path.join(project_dir, MESSAGES_FILE), MESSAGE_FIELDS), now):
+        return True, "due: messages held for the quiet hours are due"
+    return False, "not due: gold is closed and its candles up to the close are checked"
+
+
+def _stamp(now, word, path=LAST_RUN):
+    _replace(path, f"{ts(now)} {word}\n")
+
+
+def last_run(path=LAST_RUN):
+    """(when, word) of the job's last run, or None when it has never run here."""
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        text = f.read().strip()
+    stamp, _, word = text.partition(" ")
+    return _when(stamp), word
+
+
+def _crash_page(now, summary, bars, err):
+    reason = (f"The run stopped on an unexpected error ({type(err).__name__}: {err}). What was written before it "
+              f"stands; the next run tries again.")
+    s = {**(summary or {}), "ok": False, "reason": reason, "errors": []}
+    try:
+        return render_page(now, s, bars=bars, calendar=None, messages=None)
+    except Exception as e2:                                  # the page must still say something
+        return (f"GOLD WATCHER: where we are\nRun: {to_display(now)}.\n\nTHIS RUN DID NOT COMPLETE\n- {say_plainly(reason)}\n"
+                f"- The page itself could not be drawn ({type(e2).__name__}).\n\n{NOT_ADVICE}\n")
+
+
+def run_once(now, fetch=None, practice=None, out=print):
+    """One run of the job: the record, the disagreement log, the message queue and its outbox, the page. Returns
+    RAN (gold open), RAN_CLOSED (gold closed: the after-close run, or held messages), INCOMPLETE (the page says what
+    failed) or CRASHED (an unexpected error: the page still says so, and the next run tries again)."""
+    import market_basics
+    import traceback
+    got, summary = {}, None
+
+    def fetch_once():
+        got["bars"] = (fetch or fetch_bars)()
+        return got["bars"]
+    try:
+        summary = run_record(now, fetch=fetch_once, practice=practice)
+        bars = got.get("bars")
+        if summary.get("ok"):
+            try:
+                log_disagreements(now, summary.get("disagreements"))
+            except (OSError, ValueError, KeyError, csv.Error, ledger_io.LedgerLockTimeout) as e:
+                summary["errors"].append(f"the disagreements could not be logged: {e}")
+        close = last_close(bars)
+        queued = queue_messages(now, summary, MESSAGES_FILE, is_muted(), last_close=close)
+        n_out = outbox(queued)
+        log = read_messages(MESSAGES_FILE)
+        from desks import news
+        page = render_page(now, summary, bars=bars, calendar=news.read_calendar(),
+                           messages=message_counts(log, now, queued) if log is not None else None)
+        write_page(page)
+    except Exception as e:                                   # loud: the page, the stamp, the day log
+        try:
+            write_page(_crash_page(now, summary, got.get("bars"), e))
+            _stamp(now, CRASHED_WORD)
+        except Exception as e2:
+            out(f"the page could not be written either: {e2}")
+        out(f"gold watcher run {to_display(now)}: {CRASHED_WORD}: {type(e).__name__}: {e}")
+        traceback.print_exc()
+        return CRASHED
+    complete = bool(summary.get("ok")) and not summary.get("errors")
+    _stamp(now, COMPLETE_WORD if complete else INCOMPLETE_WORD)
+    is_open = market_basics.gold_open(now)
+    w = summary.get("written") or {}
+    out(f"gold watcher run {to_display(now)}: {COMPLETE_WORD if complete else INCOMPLETE_WORD}; gold is "
+        f"{'open' if is_open else 'closed'}")
+    for p in ([summary["reason"]] if summary.get("reason") else []) + list(summary.get("errors") or []):
+        out(f"- {say_plainly(p)}")
+    out(f"side: {summary.get('side') or 'none'} ({summary.get('source') or 'no source'}); written: "
+        f"{w.get('orders', 0)} order, {w.get('trades', 0)} trade and {w.get('checks', 0)} check rows; "
+        f"messages to send: {n_out}; page: {PAGE}")
+    if not complete:
+        return INCOMPLETE
+    return RAN if is_open else RAN_CLOSED
+
+
+def _in_week(row, col, since):
+    v = row.get(col)
+    return bool(v) and _when(v) >= since
+
+
+def heartbeat_lines(now, installed=True, stopped=False, project_dir=""):
+    """The Sunday heartbeat's lines (pullback_record_spec.md §2.6): installed and running, the last run, orders and
+    trades this week, LATE and MISSED, disagreements, the messages (FELL BACK and never reported sent) and the
+    rule's fingerprint. SHORTFALL is the word the heartbeat treats as NEEDS ATTENTION."""
+    head, here = "gold watcher", lambda name: os.path.join(project_dir, name)
+    start = trend_record.entry_close(trend_record.FIRST)
+    if stopped:
+        return [f"{head}: stopped (launchd job disabled); gold is not watched and no record is written"]
+    if not installed:
+        if now < start:
+            return [f"{head}: not installed; the graded record starts {to_display(start)}"]
+        return [f"{head}: SHORTFALL — not installed, so gold is not watched and no record is written"]
+    lines, since = [], now - WEEK
+    last = last_run(here(LAST_RUN))
+    if last is None:
+        lines.append(f"{head}: SHORTFALL — installed, but it has never run")
+    else:
+        lines.append(f"{head}: last run {to_display(last[0])}, {last[1]}")
+    closed, checked = last_close_before(now - GRACE), last_checked(project_dir)
+    if closed is not None and (checked is None or checked < closed):
+        lines.append(f"{head}: SHORTFALL — the candles up to gold's close at {to_display(closed)} were not checked "
+                     + (f"(checked up to {to_display(checked)})" if checked else "(no candle has been checked yet)"))
+
+    source = mode_at(now, trend_record.read(here(trend_record.RECORD)))
+    orders = _read(here(FILES[source]["orders"]), ORDER_FIELDS)
+    trades = _read(here(FILES[source]["trades"]), TRADE_FIELDS)
+    c = counts(orders, trades)
+    o_week = [r for r in orders if _in_week(r, "written_at", since)]
+    e_week = [r for r in trades if r["row"] == END and _in_week(r, "written_at", since)]
+    m_week = [r for r in trades if r["row"] == MISSED and _in_week(r, "written_at", since)]
+    late_week = sum(r["late"] == LATE for r in o_week + e_week)
+    filled_week = sum(r["outcome"] == "filled" for r in e_week)
+    label = " (PRACTICE, not graded)" if source == PRACTICE else ""
+    lines.append(f"{head}{label}: last 7 days {len(o_week)} orders, {filled_week} trades, {late_week} written late, "
+                 f"{len(m_week)} missed stretches; in all {c['orders']} orders, {c['trades']} trades, "
+                 f"{c['late']} written late, {c['missed']} missed stretches")
+    if m_week:
+        lines.append(f"{head}: SHORTFALL — {len(m_week)} missed stretch{'es' if len(m_week) != 1 else ''} written this "
+                     f"week: the Mac was off longer than the candles the watcher can see, and that time is never "
+                     f"filled in")
+
+    dis = _read(here(DISAGREEMENTS_FILE), DISAGREE_FIELDS)
+    d_week = sum(_in_week(r, "logged_at", since) for r in dis)
+    lines.append(f"{head}: disagreements with revised candles {d_week} in the last 7 days, {len(dis)} in all "
+                 f"(the written rows stand)")
+
+    log = _read(here(MESSAGES_FILE), MESSAGE_FIELDS)
+    reported, first = {r["key"] for r in log if r["status"] in (SENT, FELL_BACK)}, {}
+    for r in log:
+        first.setdefault(r["key"], r)
+    sent_w = sum(r["status"] == SENT and _in_week(r, "written_at", since) for r in log)
+    fell_w = sum(r["status"] == FELL_BACK and _in_week(r, "written_at", since) for r in log)
+    muted_w = sum(r["status"] == MUTED and _in_week(r, "written_at", since) for r in first.values())
+    never_w = sum(r["status"] == QUEUED and k not in reported and _in_week(r, "written_at", since)
+                  and _when(r["written_at"]) < now - GRACE for k, r in first.items())
+    lines.append(f"{head} messages, last 7 days: sent by iMessage {sent_w}, FELL BACK to a Mac banner {fell_w}, "
+                 f"muted {muted_w}, never reported sent {never_w}")
+    if fell_w:
+        lines.append(f"{head}: SHORTFALL — {fell_w} message{'s' if fell_w != 1 else ''} FELL BACK to a Mac banner this "
+                     f"week: the iMessage failed (the reason is in the watcher's day logs)")
+    if never_w:
+        lines.append(f"{head}: SHORTFALL — {never_w} message{'s' if never_w != 1 else ''} queued this week but never "
+                     f"reported sent (the sending step stopped before it reported)")
+
+    have = rule_hash()
+    if have == RULE_SHA:
+        lines.append(f"{head}: the frozen rule's file matches its pinned fingerprint {RULE_SHA[:12]}")
+    else:
+        lines.append(f"{head}: SHORTFALL — the frozen rule's file has changed (fingerprint {have[:12]}, pinned "
+                     f"{RULE_SHA[:12]}), so nothing is written")
+    return lines
