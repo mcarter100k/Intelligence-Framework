@@ -1,6 +1,6 @@
 # How we trade gold: the foundation (DRAFT for the owner, 17 Dec 2026)
 
-**Status: DRAFT.** Written after the owner's "let's go back to a foundational standpoint". The decisions marked **YOU DECIDE** are the owner's.
+**Status: DRAFT** (in `docs/` until approved; once approved it moves into `foundation/` and the skill index). Written after the owner's "let's go back to a foundational standpoint". The decisions marked **YOU DECIDE** are the owner's.
 It replaces nothing yet. Every rule carries how we know it:
 
 - **TESTED:** a fair test with a verdict.

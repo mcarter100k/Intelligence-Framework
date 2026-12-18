@@ -4567,3 +4567,11 @@ Holm within each family. Summary: `docs/reports/gold_edge_search_2026-12-17.md`.
 - **Corrected in my own relay:** family A said "almost all" of 2021–2026's rise came overnight. Its own table says about half (+3.34 of +6.31 basis points a day).
 - **Not done:** no independent code review and no planted-fault tests of the agents' code. Because nothing survived, a bug could only have hidden an edge, not created one.
 - R63 and R64 stand unchanged. Nothing goes to the sealed exam from this search.
+
+## 2026-12-17 — A rule I broke again: committed on a red suite (4c210fe)
+
+Commit 4c210fe (`foundation/how_we_trade.md`, a draft) was made after a full run that showed `1 failed`. My command chained the commit
+after `pytest ... | tail -1`, and a pipeline's exit status is `tail`'s, so the failure did not stop the commit. The failing test was
+`test_skill_build.py::test_shipped_equals_documented`: every `foundation/*.md` is shipped into the trading-foundation skill and must be listed
+in its SKILL.md. Fixed in the next commit by moving the draft to `docs/how_we_trade.md` until the owner approves it. The second time on this branch
+family (53c675c was the first). From now on the commit step checks pytest's own exit status, not a pipe's.
