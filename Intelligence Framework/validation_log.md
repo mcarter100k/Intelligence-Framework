@@ -4546,3 +4546,47 @@ house-rule test about fault scripts. Fixed before the freeze commit, which follo
   BRIEFING followed at 3:45 AM PT. This clears the first-run item only; Mon 21 Dec's positioning row and Sunday's heartbeat are still PENDING.
 - **Trend record:** merged 7c59caf (owner: "yes, merge, push and install after the desks finish'"), suite on main 1508 passed, 2 skipped, pushed, installed. Six jobs loaded. The new
   job ran at install and again at 4:00 AM PT (runs 1, then 2), wrote nothing, and reports its first line due Mon 4 Jan 2027 4:00 AM PT. No ledger changed during the install (hashes).
+
+## 2026-12-17 — EDGE SEARCH (R65): six families, 55 frozen rules, none survived
+
+Owner: "look into each and every year that we have available ... find out what's our edge ... go and do it". The same day the owner closed GPF-5 before
+anything was bought or sent. Six research agents, one family each, worked under one rulebook (`~/intel_study_archives/edge_search/RULES.md`).
+
+**Method.** Explore on 2006–2013; freeze at most 12 rules by sha256; confirm once on 2021-04-26..2026-09 (real spreads) and on Perth 1975–2005 for daily rules.
+Holm within each family. Summary: `docs/reports/gold_edge_search_2026-12-17.md`.
+
+| # | Claim | Status | Evidence | Could it fail? |
+|---|---|---|---|---|
+| 1 | The sealed years were not read | VERIFIED for gold prices | Gold came only through a loader that refuses them, and it refused a planted 2017 row. A date-only count found no sealed-dated row in 20 archive files. Two agents read the first or last lines of permitted files directly (2006, 2021, 1975 rows) | the planted row was refused |
+| 2 | Each family froze its rules before confirming | VERIFIED | I re-hashed all six families' frozen files after the runs: they match the hashes logged before confirmation | a changed file would not match |
+| 3 | No project file changed | OBSERVED | Every agent run reported `project files: UNCHANGED (verified by hash)` | reality_run fails on a change |
+| 4 | None of the 55 rules survived | OBSERVED | Each family's confirmation output (`log.txt`, results files); I read the results files for B, D and E, and the freeze hashes for all six | the runners showed they can detect an edge: planted jumps, look-ahead signals, coin-flip nulls |
+| 5 | No edge exists in these families | **NOT SHOWN** | 40–300 trades a rule leaves +0.15–0.30R unseen | — |
+
+- **The pattern:** what looked strongest in 2006–2013 faded or reversed in 2021–2026, in every family. Negative results are logged with the same care as positives (AGENTS rule 3).
+- **Corrected in my own relay:** family A said "almost all" of 2021–2026's rise came overnight. Its own table says about half (+3.34 of +6.31 basis points a day).
+- **Not done:** no independent code review and no planted-fault tests of the agents' code. Because nothing survived, a bug could only have hidden an edge, not created one.
+- R63 and R64 stand unchanged. Nothing goes to the sealed exam from this search.
+
+## 2026-12-17 — A rule I broke again: committed on a red suite (4c210fe)
+
+Commit 4c210fe (`foundation/how_we_trade.md`, a draft) was made after a full run that showed `1 failed`. My command chained the commit
+after `pytest ... | tail -1`, and a pipeline's exit status is `tail`'s, so the failure did not stop the commit. The failing test was
+`test_skill_build.py::test_shipped_equals_documented`: every `foundation/*.md` is shipped into the trading-foundation skill and must be listed
+in its SKILL.md. Fixed in the next commit by moving the draft to `docs/how_we_trade.md` until the owner approves it. The second time on this branch
+family (53c675c was the first). From now on the commit step checks pytest's own exit status, not a pipe's.
+
+## 2026-12-17 — Branch clean-up: 13 unmerged branches archived by tag, Call 3 saved; owner decided buys and sells
+
+Owner: "We want to now do buys and sells ... Let's make sure we're cleaning up the branches. If we need to go in there and pull out important
+things, let's make sure we do that." List of tags and what each holds: `docs/archived_branches.md`.
+
+| # | Claim | Status | Evidence | Could it fail? |
+|---|---|---|---|---|
+| 1 | Every archived branch's commits are still in the repository | VERIFIED | Each `archive/*` tag matched its branch's tip before `git branch -D` (13 of 13). `archive/feat-gold-arrival` restored as a test branch showed the same diff (11 files, +1,448), then was removed | a mismatched tag stopped that branch's deletion (scripted check) |
+| 2 | The owner's Call 3 text was not lost | VERIFIED | It is in `markups/gold_forward_calls.md` on this branch and in `~/intel_study_archives/branch_cleanup_2026-12-17/call3_uncommitted.patch`. Compared byte for byte (`diff`, `cmp`) before its worktree was removed with `--force` | the force-remove was gated on `cmp` matching |
+| 3 | No other worktree held unsaved or ignored work | OBSERVED | `git status --porcelain -uall` and `git ls-files --others --ignored` per worktree. Only gold-call-3 had a change | `git worktree remove` without `--force` would refuse a dirty tree |
+| 4 | Nothing remote was changed | OBSERVED | `git branch -r` lists only `origin/main`. The tags were not pushed | — |
+
+- `docs/how_we_trade.md` §1 now records the owner's decision: buys and sells, each on the 12-month trend's side.
+- The evidence at the time of the decision is kept beside it: sells on the trend's side +0.08R on 77 trades (R64).
