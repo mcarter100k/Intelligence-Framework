@@ -2,7 +2,7 @@
 
 **Status: PLAN, approved in outline by the owner, not yet built.** Owner, 17 Dec 2026: "yes, approved, merge and push, build the watcher".
 It builds on GPF-6 (`pullback_record_spec.md`): the forward record stays exactly as planned there. GW-1 adds the "where we are" page and
-the messages the owner asked for (how they reach the owner is open: §2.9 item 1). Part 1 is written to be read on its own; Part 2 is the detail for the builder.
+the messages the owner asked for, by iMessage to the owner's phone (§2.9 item 1). Part 1 is written to be read on its own; Part 2 is the detail for the builder.
 
 ---
 
@@ -28,7 +28,7 @@ could like kick off the watcher".)
 
 ## The stages (what the page shows, and when you get a message)
 
-How the message reaches you is your open decision (§2.9 item 1). Today the framework can only show a banner on the Mac.
+Messages come by **iMessage to your phone** (your answer, 17 Dec), after a one-time setup on the Mac. If an iMessage can't be sent, the same text shows as a banner on the Mac and the failure is reported.
 
 | Stage | What it means | Message? |
 |---|---|---|
@@ -84,7 +84,7 @@ Not proven: a forward record, not a recommendation.
   - the copy-proven-equal test (GPF-4's 316 trades in 5,000-candle windows);
   - LATE and MISSED, the code hash, the ledgers, grading, failure visibility, tests and Gate 3.
 - The owner's answers to GPF-6:
-  - **Decision 1, messages:** YES, as §2.4 below. Where they arrive is open (§2.9 item 1).
+  - **Decision 1, messages:** YES, as §2.4 below, by iMessage (§2.9 item 1).
   - **Decision 2, Way 1 only:** my pick in GPF-6, unchanged. The owner approved the watcher design built on it (17 Dec) and can still say otherwise.
   - **Both sides:** YES, each only on the month's side ("We want to now do buys and sells").
 - **Module names:** `gold_watcher.py` (live; holds the copied setup) and `scripts/run_gold_watcher.py`, `scripts/scheduled_gold_watcher.sh`,
@@ -193,7 +193,27 @@ and the owner's are marked OWNER.
    - The Mac sleeps on battery after 1 minute and stays awake on power. The owner's 30 Nov ruling stands: no always-on machine, catch up on wake.
      While the Mac sleeps nothing is watched; rows written on wake are LATE (GPF-6 §2.3).
    - Choices put to the owner: an iMessage from the Mac's Messages app to the owner's own phone (no new service), Mac banners only, or a
-     push service. **Not built until answered.**
+     push service.
+   - **OWNER, 17 Dec 2026: "imessage to my phone".** How:
+     - A new `scripts/imessage.sh "<text>"` sends through Messages with `osascript`. The recipient is read from `IMESSAGE_TO` in `.env`;
+       the owner puts it there. It is never printed, logged or committed.
+     - **Time limit:** the send is cut off after 20 seconds, so a permission dialog can never hang a scheduled run (the reason
+       `notify.sh` has the same guard).
+     - **If the iMessage fails** (no `IMESSAGE_TO`, Messages not signed in, permission refused, the time limit): the same text goes to
+       `notify.sh` as a Mac banner. The failure is written to the watcher's message log and to Sunday's heartbeat, so it can't fail
+       silently.
+     - **One-time setup with the owner:**
+       1. The owner adds `IMESSAGE_TO` to `.env`.
+       2. They run `scripts/imessage.sh --test` by hand.
+       3. macOS asks once whether the script may control Messages. The owner clicks Allow.
+       4. The owner confirms the test message arrived.
+       5. The first scheduled send must also arrive (Gate 3). A permission given to one program may not carry to the scheduled job.
+     - **Rule 12 tests:**
+       - each message is sent once;
+       - quiet hours are held;
+       - the fallback banner appears on every failure kind;
+       - a missing `IMESSAGE_TO` never sends to anyone else;
+       - the recipient never appears in any log or page.
 2. **The financing rate. MY CALL.**
    - The tested cost used the Fed's upper target from the pinned FRED file, which ends 31 Oct 2026.
    - Live, the rate is the newest `FOMC / Federal Funds Rate` row in `release_actuals_log.csv` dated before the moment it is needed. That job
