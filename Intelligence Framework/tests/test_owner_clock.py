@@ -115,7 +115,8 @@ def _swept(render):
 def test_market_closed_note():
     from market_basics import _market_status
     note = _market_status(_now=datetime(2026, 11, 14, 23, 0, tzinfo=timezone.utc))["note"]
-    assert note.endswith("Next open Sun 2:00 PM PT.") and not clock_24(note), note
+    # AF-1 (17 Dec 2026), old -> new: "Sun 2:00 PM PT" (FX's open) -> "Sun 3:00 PM PT" (gold's, 6 PM New York)
+    assert note.endswith("Next open Sun 3:00 PM PT.") and not clock_24(note), note
 
 
 def test_sweep_gold_alert_replay_renderer():

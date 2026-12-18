@@ -26,6 +26,7 @@ from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Tuple
 
 import display_time
+import market_basics
 from desks import news, sources
 from desks.report import NO_DATA, OK, STALE, DeskReport, is_stale, pt_date, say_day
 
@@ -92,10 +93,8 @@ def volatility_third(bars: List[sources.Bar]) -> Tuple[str, float]:
     the measure R50's cut points were taken on."""
     if len(bars) < RANGE_DAYS + 1:
         raise ValueError(f"not enough history: {RANGE_DAYS + 1} daily bars are needed")
-    ranges = []
-    for prev, bar in zip(bars[-RANGE_DAYS - 1:-1], bars[-RANGE_DAYS:]):
-        ranges.append(max(bar.high - bar.low, abs(bar.high - prev.close), abs(bar.low - prev.close)))
-    pct = round(sum(ranges) / RANGE_DAYS / bars[-1].close * 100, 3)
+    trs = market_basics.true_ranges([b.high for b in bars], [b.low for b in bars], [b.close for b in bars])
+    pct = round(market_basics.simple_atr(trs, len(bars), RANGE_DAYS) / bars[-1].close * 100, 3)
     if pct < THIRD_CUTS[0]:
         return "low", pct
     return ("middle" if pct <= THIRD_CUTS[1] else "high"), pct

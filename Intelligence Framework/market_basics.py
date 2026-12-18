@@ -4,11 +4,17 @@ market_basics.py — the price helpers the gold path shares.
 Moved here verbatim on 2026-12-10 (owner ruling: gold only) from the
 modules that held them before; behaviour is unchanged, and tests pin it.
 
-  compute_atr_series  Wilder ATR series (gold_levels, ccd1 studies)
-  _detect_structure   higher-highs / lower-lows swing structure (ccd1 studies)
-  is_trading_day      the one trading calendar
-  _market_status      is the market open, and when does it next open
-                      (gold_briefing)
+  true_ranges         daily true ranges (gold_levels, gold_briefing, desks)
+  simple_atr          THE "ATR" the owner reads: mean of the last 14 completed
+                      true ranges (BRIEFING, desks, the tested setups)
+  wilder_atr_series   Wilder-smoothed ATR series, for gold_levels' range widths
+                      only (old name compute_atr_series kept for the studies)
+  _detect_structure   higher-highs / lower-lows swing structure (studies)
+  is_trading_day      gold's one trading calendar
+  gold_open           is gold quoting now: the one answer
+  _market_status      gold_open plus when gold next opens (BRIEFING, desks)
+AF-1 (docs/specs/one_source_fixes_spec.md, 17 Dec 2026) put each of these
+questions in one place.
   _detect_engulfing   two-candle engulfing pattern (studies only)
 """
 from __future__ import annotations
@@ -19,7 +25,20 @@ from typing import List, Dict
 _ATR_PERIOD = 14
 
 
-def compute_atr_series(
+def true_ranges(highs: List[float], lows: List[float], closes: List[float]) -> list:
+    """True range of each bar against the previous close; index 0 is None."""
+    return [None] + [max(highs[i] - lows[i], abs(highs[i] - closes[i - 1]), abs(lows[i] - closes[i - 1]))
+                     for i in range(1, len(closes))]
+
+
+def simple_atr(trs: list, end: int, period: int = _ATR_PERIOD) -> float:
+    """The simple ATR: the mean of trs[end - period:end], the `period` bars
+    completed before index `end` (trs from true_ranges)."""
+    import statistics
+    return statistics.fmean(trs[end - period:end])
+
+
+def wilder_atr_series(
     highs: List[float],
     lows: List[float],
     closes: List[float],
@@ -40,6 +59,9 @@ def compute_atr_series(
         atr = (atr * (period - 1) + tr) / period
         result.append(atr)
     return result
+
+
+compute_atr_series = wilder_atr_series      # the old name; studies import it
 
 
 def _detect_structure(
@@ -202,17 +224,52 @@ def _detect_structure(
     }
 
 
+GOLD_REOPEN_NY_HOUR = 18          # gold opens Sunday, and after each daily break, at 6:00 PM New York
+
+
+def _easter(year):
+    """Easter Sunday (Gregorian)."""
+    from datetime import date
+    a, b, c = year % 19, year // 100, year % 100
+    h = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
+    k = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7
+    m = h + k - 7 * ((a + 11 * h + 22 * k) // 451) + 114
+    return date(year, m // 31, m % 31 + 1)
+
+
 def is_trading_day(d) -> bool:
-    """The ONE trading calendar (review V7: two copies had drifted). A trading
-    day is a weekday that is not Dec 25 or Jan 1, the only weekdays missing
-    from OANDA's D1 bars in the 2023-2026 census
-    (foundation/market_data_facts.md)."""
-    return d.weekday() < 5 and (d.month, d.day) not in ((12, 25), (1, 1))
+    """Gold's ONE trading calendar (AF-1). A trading day is a weekday that is
+    not Good Friday, not Christmas as observed (Sat -> Fri 24, Sun -> Mon 26)
+    and not New Year's Day as observed (Sun -> Mon 2; a Saturday New Year's
+    closes no Friday). Seen in OANDA's 5-minute gold candles 2021-2026
+    (foundation/market_data_facts.md); in 2013 gold did trade on Good Friday."""
+    from datetime import timedelta
+    if d.weekday() >= 5:
+        return False
+    md = (d.month, d.day)
+    if md in ((12, 25), (1, 1)):
+        return False
+    if d.weekday() == 4 and md == (12, 24):          # Christmas on a Saturday
+        return False
+    if d.weekday() == 0 and md in ((12, 26), (1, 2)):  # Christmas / New Year's on a Sunday
+        return False
+    return d != _easter(d.year) - timedelta(days=2)
+
+
+def gold_open(now) -> bool:
+    """Is gold quoting at `now` (an aware datetime)? The trading date (New
+    York time + 7 hours) is a trading day, and it is not the 5-6 PM New York
+    daily break, which also covers Sunday 5-6 PM before gold's 6 PM open."""
+    from datetime import timedelta
+    from zoneinfo import ZoneInfo
+    t = now.astimezone(ZoneInfo("America/New_York"))
+    return is_trading_day((t + timedelta(hours=7)).date()) and t.hour != 17
 
 
 def _market_status(*, _now=None) -> dict:
     """
-    Is the FX market open? (docs/specs/data_at_source_spec.md P2)
+    Is gold open, and if not, when does it next open? (AF-1; was the FX
+    week's 5 PM open, docs/specs/data_at_source_spec.md P2)
 
     The FX trading day D runs from 17:00 America/New_York on D-1 to 17:00 on
     D, so trading date = (New York local time + 7h).date(). The market is
@@ -236,13 +293,13 @@ def _market_status(*, _now=None) -> dict:
     def _closed(d: date) -> bool:
         return not is_trading_day(d)
 
-    d = _trading_date(now)
-    if not _closed(d):
+    if gold_open(now):
         return {"open": True, "next_open_utc": "", "note": ""}
+    d = _trading_date(now)                             # in the daily break: today's 6 PM session
     while _closed(d):
         d += timedelta(days=1)
-    prev = d - timedelta(days=1)                       # opens 17:00 NY the day before
-    next_open = datetime(prev.year, prev.month, prev.day, 17, 0,
+    prev = d - timedelta(days=1)                       # opens 6 PM NY the day before
+    next_open = datetime(prev.year, prev.month, prev.day, GOLD_REOPEN_NY_HOUR, 0,
                          tzinfo=ny).astimezone(timezone.utc)
     from display_time import to_display
     return {"open": False,

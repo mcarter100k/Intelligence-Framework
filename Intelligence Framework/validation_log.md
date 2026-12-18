@@ -4590,3 +4590,37 @@ things, let's make sure we do that." List of tags and what each holds: `docs/arc
 
 - `docs/how_we_trade.md` §1 now records the owner's decision: buys and sells, each on the 12-month trend's side.
 - The evidence at the time of the decision is kept beside it: sells on the trend's side +0.08R on 77 trades (R64).
+
+## 2026-12-17 — AF-1: one answer for gold's hours, holidays and ATR; the trend record protected (built, NOT merged: owner review)
+
+Owner: "yes, fix the four audit items too". Spec `docs/specs/one_source_fixes_spec.md` (committed with the build on `feat/one-source-fixes`).
+Found by the read-only code audit of 17 Dec (`~/intel_study_archives/foundation_rebuild/5_code_audit/report.md`).
+
+**What the candles showed** (OANDA gold 5-minute, 20 Dec 2021 – 9 Sep 2026; scripts in `~/intel_study_archives/foundation_rebuild/6_gold_hours/`):
+- Gold opens Sunday 6:00 PM New York: 239 of 241 Sundays, 2 at 6:05 PM, none at 5:00 PM.
+- Zero candles in the 5–6 PM New York hour.
+- No candles on any Good Friday 2022–2026, nor on Fri 24 Dec 2021 (Christmas on a Saturday).
+- Mon 26 Dec 2022 and Mon 2 Jan 2023 had candles only from 6 PM, the next day's session.
+- Fri 31 Dec 2021 traded normally.
+- Under the old calendar exactly 7 trading days disagreed with the candles, all of them holidays. Under the new calendar, 0.
+
+| # | Claim | Status | Evidence | Could it fail? |
+|---|---|---|---|---|
+| 1 | `is_trading_day` matches gold's candles on every weekday 3 Jan 2022 – 8 Sep 2026 | VERIFIED | `test_calendar_matches_the_candles_2022_to_2026` passes | it failed on the old calendar, with exactly 7 days, all holidays |
+| 2 | `gold_open` is the one answer: the BRIEFING's gate, the desks' gate and `_market_status` agree with it | VERIFIED | Sweeps every 30 minutes of 2026 (briefing, desks) and of 2026–2027 (`_market_status`) | planted faults: the break hour 17→16 (9 failed), the reopen hour 18→17 (5 failed) |
+| 3 | The trend record's first and last day of every month 2000–2060 is unchanged | VERIFIED | `test_trend_record_first_and_last_days_unchanged_2000_to_2060` | planted fault: weekday-only calendar (21 failed) |
+| 4 | The heartbeat no longer counts gold's holidays as missed BRIEFINGs | VERIFIED | 3 new tests in `test_briefing_catchup.py` | all 3 failed with the old `weekday() < 5` restored |
+| 5 | The shared true range and simple ATR give the same numbers as the copies they replace | VERIFIED | Random bars: exact. Desks' rounded figure: 0 of 1,237 windows differ on 2022–2026 gold daily candles | planted faults: the ATR window off by one (2 failed); dropping the low's leg of the true range at first SURVIVED (my test bars never gapped down). Gap bars were added and it then failed |
+| 6 | The BRIEFING is unchanged on live prices | VERIFIED | `reality_run.py --code <branch> briefing` and the same on main, 9:44 PM PT 17 Dec: `diff` of the two outputs is empty. Both runs: project files UNCHANGED (verified by hash) | the two codes read the same live prices, so a changed figure would show in the diff |
+| 7 | The desks run on the branch | OBSERVED | `reality_run.py --code <branch> script run_desks.py run`: exit 4 (already written today), page shown, project UNCHANGED by hash | this exercised the gate and the page, not a fresh desk calculation |
+| 8 | No BRIEFING or desk rows on Fri 25 Dec 2026 and Fri 1 Jan 2027, and the heartbeat misses nothing | PENDING | Gate 3, after merge and once those days pass | — |
+
+- **What you could see:**
+  - The closed-market note now says "Next open Sun 3:00 PM PT". It said 2:00 PM PT, the FX open, an hour before gold opens.
+  - Two tests changed, old → new: `test_display_time.py` and `test_owner_clock.py`.
+  - The banned-token floor is untouched.
+- **AGENTS.md:** `trend_record.py` and `scripts/run_trend_record.py` are added to the PROTECTED list, and to the guards' scanned list
+  (`tests/test_live_path_connections.py` LIVE_CORE). The first full run failed on exactly this, because the two lists must match.
+  A planted unlisted file name in `trend_record.py` then failed 2 guard tests.
+- **`foundation/market_data_facts.md`:** the holiday and FX-week lines are corrected, with the old wording quoted.
+- **Not done:** `scripts/briefing_catchup.py` was not added to the protected list. The audit raised it too; it is the owner's call.

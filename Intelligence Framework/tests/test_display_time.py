@@ -59,8 +59,10 @@ def test_market_closed_note_in_display_zone():
                                       tzinfo=timezone.utc))   # Saturday
     assert st["open"] is False
     assert st["note"] == ("Market closed — analysis based on last close. "
-                          "Next open Sun 2:00 PM PT.")
-    assert st["next_open_utc"] == "2026-09-13T21:00:00Z"      # machine field
+                          "Next open Sun 3:00 PM PT.")
+    # AF-1 (17 Dec 2026), old -> new: "Sun 2:00 PM PT" / T21:00:00Z was the FX week's
+    # 5 PM New York open; gold's first candle is 6 PM New York (spec §1).
+    assert st["next_open_utc"] == "2026-09-13T22:00:00Z"      # machine field
 
 
 def test_no_bare_utc_in_rendered_prose():

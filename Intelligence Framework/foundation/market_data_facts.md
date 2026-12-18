@@ -19,7 +19,7 @@ Hard-won facts about the data itself. Most silent bugs in this framework came fr
 | H4 slots | 6 per day, aligned to 17:00 NY. Opens at 21, 01, 05, 09, 13, 17 UTC in summer; 22, 02, 06, 10, 14, 18 UTC in winter. In PDT: 14:00 (slot 0 = rollover), 18:00, 22:00, 02:00, 06:00, 10:00 | git history: `studies/stage2_gate_report.md:36-37` |
 | Bars per year (modern, 2014→) | **258–260 D1/yr, 6.00 H4/day** (about 1,550 H4/yr) | the data map |
 | Old convention (pre-2014 OANDA) | 330–360 raw "D1" rows/yr (weekend/extra candles). H4 ~4.8–5.7 bars/day, with 70–95 short days/yr. Unusable until converted (see the 2026-10-22 correction below) | the data map |
-| Holidays | Missing weekdays in OANDA's D1 bars over 2023–2026: Dec 25 and Jan 1 only. This is the one trading calendar | `market_basics.is_trading_day` |
+| Holidays | **Corrected 2026-12-17 (AF-1).** Was: "Missing weekdays in OANDA's D1 bars over 2023–2026: Dec 25 and Jan 1 only". Gold's own 5-minute candles, Dec 2021–Sep 2026, also have no candles on **Good Friday** (every year 2022–2026) and follow the observed-holiday rule: Christmas on a Saturday closes Fri 24 Dec (2021), on a Sunday closes Mon 26 Dec (2022); New Year's on a Sunday closes Mon 2 Jan (2023), on a Saturday closes no Friday (31 Dec 2021 traded). In 2013 gold did trade on Good Friday. This is the one trading calendar | `market_basics.is_trading_day`; `docs/specs/one_source_fixes_spec.md` §1 |
 | Forward-window clock | 30 H4 bars ≈ **168 clock hours**, not 120 (weekends) | AUDIT §2 #3 |
 | Calendar vs bar count | 14 calendar days with holiday gaps = **8 real bars** vs 10 by calendar approximation. Count bars from the index | VL:1004-1013 |
 | ATR series length | `compute_atr_series` returns **n − 14** values: 300 H4 bars → 286 ATR, offset 14. Map by index with `atr[b − (len(C)−len(atr))]` | VL:2226-2234; `market_basics.py` |
@@ -29,7 +29,7 @@ Hard-won facts about the data itself. Most silent bugs in this framework came fr
 ## 2b. Sessions, DST, clock facts
 
 - **FX week and market hours**
-  - The market is open from 17:00 New York Sunday to 17:00 New York Friday, minus Dec 25 and Jan 1. A hard-coded 21:00 UTC is **wrong in winter** (22:00) and ignores holidays (AUDIT §2 #15); `market_basics._market_status` uses New York time for that reason.
+  - **Gold** is open from **18:00 New York Sunday** to 17:00 New York Friday, on gold's trading days (above). Corrected 2026-12-17 (AF-1); was "17:00 New York Sunday ... minus Dec 25 and Jan 1", which is the FX week: 239 of 241 Sundays 2022–2026 had gold's first 5-minute candle at 18:00 New York, 2 at 18:05, none at 17:00. A hard-coded 21:00 UTC is **wrong in winter** (22:00) and ignores holidays (AUDIT §2 #15). The one answer is `market_basics.gold_open`.
   - Gold also has a daily break, 5–6 PM New York (2–3 PM PT): no quotes (§2g).
 - **Daily grading must run after the D1 close (21:00 UTC in summer).**
   - 15:15 America/Los_Angeles = 22:15 UTC, which is correct.

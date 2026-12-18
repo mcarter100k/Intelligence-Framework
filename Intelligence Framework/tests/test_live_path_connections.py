@@ -37,6 +37,8 @@ LIVE_CORE = [
 DESK_FILES = sorted("desks/" + f for f in os.listdir(os.path.join(_ROOT, "desks"))
                     if f.endswith(".py"))
 LIVE_CORE += DESK_FILES + ["scripts/run_desks.py"]
+# The monthly trend record, protected 2026-12-17 (one_source_fixes_spec.md §2.3).
+LIVE_CORE += ["trend_record.py", "scripts/run_trend_record.py"]
 # Artifacts a live module only ever WRITES — nothing on the live path
 # reads them back, so a freshness cadence would watch a one-way street.
 # Adding to this list is a classification decision, not a drive-by edit.

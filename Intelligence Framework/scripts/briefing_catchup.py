@@ -50,6 +50,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(1, os.path.dirname(HERE))      # display_time, oanda_feed
 import run_count                               # noqa: E402  (zone offsets, launchd lookups)
+from market_basics import is_trading_day       # noqa: E402  (gold's one calendar, AF-1)
 
 PT = ZoneInfo("America/Los_Angeles")
 DUE = (3, 45)                 # the BRIEFING's time (§14)
@@ -105,13 +106,13 @@ def done(bl, d: date) -> bool:
 
 
 def missed(bl, today: date) -> list[date]:
-    """Weekdays in the previous LOOKBACK_DAYS with no done block, from the
-    first BRIEFING record on."""
+    """Gold trading days (market_basics.is_trading_day, AF-1) in the previous
+    LOOKBACK_DAYS with no done block, from the first BRIEFING record on."""
     if not bl:
         return []
     first = min(t for t, _ in bl).astimezone(PT).date()
     days = (today - timedelta(days=k) for k in range(LOOKBACK_DAYS, 0, -1))
-    return [d for d in days if d.weekday() < 5 and d >= first and not done(bl, d)]
+    return [d for d in days if is_trading_day(d) and d >= first and not done(bl, d)]
 
 
 def decide(now: datetime, logs: str) -> dict:
@@ -171,7 +172,7 @@ def report(now: datetime | None = None, project: str = ".",
         loc = now.astimezone(PT)
         last = loc.date() if loc >= _at(loc.date(), CUTOFF) + SETTLE else loc.date() - timedelta(days=1)
         days = [last - timedelta(days=k) for k in range(LOOKBACK_DAYS - 1, -1, -1)]
-        days = [d for d in days if d.weekday() < 5]
+        days = [d for d in days if is_trading_day(d)]
         if not bl:
             return [f"{head}: no BRIEFING record at all",
                     f"briefing: SHORTFALL — {len(days)} of {len(days)} trading days missed (no record)"]

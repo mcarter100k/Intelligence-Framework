@@ -17,11 +17,10 @@ keyed "D", "H4", "H1". Nothing here fetches, writes or renders.
 from __future__ import annotations
 
 import bisect
-import statistics
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 
-from market_basics import compute_atr_series
+from market_basics import simple_atr, true_ranges, wilder_atr_series
 
 NY = ZoneInfo("America/New_York")
 
@@ -155,11 +154,10 @@ def active(table, last, win):
 
 def _context(s):
     d1 = s["D"]
-    trs = [None] + [max(d1["H"][i] - d1["L"][i], abs(d1["H"][i] - d1["C"][i - 1]), abs(d1["L"][i] - d1["C"][i - 1]))
-                    for i in range(1, len(d1["C"]))]
+    trs = true_ranges(d1["H"], d1["L"], d1["C"])
     return {"d_tab": swing_table(d1), "h4_tab": swing_table(s["H4"]), "trs": trs,
             "wk": [trading_week(t) for t in d1["t"]],
-            "watr": compute_atr_series(d1["H"], d1["L"], d1["C"])}   # watr[m] uses bars 0..m+14
+            "watr": wilder_atr_series(d1["H"], d1["L"], d1["C"])}   # watr[m] uses bars 0..m+14
 
 
 def _row(s, ctx, t, tt):
@@ -169,7 +167,7 @@ def _row(s, ctx, t, tt):
     kd = session_index(d1["t"], tt)
     if kd < 15:
         return None
-    atr = statistics.fmean(ctx["trs"][kd - 14:kd])          # simple 14-day ATR, completed days (§13.2)
+    atr = simple_atr(ctx["trs"], kd)                        # simple 14-day ATR, completed days (§13.2)
     lv = []
     for i, p, k in active(ctx["d_tab"], kd - 1, D1_WIN):
         lv.append(("D1", f"D1{i}", p))

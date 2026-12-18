@@ -18,13 +18,13 @@ from __future__ import annotations
 
 import argparse
 import csv
-import statistics
 import sys
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import gold_levels as G
 from display_time import to_display
+from market_basics import simple_atr, true_ranges
 
 PT = ZoneInfo("America/Los_Angeles")
 NY = ZoneInfo("America/New_York")
@@ -52,12 +52,11 @@ HISTORY_NOT_BUILT = ("ALERT HISTORY NOT BUILT: the notification ledger holds ARR
 # ── the market gate (§10 gate 2) ─────────────────────────────────────────────
 
 def market_open(now):
-    """Gold trades when the FX week is open and outside its daily break,
-    5:00-6:00 PM New York."""
-    from market_basics import _market_status
-    if not _market_status(_now=now)["open"]:
-        return False
-    return now.astimezone(NY).hour != 17
+    """Is gold quoting? The one answer, market_basics.gold_open (AF-1): open
+    from 6 PM New York Sunday, outside the 5-6 PM daily break, on gold's
+    trading days."""
+    from market_basics import gold_open
+    return gold_open(now)
 
 
 def next_briefing(now):
@@ -143,11 +142,10 @@ def window_line(now):
 
 def volatility(d1, now):
     kd = G.session_index(d1["t"], now)
-    trs = [None] + [max(d1["H"][i] - d1["L"][i], abs(d1["H"][i] - d1["C"][i - 1]), abs(d1["L"][i] - d1["C"][i - 1]))
-                    for i in range(1, len(d1["C"]))]
+    trs = true_ranges(d1["H"], d1["L"], d1["C"])
     if kd - 250 < 15:
         return "Volatility: not enough daily history to rank it (needs 265 completed sessions)."
-    pct = [statistics.fmean(trs[k - 14:k]) / d1["C"][k - 1] * 100 for k in range(kd - 250, kd + 1)]
+    pct = [simple_atr(trs, k) / d1["C"][k - 1] * 100 for k in range(kd - 250, kd + 1)]
     now_pct, past = pct[-1], pct[:-1]
     rank = 100 * sum(x < now_pct for x in past) / len(past)
     third = "low" if now_pct < TERCILE_CUTS[0] else ("middle" if now_pct <= TERCILE_CUTS[1] else "high")
