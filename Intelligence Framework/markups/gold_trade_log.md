@@ -44,13 +44,22 @@ find out whether it has an edge.
 |---|---|---|
 | 23.6% | 38.2% | Owner, Fri 18 Dec 2026 |
 | 38.2% | 50% | The tested rule (R54, R64) |
-| 50% | 61.8% | Claude's proposal, **not confirmed by the owner** |
-| 61.8% | 78.6% | Claude's proposal, **not confirmed by the owner** |
-| 78.6% | the start of the move (100%) | Claude's proposal, **not confirmed by the owner** |
+| 50% | 61.8% | Owner, Sat 19 Dec 2026 ("past the next fib for all") |
+| 61.8% | 78.6% | Owner, Sat 19 Dec 2026 ("past the next fib for all") |
+| 78.6% | the start of the move (100%) | Owner, Sat 19 Dec 2026 ("past the next fib for all") |
 | A market level (not a fib) | **not decided yet** | Owner to say |
 
 "Past" means 0.05 of the daily range beyond the line, the same margin as
-the tested rule. The owner hasn't confirmed this margin for their own levels.
+the tested rule (about $5.90 when the daily range is $118). Confirmed by the
+owner, Sat 19 Dec 2026, with the worked example of a $100 move.
+
+**The stop's size depends on the size of the move the fib is drawn on.**
+On a $100 move, a 23.6% entry risks $20.50 (0.17 of a $118 day); on a $40
+1-hour swing, $11.74 (0.10); on a $212.77 4-hour move, $36.96 (0.31). On a
+small swing, "past the next fib" can be as tight as the 5-minute stops that
+were hit by winners in R50. That is arithmetic, not a test of these
+entries, and it is why every idea records the stop as a share of the daily
+range.
 
 **Why this placement:** tight stops were the problem in the tests.
 - A 5-minute structure stop was hit by 63–88% of trades that would have
