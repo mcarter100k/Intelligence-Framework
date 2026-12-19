@@ -39,12 +39,22 @@ Seeded 2026-07-31 per the Two-Gate Verification Standard (AGENTS.md rule 7).
 An entry leaves this list only when the real event has occurred and its
 evidence (log line / ledger row / notification) is cited here.
 
-- [ ] **First Sunday calendar auto-fetch** — com.quis.intelligence.calendar
+- [x] **First Sunday calendar auto-fetch** — com.quis.intelligence.calendar
       fires on schedule and calendar.csv updates (logs/calendar_*.log).
-- [ ] **First Sunday heartbeat via launchd** (added 2026-09-09) —
+      **CLEARED 2026-12-18** (found open in the 18 Dec clean-up) —
+      `logs/calendar_2026-12-13.log`: "===== calendar fetch 2026-12-13
+      12:00:05 PST =====" (the header `scripts/scheduled_calendar.sh`
+      writes), "calendar.csv updated: 4 high-impact US events"; calendar.csv
+      file time Sun 13 Dec 12:00, the plist's slot (Sunday, 12:00).
+- [x] **First Sunday heartbeat via launchd** (added 2026-09-09) —
       com.quis.intelligence.heartbeat fires Sunday 12:30 local, notification
       received, logs/heartbeat_<date>.log written. First eligible Sunday:
       2026-09-13.
+      **CLEARED 2026-12-18** (found open in the 18 Dec clean-up) —
+      `logs/heartbeat_2026-12-13.log` "===== heartbeat Sun 13 Dec 2026
+      12:30 PM PT =====", and `notification_log.csv` row
+      2026-12-13T20:30:05Z HEARTBEAT, the notification sent. That the owner
+      saw it is not recorded.
 - [x] **Click-through notification confirmed by a human** (added 2026-09-09)
       — user enables Allow for terminal-notifier (System Settings →
       Notifications), then clicks a real notification and the day's log
@@ -65,12 +75,18 @@ evidence (log line / ledger row / notification) is cited here.
       launchd heartbeat wrote its `runs (last 7d, launchd schedule)` line
       (logs/heartbeat_2026-10-18.log). **Still open:** a live
       `runs: SHORTFALL`; this week had no gap.
-- [ ] **First row in notification_log.csv from a scheduled run** (added
+- [x] **First row in notification_log.csv from a scheduled run** (added
       2026-10-18) — blocked on team review of
       docs/specs/notification_ledger_spec.md (branch
       feat/notification-review, unmerged).
       **UNBLOCKED 2026-10-19:** team review given; merged 42e15b8. Cleared
       by the first row a real scheduled notification writes.
+      **CLEARED 2026-12-18** (found open in the 18 Dec clean-up) —
+      `notification_log.csv` holds 23 rows, the oldest
+      2026-11-23T11:52:20Z BRIEFING; e.g. 2026-12-18T11:45:08Z BRIEFING,
+      matching `logs/briefing_2026-12-18.log` "===== briefing 2026-12-18
+      03:45:06 PST =====", the header `scripts/scheduled_briefing.sh`
+      writes.
 - [ ] **AF-1: gold's new holidays stay silent** (added 2026-12-17,
       docs/specs/one_source_fixes_spec.md) — on Good Friday, Fri 26 Mar
       2027, the BRIEFING exits 3 with no notification, the desks write no
