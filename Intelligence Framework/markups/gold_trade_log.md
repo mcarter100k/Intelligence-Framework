@@ -38,7 +38,7 @@ find out whether it has an edge.
   framework's first real-money trade, and none exists. Every idea says
   whether it was practice or real.
 
-## Stop placement: past the next fib level
+## Stop placement: past the next level
 
 | Entry at | Stop goes past | Whose rule |
 |---|---|---|
@@ -47,11 +47,19 @@ find out whether it has an edge.
 | 50% | 61.8% | Owner, Sat 19 Dec 2026 ("past the next fib for all") |
 | 61.8% | 78.6% | Owner, Sat 19 Dec 2026 ("past the next fib for all") |
 | 78.6% | the start of the move (100%) | Owner, Sat 19 Dec 2026 ("past the next fib for all") |
-| A market level (not a fib) | **not decided yet** | Owner to say |
+| A market level (not a fib) | the next market level beyond it | Owner, Sat 19 Dec 2026 ("past the market level too", then "b sounds good to me") |
 
 "Past" means 0.05 of the daily range beyond the line, the same margin as
 the tested rule (about $5.90 when the daily range is $118). Confirmed by the
 owner, Sat 19 Dec 2026, with the worked example of a $100 move.
+
+**Market levels work the same way.** The stop does not go just past the
+level you entered at; it goes past the next market level beyond it. Example:
+a buy at an old swing high of $3,700 with last week's low at $3,660 below
+it puts the stop at $3,654.10, a risk of $45.90 (0.39 of a $118 day). A stop
+just past $3,700 itself ($3,694.10, risk $5.90) was turned down because a
+usual 1-hour candle was about $15 on 18 Dec, so one normal wiggle could hit
+it. Every idea names the next level and its price.
 
 **The stop's size depends on the size of the move the fib is drawn on.**
 On a $100 move, a 23.6% entry risks $20.50 (0.17 of a $118 day); on a $40
@@ -84,7 +92,7 @@ BEFORE (written before the result)
 - Side: buy / sell. 12-month trend side: up / down / not yet set. With or against it?
 - Level: fib or market level
   - Fib: drawn on <timeframe>, from <price> to <price>; level <23.6 / 38.2 / 50 / 61.8 / 78.6>% at <price>
-  - Market level: what it is (old swing high, last week's low, ...) at <price>
+  - Market level: what it is (old swing high, last week's low, ...) at <price>; the next market level beyond it (for the stop): what it is at <price>
 - Trigger on M5: rejection candle (shape, candle time) / break of structure (swing price broken, candle time)
 - Entry: <price> at <time>
 - Stop: <price>, past <level>. Distance $<x> = <x> of the daily range ($<ATR>)
