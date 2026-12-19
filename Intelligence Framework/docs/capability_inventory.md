@@ -19,8 +19,8 @@ Status key: **HAVE** (live), **MANUAL** (exists, by hand), **PARTIAL**,
 **Gold is not tradeable on the OANDA account** (instruments probe,
 validation_log 2026-11-05); the candles endpoint serves it, so it is a
 paper and markup chart only. Prices are in **US dollars**, not pips. The
-plan for closing these gaps is `docs/gold_plan.md` (a proposal; its team
-rulings are open).
+November plan for closing these gaps (`docs/gold_plan.md`) was out of date and is
+removed 2026-12-18 by owner ruling; in git history at 30b8920; the current draft is `docs/how_we_trade.md`.
 
 ## What runs live (checked 2026-12-10 against `scripts/launchd/`)
 
@@ -92,6 +92,6 @@ need a spec and team review first (AGENTS.md).
 
 1. **Reps, graded.** Weekly markups scored on Friday, and forward calls
    logged before and scored after (`markups/gold_forward_calls.md`).
-2. **A venue**, so costs can be measured (`docs/gold_plan.md` §0a).
+2. **A venue**, so costs can be measured (once `docs/gold_plan.md` §0a, removed 2026-12-18 by owner ruling; in git history at 30b8920).
 3. **A written weekly gold macro read**, logged so it can be graded.
 4. **A circuit breaker** wired and exercised before any real money.
