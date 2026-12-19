@@ -365,6 +365,11 @@ Daily range $100.50. The trend record's rule says sell for December (practice).
   holiday week can jump either way.
 - Window to gold's last candle on Thu 24 Dec; neither = "neither".
 
+**Correction, Sat 19 Dec 2026, 1:10 PM PT:** the times above were estimated, not
+checked. The data runs (the scores, the snapshot, the account check) finished at
+1:02 PM PT, and Call 4 was committed at 1:08 PM PT (48de07c), not "about 1:10"
+or "about 1:30 PM PT". Gold was closed throughout, so no price or number changes.
+
 ## Lessons (one line each, dated, with the call that taught it)
 
 *(none yet)*
