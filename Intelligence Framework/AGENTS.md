@@ -22,7 +22,8 @@ gold_briefing.py         gold_levels.py           market_basics.py
 oanda_feed.py            calendar_fetch.py        news_gate.py
 display_time.py          ledger_io.py             release_actuals.py
 desks/                   scripts/run_desks.py     trend_record.py
-scripts/run_trend_record.py
+scripts/run_trend_record.py                       gold_watcher.py
+gold_pullback_rule.py    scripts/run_gold_watcher.py
 ```
 
 (History: `gold_levels.py` and `gold_briefing.py` were added 2026-11-19 per
@@ -42,6 +43,13 @@ a change is a new rule id with its rows graded separately.
 §2.3, as trend_record_spec.md proposed): the monthly trend record, candidate
 GOLD_TREND12_v1. The same day `market_basics.py` became the one home of
 gold's hours (`gold_open`), holidays (`is_trading_day`) and the simple ATR.
+`gold_watcher.py`, `gold_pullback_rule.py` and `scripts/run_gold_watcher.py`
+added 2026-12-18 per docs/specs/gold_watcher_spec.md §2.7 item 3 (GW-1; owner,
+17 Dec: "build the watcher"): the gold watcher, which records candidate
+GOLD_PULLBACK_TREND_v1 forward and messages its stages. `gold_pullback_rule.py`
+is the frozen rule, pinned by its hash (`gold_watcher.RULE_SHA`): the watcher
+writes nothing while the file differs, and a changed rule is a new candidate
+id with fresh ledgers.
 Protected-path specs become repo artifacts before building.)
 
 **Frozen candidate specs.** Any future forward-test candidate is FROZEN once
@@ -59,7 +67,12 @@ N=30. Never re-evaluated.
 `notification_log.csv` (gold_briefing reads it for ARRIVAL and LEVEL BREAK),
 `release_actuals_log.csv`, `trend_record.csv` and `trend_results.csv` (the
 monthly trend record), `desk_reports.csv` (the information desks' daily
-rows), and everything under `logs/`. Agents never edit,
+rows), the gold watcher's `pullback_orders.csv`, `pullback_trades.csv`,
+`pullback_checks.csv` (the graded record), `practice_orders.csv`,
+`practice_trades.csv`, `practice_checks.csv` (its practice run, never graded),
+`watcher_messages.csv` (every message and how it went) and
+`watcher_disagreements.csv` (revised candles against written rows), and
+everything under `logs/`. Agents never edit,
 regenerate, or delete them. (One exception, by owner ruling 2026-12-10: every
 non-gold ledger, log, backup and row was permanently deleted, so the
 evidence on disk is gold only.)
@@ -238,7 +251,7 @@ from that rewrite on.
 
 ## Live entry points (what "reachable" means)
 
-launchd runs six jobs from `scripts/launchd/`:
+launchd runs seven jobs from `scripts/launchd/`:
 - `briefing` — `scripts/scheduled_briefing.sh` → `gold_briefing.py`, the
   morning gold BRIEFING (5-minute catch-up slots, `scripts/briefing_catchup.py`).
 - `calendar` — `scripts/scheduled_calendar.sh` → `calendar_fetch.py`
@@ -257,6 +270,14 @@ launchd runs six jobs from `scripts/launchd/`:
   day's 2:00 PM PT close (docs/specs/trend_record_spec.md). Candidate
   `GOLD_TREND12_v1`, first line 4 Jan 2027. It sends no notification; its page
   is `logs/trend/latest.txt`.
+- `gold-watcher` — `scripts/scheduled_gold_watcher.sh` →
+  `scripts/run_gold_watcher.py` → `gold_watcher.py` → `gold_pullback_rule.py`:
+  every 15 minutes while gold is open, and once after each close, it records
+  candidate `GOLD_PULLBACK_TREND_v1` (R64's Way 1, on the month's trend side
+  only; graded from 4 Jan 2027, a practice run before) in the `pullback_*`
+  files, keeps the page `logs/watcher/latest.txt`, and sends each new stage
+  once by iMessage (`scripts/imessage.sh`), falling back to a WATCHER banner
+  through `notify.sh` (docs/specs/gold_watcher_spec.md). It places no trades.
 - `heartbeat` — `scripts/weekly_heartbeat.sh`, Sunday proof of life.
 
 launchd runs `/bin/bash` 3.2 (see `test_shell_syntax.py`). Anything not

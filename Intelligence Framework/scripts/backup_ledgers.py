@@ -42,6 +42,14 @@ EVIDENCE = [
     "desk_reports.csv",          # desks/report.py (information_desks_design.md)
     "trend_record.csv",          # trend_record.py (trend_record_spec.md)
     "trend_results.csv",         # trend_record.py (trend_record_spec.md)
+    "pullback_orders.csv",       # gold_watcher.py (gold_watcher_spec.md)
+    "pullback_trades.csv",
+    "pullback_checks.csv",
+    "practice_orders.csv",
+    "practice_trades.csv",
+    "practice_checks.csv",
+    "watcher_messages.csv",
+    "watcher_disagreements.csv",
 ]
 
 

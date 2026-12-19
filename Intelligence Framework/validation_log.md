@@ -77,6 +77,24 @@ evidence (log line / ledger row / notification) is cited here.
       rows, and Sunday's heartbeat counts no missed morning. Again on
       Fri 24 Dec 2027 (Christmas on a Saturday). Days the old calendar
       already closed (25 Dec, 1 Jan) prove nothing here.
+- [ ] **GW-1: the iMessage reaches the owner's phone** (added 2026-12-18,
+      docs/specs/gold_watcher_spec.md §2.9) — the owner adds IMESSAGE_TO to
+      .env, runs `scripts/imessage.sh --test`, allows Messages control, and
+      confirms the TEST COPY arrived. Then the first message from a
+      scheduled run arrives too: launchd's permission can differ from
+      Terminal's, so the test alone does not prove it.
+- [ ] **GW-1: the first scheduled watcher run** (added 2026-12-18) — after
+      install, `logs/watcher/last_run.txt` and the page are stamped by
+      launchd, at :01/:16/:31/:46 while gold is open, and not again over a
+      weekend once the close is checked; the page then names the next run.
+- [ ] **GW-1: the first graded record rows** (added 2026-12-18) — on or after
+      Mon 4 Jan 2027 2:00 PM PT (the trend record's first line), new rows go
+      to pullback_*.csv, not practice_*.csv, under RULE_SHA dc73fedfca98.
+- [ ] **GW-1: the slot carried across the window's edge on live candles**
+      (added 2026-12-18, final review C1) — the first time a written order
+      that still held the slot leaves the 4,999-candle window (about 52 days
+      after it began), no order is written with an order time before that
+      order's end. Proven on made-up and archive candles, not yet live.
 
 ---
 
@@ -4647,3 +4665,52 @@ Found by the read-only code audit of 17 Dec (`~/intel_study_archives/foundation_
   only until 2:00 PM PT.
 - Stale wording fixed in the same commit: the headers of `market_basics.py`, the `_market_status` docstring, `briefing_catchup.py`,
   a `test_trend_record.py` docstring, and the week-ahead line "Gold's own holiday hours are not verified".
+## 2026-12-17 — CORRECTION: "your phone buzzes" was wrong (second time)
+
+I told the owner, in the watcher design, that the phone would get a message at each stage. `scripts/notify.sh` posts Mac banners
+(terminal-notifier, falling back to osascript), not phone pushes. The same overclaim was corrected on 30 Nov ("Reached your phone was
+wrong"). It was caught by the independent builder check of GW-1 and told to the owner the same day. The watcher plan now says so
+(`gold_watcher_spec.md` §2.9), and delivery to the phone is the owner's open decision. Also told: the Mac sleeps on battery after 1 minute
+(`pmset -g`), so nothing is watched while it sleeps. Rule for me: never say "phone" for a notification without naming the channel and checking it.
+
+## 2026-12-18 — GW-1 final review: the watcher would have written phantom orders (C1), fixed; and a correction
+
+**Correction first.** I told the owner that Task 1's check, "315,490 window replays, 0 problems", proved the watcher's record. It proved
+only the frozen rule's copy, through the test's own narrower call (`play_job` asks the replay only for setups from the oldest unfinished
+row on). The live writer, `record_step`, was never driven that way. The independent final review did it and found C1.
+
+**C1, critical.** The live job sees the last 4,999 candles (about 52 days of 15-minute candles), and the rule takes one order or trade
+at a time. `record_step` replayed each window from an empty slot, so an order that began before the window was forgotten, and a setup it
+had blocked was written as a new order, LATE, then graded. Same check, before and after (the real `record_step`, a run every 8 hours of
+candles, against one replay of every candle from the first window):
+
+| Candles | Orders the rule takes | Written, old code | Written, fixed | Ends | Shown on the page / messaged, not the rule's |
+|---|---|---|---|---|---|
+| Archive STUDY 2006–2013 (GPF-4's pinned files) | 246 | 387 | 246, same keys | identical | old 141, fixed 0 |
+| Archive USED 2021-04-27 to 2026-09-09 | 154 | 217 | 154, same keys | identical | old 63, fixed 0 |
+| Made-up seeds 11 / 12 / 13 (the reviewer's script) | 8 / 13 / 14 | 9 / 13 / 16 | 8 / 13 / 14 | — | — |
+
+The slot was held across the window's edge in 2,020 and 1,110 of those runs, so the case is exercised. No sealed year was read.
+Nothing was merged or live, so no ledger row is affected.
+
+**The fix** (`gold_watcher.py`, 6d5f3d9): `slot_free_at` gives when the slot frees: the written end of the last order that began
+before the window, or, when no end was written, the latest it could end (filled in the last 15 minutes before its deadline, held 120
+one-hour candles). The replay is told there is no side before then. `replay()` skips a setup with no side before it looks at the slot,
+and a skipped setup never moves the slot, so this is the full replay's own state at the edge. **The frozen rule file and RULE_SHA
+(dc73fedfca98) are unchanged.** Tests: 4 sliding-window tests on made-up prices, 6 by-hand `slot_free_at` tests, 1 for a blocked setup
+not listed as waiting; all failed on the old code or a mutant (5 mutants, all caught).
+
+**Also fixed:** I1, a page made while gold is closed now says when the next run is ("runs again when gold opens, Sun 20 Dec 3:00 PM PT")
+instead of "an old time means not running" (tests for a Friday close, Christmas and the daily break). M5, once an ending is in the message
+log, an order gets no second message, so a revised candle cannot send "won" after "stopped" (rule 12).
+
+**Deferred minors (owner's call):** M1, `live_guard` runs each 15 minutes, so a live checkout off `main` gives a banner every 15 minutes.
+M2, `simple_atr` and `true_ranges` live in `market_basics.py` (protected, tested), outside RULE_SHA. M3, no check that the day's daily
+candle is served before a setup after the 5 PM New York close; one order's daily range would be off and the later replay's disagreement
+is logged in `watcher_disagreements.csv`. M4, the Fed rate changes at the release, not the effective date. Never-reported messages are
+counted, not named.
+
+**Checks:** suite 1980 passed, 13 skipped, 3 deselected (RC 0). Gate 2, `reality_run.py --code <worktree> script run_gold_watcher.py
+run`, Fri 18 Dec 12:56 AM PT: project files UNCHANGED (verified by hash); PRACTICE side short; 6 orders, 6 trade rows, 1 check; 0
+messages (first run: everything is history); the open sell filled $3,722.89 Fri 11 Dec 1:15 AM PT; total +1.09 R; page shows the new
+open-market wording. Pending live: see GW-1 items in PENDING LIVE CONFIRMATION.

@@ -4,7 +4,8 @@
 #   notify <SUBTITLE> <MESSAGE> <LOG-RELPATH> [PAIRS] [DECISION-STATE] [RECORD-LOG]
 #
 # SUBTITLE is the category (BRIEFING / NUMBERS / HEARTBEAT / LIVE BRANCH /
-# ALERT, and the gold ARRIVAL / RELEASE / BREAK / LEVEL BREAK alerts).
+# ALERT, and the gold ARRIVAL / RELEASE / BREAK / LEVEL BREAK alerts; WATCHER is
+# the gold watcher's banner when its iMessage fails, scripts/scheduled_gold_watcher.sh).
 # PAIRS is the instrument (XAU_USD) or empty.
 # Every notification actually sent (the send command exited 0) is recorded
 # in notification_log.csv with PAIRS and DECISION-STATE

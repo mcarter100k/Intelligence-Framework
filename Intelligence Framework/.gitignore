@@ -11,6 +11,14 @@ release_actuals_log.csv
 desk_reports.csv
 trend_record.csv
 trend_results.csv
+pullback_orders.csv
+pullback_trades.csv
+pullback_checks.csv
+practice_orders.csv
+practice_trades.csv
+practice_checks.csv
+watcher_messages.csv
+watcher_disagreements.csv
 studies/data_cache/
 *.orphaned-*
 backups/

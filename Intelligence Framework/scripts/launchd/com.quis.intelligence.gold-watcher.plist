@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key><string>com.quis.intelligence.gold-watcher</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>/Users/quis/Intelligence Framework/scripts/scheduled_gold_watcher.sh</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>TZ</key><string>America/Los_Angeles</string>
+    </dict>
+    <!-- Every 15 minutes, any hour (docs/specs/gold_watcher_spec.md). One
+         minute after each 15-minute candle closes, so the candle that just
+         closed is finished when the run reads it. The wrapper decides whether
+         a run is due. A calendar slot missed during sleep runs once on wake;
+         minute-only slots do not depend on this Mac's zone. -->
+    <key>StartCalendarInterval</key>
+    <array>
+        <dict><key>Minute</key><integer>1</integer></dict>
+        <dict><key>Minute</key><integer>16</integer></dict>
+        <dict><key>Minute</key><integer>31</integer></dict>
+        <dict><key>Minute</key><integer>46</integer></dict>
+    </array>
+    <key>StandardOutPath</key><string>/Users/quis/Intelligence Framework/logs/launchd_gold_watcher.out</string>
+    <key>StandardErrorPath</key><string>/Users/quis/Intelligence Framework/logs/launchd_gold_watcher.err</string>
+    <key>RunAtLoad</key><true/>
+</dict>
+</plist>

@@ -39,6 +39,8 @@ DESK_FILES = sorted("desks/" + f for f in os.listdir(os.path.join(_ROOT, "desks"
 LIVE_CORE += DESK_FILES + ["scripts/run_desks.py"]
 # The monthly trend record, protected 2026-12-17 (one_source_fixes_spec.md §2.3).
 LIVE_CORE += ["trend_record.py", "scripts/run_trend_record.py"]
+# The gold watcher, protected 2026-12-18 (gold_watcher_spec.md §2.7 item 3, GW-1 Task 7).
+LIVE_CORE += ["gold_watcher.py", "gold_pullback_rule.py", "scripts/run_gold_watcher.py"]
 # Artifacts a live module only ever WRITES — nothing on the live path
 # reads them back, so a freshness cadence would watch a one-way street.
 # Adding to this list is a classification decision, not a drive-by edit.
@@ -129,6 +131,10 @@ def test_read_side_inventory_pinned():
         "notification_log.csv",     # 2026-11-19, configuration_detector_spec §14.2 (gold_briefing reads it)
         "release_actuals_log.csv",  # 2026-12-10, release_actuals_spec D4 (release_actuals reads its own rows)
         "trend_record.csv", "trend_results.csv",   # 2026-12-17, trend_record_spec.md (trend_record reads its own rows)
+        # 2026-12-18, gold_watcher_spec.md (gold_watcher reads its own rows back to append only what is new)
+        "pullback_orders.csv", "pullback_trades.csv", "pullback_checks.csv",
+        "practice_orders.csv", "practice_trades.csv", "practice_checks.csv",
+        "watcher_messages.csv", "watcher_disagreements.csv",
     ]
 
 

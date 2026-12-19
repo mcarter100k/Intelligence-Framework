@@ -46,6 +46,8 @@ def _project(tmp_path):
     shutil.copytree(os.path.join(_ROOT, "desks"), proj / "desks",
                     ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copy(os.path.join(_ROOT, "trend_record.py"), proj / "trend_record.py")   # its heartbeat lines
+    for name in ("gold_watcher.py", "gold_pullback_rule.py"):                         # the gold watcher's lines
+        shutil.copy(os.path.join(_ROOT, name), proj / name)
     (proj / "calendar.csv").write_text("time,currency,event,actual,forecast,previous,impact\n")
     (proj / "calendar_fetch.py").write_text("print('calendar ok')\n")
     git = lambda *a: subprocess.run(["git", "-C", str(proj), *a], check=True,
@@ -155,6 +157,22 @@ def _write_trend_record(proj, now=None):
         month = T.step(month, 1)
 
 
+def _write_watcher(proj, now=None):
+    """A gold watcher that last ran, complete, after gold's last close and checked the candles up to it, by its
+    own writers, so the installed watcher reads as healthy (gold_watcher_spec.md)."""
+    from datetime import datetime, timezone
+    import gold_watcher as W
+    import ledger_io
+    import trend_record as T
+    now = now or datetime.now(timezone.utc)
+    closed = W.last_close_before(now)
+    W._stamp(closed, W.COMPLETE_WORD, path=str(proj / W.LAST_RUN))
+    source = W.mode_at(now, T.read(str(proj / T.RECORD)))
+    ledger_io.append_row(str(proj / W.FILES[source]["checks"]), W.CHECK_FIELDS, {
+        "rule_id": "GOLD_PULLBACK_TREND_v1", "written_at": W.ts(closed), "first_candle": W.ts(closed),
+        "last_order_time": W.ts(closed), "last_candle_close": W.ts(closed), "rule_sha": W.RULE_SHA})
+
+
 def _install_schedule(tmp_path):
     agents = tmp_path / "home" / "Library" / "LaunchAgents"
     agents.mkdir(parents=True, exist_ok=True)
@@ -182,6 +200,7 @@ def _heartbeat_project(tmp_path):
     _write_week_of_briefings(proj)
     _write_week_of_desks(proj)
     _write_trend_record(proj)
+    _write_watcher(proj)
     return proj
 
 
@@ -418,3 +437,49 @@ def test_a_broken_trend_check_makes_the_heartbeat_need_attention(tmp_path):
     _run(tmp_path, proj, "weekly_heartbeat.sh")
     assert "trend record: TREND CHECK UNAVAILABLE (boom)" in _log(proj, "heartbeat")
     assert "NEEDS ATTENTION | trend record: TREND CHECK UNAVAILABLE" in _notes(tmp_path)
+
+
+# ── the gold watcher in the heartbeat (gold_watcher_spec.md; pullback_record_spec.md §2.6) ──
+
+def test_the_heartbeat_reports_the_gold_watcher(tmp_path):
+    proj = _heartbeat_project(tmp_path)
+    _run(tmp_path, proj, "weekly_heartbeat.sh")
+    log = _log(proj, "heartbeat")
+    assert re.search(r"^gold watcher: last run .*, complete$", log, re.M), log
+    assert re.search(r"^gold watcher messages, last 7 days: sent by iMessage 0, FELL BACK to a Mac banner 0", log, re.M)
+    assert "healthy |" in _notes(tmp_path)
+
+
+def test_a_watcher_message_that_fell_back_makes_the_heartbeat_need_attention(tmp_path):
+    from datetime import datetime, timezone
+    import gold_watcher as W
+    import ledger_io
+    proj = _heartbeat_project(tmp_path)
+    t = W.ts(datetime.now(timezone.utc))
+    for status in (W.QUEUED, W.FELL_BACK):
+        ledger_io.append_row(str(proj / W.MESSAGES_FILE), W.MESSAGE_FIELDS,
+                             {"key": "k", "stage": "WON", "due_t": t, "status": status, "written_at": t, "text": "x"})
+    _run(tmp_path, proj, "weekly_heartbeat.sh")
+    assert "gold watcher: SHORTFALL — 1 message FELL BACK to a Mac banner this week" in _log(proj, "heartbeat")
+    assert "NEEDS ATTENTION" in _notes(tmp_path)
+
+
+def test_a_broken_watcher_check_makes_the_heartbeat_need_attention(tmp_path):
+    proj = _heartbeat_project(tmp_path)
+    (proj / "scripts" / "run_gold_watcher.py").write_text("raise RuntimeError('boom')\n")
+    _run(tmp_path, proj, "weekly_heartbeat.sh")
+    assert "gold watcher: WATCHER CHECK UNAVAILABLE (boom)" in _log(proj, "heartbeat")
+    assert "NEEDS ATTENTION | gold watcher: WATCHER CHECK UNAVAILABLE" in _notes(tmp_path)
+
+
+def test_the_healthy_watcher_these_tests_write_stays_healthy_later(tmp_path):
+    """The helper writes the state for the time of the run, practice or graded. Without this, the healthy-heartbeat
+    tests could start failing on 4 Jan 2027."""
+    from datetime import datetime, timezone
+    import gold_watcher as W
+    later = datetime(2027, 5, 9, 19, 30, tzinfo=timezone.utc)
+    _write_trend_record(tmp_path, later)
+    _write_watcher(tmp_path, later)
+    got = W.heartbeat_lines(later, project_dir=str(tmp_path))
+    assert not any("SHORTFALL" in ln for ln in got), got
+    assert (tmp_path / "pullback_checks.csv").exists()

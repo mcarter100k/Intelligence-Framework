@@ -66,7 +66,11 @@ def test_the_gold_ledgers_are_the_evidence():
     the trade journal and the job health state)."""
     assert _backup_module().EVIDENCE == ["notification_log.csv", "release_actuals_log.csv",
                                          "desk_reports.csv",   # added 2026-12-14 (information_desks_design.md)
-                                         "trend_record.csv", "trend_results.csv"]   # added 2026-12-17 (trend_record_spec.md)
+                                         "trend_record.csv", "trend_results.csv",   # added 2026-12-17 (trend_record_spec.md)
+                                         # added 2026-12-18 (gold_watcher_spec.md, GW-1 Task 7)
+                                         "pullback_orders.csv", "pullback_trades.csv", "pullback_checks.csv",
+                                         "practice_orders.csv", "practice_trades.csv", "practice_checks.csv",
+                                         "watcher_messages.csv", "watcher_disagreements.csv"]
 
 
 def test_every_run_gets_its_own_backup_and_none_is_ever_overwritten(tmp_path):
