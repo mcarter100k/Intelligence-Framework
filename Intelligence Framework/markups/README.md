@@ -58,14 +58,14 @@ should at least name the disagreement.
   old breakout level, a Fibonacci line and a spike low.
   - *Why a band, not a line:* price does not respect exact numbers. Spread
     alone is tens of cents on gold (OANDA's quoted median about $0.47,
-    `docs/gold_plan.md` §0), and different traders see the same level a
+    the old `docs/gold_plan.md` §0, removed 2026-12-18 by owner ruling; in git history at 30b8920), and different traders see the same level a
     little apart.
   - *Why several reasons:* one reason is a line anyone could draw. Overlap
     is what makes a zone worth watching (UNTESTED that it beats a single
     line).
 - **Width:** no wider than about half a daily average range. Wider than
   that, it tells you nothing. (Gold's width in dollars is owner item O3,
-  still open: `docs/gold_plan.md`.)
+  still open; it was listed in `docs/gold_plan.md`, removed 2026-12-18 by owner ruling; in git history at 30b8920.)
 - **At most three zones above price and three below.**
   - *Why:* with more lines, price is always "at a level", and you can
     justify any trade.
