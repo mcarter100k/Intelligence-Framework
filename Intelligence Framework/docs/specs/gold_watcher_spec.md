@@ -1,6 +1,6 @@
 # GW-1: the gold watcher (plan, 17 Dec 2026)
 
-**Status: PLAN, approved in outline by the owner, not yet built.** Owner, 17 Dec 2026: "yes, approved, merge and push, build the watcher".
+**Status: BUILT on feat/gold-watcher (Tasks 1–7, final review C1/I1/M5 fixed), merged and installed by owner approval 18 Dec 2026 ("yes, merge, push and install the watcher tonight").** Status line corrected at merge; it said "PLAN, not yet built". Owner, 17 Dec 2026: "yes, approved, merge and push, build the watcher".
 It builds on GPF-6 (`pullback_record_spec.md`): the forward record stays exactly as planned there. GW-1 adds the "where we are" page and
 the messages the owner asked for, by iMessage to the owner's phone (§2.9 item 1). Part 1 is written to be read on its own; Part 2 is the detail for the builder.
 
