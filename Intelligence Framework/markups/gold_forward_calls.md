@@ -302,6 +302,69 @@ unchanged by hash):
 
 ---
 
+## Final scores for Calls 1 to 3, Sat 19 Dec 2026, about 1:10 PM PT
+
+From OANDA 15-minute mid candles (1,001 candles, Thu 3 Dec 5:45 PM PT to Fri 18
+Dec 1:45 PM PT), via `reality_run.py`, project unchanged by hash; scratch script
+`score_calls.py` (not in the repo). A stop and target in the same 15-minute candle
+count as the stop. R after a $0.50 spread.
+
+| Leg | Result | R | Furthest for / against since the fill |
+|---|---|---|---|
+| 1a paper sell (the 3-to-1 filter said no) | Target, Thu 10 Dec 3 PM PT hour (status line, 14 Dec) | +1.56 | as recorded 14 Dec |
+| 1b paper sell ("stop too tight: not taken") | Time up, $3,665.85, Wed 16 Dec 12:45 AM PT candle | +1.86 | low $3,652.43 / high $3,747.66 |
+| 1c buy at $3,691.04 | Time up, $3,702.99, Tue 15 Dec 12:45 PM PT candle | +0.21 | high $3,747.66 / low $3,641.61 |
+| 1c variant buy at $3,669.15 | Time up, $3,703.68, Tue 15 Dec 1:45 PM PT candle | +0.78 | high $3,747.66 / low $3,641.61 |
+| 3a paper sell (the 3-to-1 filter said no) | Stopped at $3,723.64, Tue 15 Dec 10:00 AM PT candle | −1.01 | not computed |
+
+- **1e** (scored 14 Dec): $3,691.04 traded first; the lean (50%) beat the baseline (42%).
+- **Call 2** (scored 14 Dec): down first; the baseline (79%) beat the lean (75%).
+- **3b:** **$3,718.20 traded first** (Tue 15 Dec 9:45 AM PT candle), not the
+  $3,630.72 below. Lean 60% down, baseline 59.6% down: both wrong; squared error
+  0.360 for the lean, 0.355 for the baseline. The baseline was closer, barely.
+- **The 3-to-1 filter:** it skipped one winner (1a, +1.56R) and one loser (3a,
+  −1.01R). Two cases say nothing yet.
+- **Leans against the baseline so far:** the lean was closer once (1e), the
+  baseline twice (Call 2, 3b). Three is an anecdote, not evidence.
+
+## Call 4: Sat 19 Dec 2026, about 1:30 PM PT (the W52 week plan)
+
+**Owner:** "i just need for tomorrow to have an outlook on the week ahead so we
+can position ourselves to catch buys or sell. we adapt to the market. be
+aggressive and strategic." The full read is `markups/2026-W52_gold.md`.
+
+**Snapshot** (`markup_swings.py XAU_USD`, Sat 19 Dec about 1:10 PM PT, via
+`reality_run.py`, project unchanged by hash): gold closed for the weekend at
+$3,657.90 (Fri 18 Dec 2:00 PM PT). Monthly, weekly, daily, 4-hour and 1-hour all
+down. 4-hour lower highs $3,747.66, $3,726.70, $3,719.30; 4-hour low $3,613.65.
+Daily range $100.50. The trend record's rule says sell for December (practice).
+
+### 4a. Sell the bounce into the zone (resting order, scored on paper)
+
+- Sell limit **$3,719.30**; stop **$3,752.68** ($3,747.66 + 0.05 of a day, the
+  owner's market-level rule); target **$3,615.66** ($3,613.65 + 0.02 of a day).
+  Risk $33.38 (0.33 of a day); **3.09 to 1** after spread.
+- **Cancelled unfilled** if a 4-hour candle closes above $3,747.66 first.
+- Window to fill: from this commit to gold's last candle on Thu 24 Dec. Hold to
+  the stop or target, or out at Thu 31 Dec 2026 2:00 PM PT.
+- Scored as a resting order: the owner's M5 trigger is not modelled (R54: the
+  trigger mostly changes the fill price).
+
+### 4b. A break down, then the bounce (the watcher's frozen rule)
+
+- Whatever `GOLD_PULLBACK_TREND_v1` produces this week on the sell side is scored
+  by the watcher in its own practice files; this call adds nothing to it. The
+  week plan's table gives the prices for lows of $3,600 to $3,526.81.
+
+### 4c. Which trades first: $3,747.66 or $3,613.65?
+
+- From $3,657.90: $89.76 up, $44.25 down. **Random-walk baseline: 67.0% down
+  first.**
+- **Claude's lean: 67% down first**, the same as the baseline. Every timeframe is
+  down, but nothing tested says that predicts the next move (R61), and a thin
+  holiday week can jump either way.
+- Window to gold's last candle on Thu 24 Dec; neither = "neither".
+
 ## Lessons (one line each, dated, with the call that taught it)
 
 *(none yet)*
