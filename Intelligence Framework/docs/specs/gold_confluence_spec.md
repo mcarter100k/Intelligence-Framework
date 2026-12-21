@@ -1,6 +1,6 @@
 # Spec CNF-1: do stacked lines turn gold more often, and more precisely, than a single line? (descriptive pre-registration draft)
 
-**Status: DRAFT rev 0, Mon 21 Dec 2026. Not frozen. No data has been read for it.**
+**Status: CLOSED Mon 21 Dec 2026 at the counts step (R66): INSUFFICIENT, "too few stacked touches to test".** Owner: "yes, close it, log it and merge and push". The counts step (§8.1 below) found every primary cell INSUFFICIENT, so by §8 the study stopped. No trade, overshoot or hold was computed, no independent review or freeze took place, and this spec is never run. A later question about stacking is a new spec with a new id.
 - **Owner request, Sun 20 Dec 2026:** "let's test the confluence", then, asked
   whether stacking helps entries: "does the conflicts help with precision on
   entry", then "yes, write the test plan with the precision measure".
@@ -254,6 +254,89 @@ falls; daily and 23.6 cells; USED.
    verbatim to a new result file, `gold_confluence_result.md`, in the pullbacks-and-fibs study folder, the
    validation_log, and `foundation/research_findings.md` with a new finding
    number, whatever it says. No re-run and no amendment after it.
+
+### 8.1 Counts rev 0 (Mon 21 Dec 2026, 9:00 AM PT; no trade, overshoot or hold computed)
+
+- **Owner, Mon 21 Dec 2026:** "yes, merge and push both and run the counting step".
+- **Run:** `scripts/reality_run.py --no-env --code <worktree> script <worktree>/studies/pullbacks_and_fibs/gold_confluence_study.py counts ~/intel_study_archives`.
+  Exit 0, stderr empty, live project UNCHANGED by hash. The output's first lines name each data
+  file's sha256.
+- **Code:** `studies/pullbacks_and_fibs/gold_confluence_study.py` (counts step only) and
+  `tests/test_gold_confluence.py` (26 tests). R58's swing, leg, window, eligibility and touch
+  functions are imported unchanged.
+- **Mutants (scratch, `PYTHONDONTWRITEBYTECODE=1`, file restored byte-identical after):** 13 of 13
+  were killed by a failing test. They covered:
+  - the tolerance edge;
+  - one line per move;
+  - falls not mirrored;
+  - lines one bar early;
+  - a market level dropped one bar early;
+  - the stop line not shifted;
+  - the gap test;
+  - ATR including the touch's session;
+  - shifted worlds not shifted;
+  - the matched rule on x only;
+  - 61 market-level bars;
+  - INSUFFICIENT checked on the real world only;
+  - the touched move counting itself.
+
+  The first try at the matched-rule mutant survived. Its test planted a low that also reached the
+  level itself; the test was fixed to reach only x − 6, and the mutant is now killed. A first
+  "one line per move" mutant was a syntax error, not a kill; it was replaced.
+- **Rulings made at the counts step (for the review; each applies equally to every world):**
+  1. **Loading:** STUDY bars go through the approved weekend rule, as R59 loads them, not R58's raw
+     loader (R59 superseded it). USED passes through unchanged (0 drops, 0 folds).
+  2. **A source is a move:** the same extreme and origin found on two timeframes is one source,
+     and the touched move found on another timeframe is not a second source (§3.3 said "one live
+     leg"; the owner's Gold Weekly rule says "one line per other move").
+  3. **Market levels take the touch's role:** swing lows (support) for buys, swing highs
+     (resistance) for sells, computed in the direction's frame like the fib legs. A daily and a
+     4-hour swing at the same price count once.
+  4. **A bar's close** is the next bar's open (the last bar: open + its length). It is never
+     earlier than the true close, so no line is known early.
+  5. **Shifted worlds' stop:** past the next deeper shifted line. For 78.6 ± 6 it is past the
+     origin, as for 78.6.
+  6. **Ambiguous and truncated legs** give no touches (R58) but their lines count as sources
+     while live.
+- **Bars:**
+  - STUDY: D 2,025; H4 12,111; H1 47,989; M30 95,091. The weekend rule dropped 137 Saturday
+    daily bars and folded 204 Sunday ones.
+  - USED: D 1,388; H4 8,321; H1 31,816; M30 63,563.
+- **Tolerance:** τ at real touches, median $1.36 on STUDY (10th–90th percentile $0.72–$2.21) and
+  $2.05 on USED ($1.35–$6.93).
+- **How often lines stack:** on STUDY, about 1 real touch in 14 has 3 or more lines (382 of
+  5,402, all timeframes and levels). At the primary levels: 4-hour 51 of 706, 1-hour 119 of 1,540,
+  30-minute 208 of 2,946.
+- **Weeks with an S3+ touch, real world, STUDY, 38.2 / 50 / 61.8 / 78.6** (20 needed at each):
+
+  | TF | Q1 (qualifying) | Q2 (all) | Fewest weeks in any world, level or bucket (Q1 / Q2) |
+  |---|---|---|---|
+  | 4-hour | 10 / 15 / 18 / 8 | 10 / 15 / 18 / 8 | 2 / 5 |
+  | 1-hour | 14 / 35 / 28 / 22 | 18 / 38 / 32 / 26 | 1 / 16 |
+  | 30-minute | 5 / 31 / 28 / 41 | 9 / 43 / 49 / 76 | 1 / 9 |
+
+- **Result: all six primary cells are INSUFFICIENT,** and each is INSUFFICIENT on the real world
+  alone, before the shifted worlds are looked at: every cell has a level with fewer than 20 weeks
+  with a 3-or-more stack (4-hour at every level; 1-hour and 30-minute at 38.2). By §8 step 1 the
+  study stops here: **"too few stacked touches to test"**. USED is thinner still (4-hour S3+ weeks
+  1 / 2 / 3 / 1).
+- **Spot check (observed):** three random real 1-hour S3+ touches were listed with their sources.
+  Each showed exactly two other sources within τ, checked by hand (for example $929.13 against
+  $928.13 with τ $1.42).
+- **Found at the counts step, for any later version:**
+  - **Near-duplicate moves:** in two of the three spot checks one source shared the touched move's
+    extreme with a different origin, so its fib sat within cents of the touched one. A rule that
+    merges moves sharing an extreme would make S3+ rarer still; the stop above does not depend on
+    it.
+  - **Q1's shifted worlds trade differently:** at 78.6 − 6 = 72.6 the stop goes past the origin, so
+    few touches qualify (1-hour 153 of 612, 30-minute 92 of 1,284, against 505 of 558 and 720 of
+    1,157 at the real 78.6). The real-minus-shifted comparison for Q1 would compare unlike trades.
+  - **R58 §3.4's "rally windows on one timeframe never overlap"** does not hold for live lines: the
+    first spot check had two 1-hour rally moves live together (a lower extreme after a pullback
+    forms a new leg while the higher one's window is still open). This code counts other moves on
+    the same timeframe, as §3.3 says.
+- **Not proposed:** opening the sealed 2014–2021 block (methodology M40; this is not a SUPPORTED
+  candidate).
 
 ## 9. Not in this spec
 
