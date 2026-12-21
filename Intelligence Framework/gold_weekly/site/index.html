@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gold Weekly</title>
+<meta name="claude:search" content="A weekly book on gold (XAU/USD): a Sunday outlook before each trading week and a debrief after it closes, listed newest first. Each outlook maps sell or buy zones from Fibonacci levels with entries, stops and targets; each debrief scores how precise the entries and exits were. Like a trading journal or a weekly market letter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15110a);--ink:light-dark(#17140f,#f3ecdc);--soft:light-dark(#5d5446,#bfb39b);--gold:light-dark(#e8b923,#c99a12);--goldbg:light-dark(#fff4cf,#2a2210);--line:light-dark(#e6dfcf,#3a3222)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--gold);color:#17140f}
+h1{font-size:clamp(36px,6vw,52px);line-height:1.05;font-weight:800;margin:0 0 .3em}
+h2{font-size:clamp(22px,3vw,28px);line-height:1.15;font-weight:800;margin:0 0 .4em}
+.lead{font-size:19px;max-width:60ch;margin:0}
+.week{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:stretch;padding:20px 0;border-bottom:1px solid var(--line)}
+@media(max-width:640px){.week{grid-template-columns:minmax(0,1fr)}}
+.wk{font-weight:800;font-size:22px;line-height:1.2}
+.card{display:block;padding:16px 18px;border-radius:8px;background:var(--goldbg);color:var(--ink);text-decoration:none;min-height:44px}
+a.card:hover{outline:2px solid var(--gold)}
+a.card:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.card b{display:block;font-size:18px}
+.card.wait{background:transparent;border:2px dashed var(--line);color:var(--soft)}
+p{max-width:70ch}
+.small{font-size:14px;color:var(--soft)}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Gold Weekly</h1>
+<p class="lead">An outlook every Sunday before gold opens and a debrief after each week closes. The aim is simple: get a little more precise every week, entering where we hardly lose and exiting well, at 3 to 1 or better.</p>
+</div></header>
+
+<main class="band"><div class="wrap">
+<h2>Weeks, newest first</h2>
+<div id="weeks"></div>
+<p class="small">Past pages don't change after their week. A correction is added as a dated line on the page.</p>
+</div></main>
+
+<script>
+{
+const W=[{wk:"Week of 21 Dec 2026",tag:"W52",o:{href:"weeks/2026-W52-outlook.html",t:"Outlook",d:"Sells only. Four zones above $3,651.55; news Wed 5:30 AM PT."},
+db:{t:"Debrief",d:"Due after Thursday's close (gold is closed Fri 25 Dec)."}}];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const card=c=>c.href?`<a class="card" href="${esc(c.href)}"><b>${esc(c.t)}</b>${esc(c.d)}</a>`:`<div class="card wait"><b>${esc(c.t)}</b>${esc(c.d)}</div>`;
+document.getElementById("weeks").innerHTML=W.map(w=>`<div class="week"><div class="wk">${esc(w.wk)}<div class="small">${esc(w.tag)}</div></div>${card(w.o)}${card(w.db)}</div>`).join("");
+}
+</script>
+</body>
+</html>

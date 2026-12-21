@@ -93,6 +93,7 @@ BEFORE (written before the result)
 - Level: fib or market level
   - Fib: drawn on <timeframe>, from <price> to <price>; level <23.6 / 38.2 / 50 / 61.8 / 78.6>% at <price>
   - Market level: what it is (old swing high, last week's low, ...) at <price>; the next market level beyond it (for the stop): what it is at <price>
+- Lines stacked: <n>, counting the entry's own line and one line per other move or market level within 0.07 of the daily range ($<x>) of the entry: <each, with its price>. (Owner, Sun 20 Dec 2026: confluence is recorded on every idea so the debriefs can compare stacked zones with single lines.)
 - Trigger on M5: rejection candle (shape, candle time) / break of structure (swing price broken, candle time)
 - Entry: <price> at <time>
 - Stop: <price>, past <level>. Distance $<x> = <x> of the daily range ($<ATR>)
