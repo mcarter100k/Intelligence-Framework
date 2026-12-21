@@ -99,10 +99,23 @@ evidence (log line / ledger row / notification) is cited here.
       confirms the TEST COPY arrived. Then the first message from a
       scheduled run arrives too: launchd's permission can differ from
       Terminal's, so the test alone does not prove it.
-- [ ] **GW-1: the first scheduled watcher run** (added 2026-12-18) — after
+- [x] **GW-1: the first scheduled watcher run** (added 2026-12-18) — after
       install, `logs/watcher/last_run.txt` and the page are stamped by
       launchd, at :01/:16/:31/:46 while gold is open, and not again over a
       weekend once the close is checked; the page then names the next run.
+      **CLEARED 2026-12-20** — the weekend: at 12:17 PM PT Sun 20 Dec,
+      `last_run.txt` still read "2026-12-19T10:50:43.917172Z complete" (the
+      install run, Sat 19 Dec 2:50 AM PT, "gold is closed", exit 3), and the
+      page named the next run: "runs again when gold opens, Sun 20 Dec 2026
+      3:00 PM PT"; meanwhile `launchctl print` showed the job had fired 142
+      times by 3:19 PM PT, so launchd kept firing without re-stamping.
+      The open: `logs/watcher_2026-12-20.log` has "===== gold watcher
+      2026-12-20 15:01:08 PST =====" and "15:16:07 PST" (the header
+      `scripts/scheduled_gold_watcher.sh` writes), each "complete; gold is
+      open", 0 rows written, 0 messages, exit 0; `last_run.txt` read
+      "2026-12-20T23:16:01.909712Z complete" (3:16 PM PT); the page read "Run:
+      Sun 20 Dec 2026 3:16 PM PT ... Gold is open now", last price $3,669.16
+      at the 3:15 PM PT 15-minute close; launchd last exit code 0.
 - [ ] **GW-1: the first graded record rows** (added 2026-12-18) — on or after
       Mon 4 Jan 2027 2:00 PM PT (the trend record's first line), new rows go
       to pullback_*.csv, not practice_*.csv, under RULE_SHA dc73fedfca98.
