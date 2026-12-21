@@ -48,23 +48,33 @@ Daily range (14-day average) $100.50; weekly $227.20; 4-hour $31.80; 1-hour $15.
 
 ## Sell zones, nearest first
 
+**Updated Sun 20 Dec, 11:52 PM PT** (owner: "update the page with the column"):
+fibs are now named by the move they are drawn on (the one first labelled "daily"
+is the 9–16 Dec move, the owner's 4-hour fib); the owner's daily fib (the
+November move, $4,148.71 to $3,426.81 on OANDA; $4,149.17 to $3,430.05 on the
+owner's chart) is added; every setup counts its stacked lines.
+
 Stops go past the next fib by 0.05 of the daily range ($5.03). Targets sit 0.02
 of the daily range ($2.01) before the −0.27 extension. Reward ÷ risk is after a
-$0.50 spread. Only setups of 3 to 1 or better are listed.
+$0.50 spread. Only setups of 3 to 1 or better are listed. **Lines stacked**
+counts the entry's own line plus one line per other move or market level within
+0.07 of the daily range ($7.04), one per move. Stacking is untested (a single
+fib line did no better than the prices beside it, R58).
 
-| Zone | Sell at | What it is | Stop | Target | Risk | Reward ÷ risk |
-|---|---|---|---|---|---|---|
-| 1 | $3,667.13 | 30-min 50% | $3,677.63 | $3,633.45 | $10.49 | 3.16 |
-| 1 | $3,672.60 | 30-min 61.8% (4-hour 50% $3,673.53 beside it) | $3,685.42 | $3,633.45 | $12.81 | 3.02 |
-| 1 | $3,680.39 | 30-min 78.6% | $3,695.34 | $3,633.45 | $14.94 | 3.11 |
-| 2 | $3,699.71 | 4-hour 78.6% | $3,724.33 | $3,605.05 | $24.62 | 3.83 |
-| 2 | $3,705.60 | Daily 38.2% | $3,739.04 | $3,550.66 | $33.43 | 4.62 |
-| 3 | $3,719.30 | Ceiling: last week's lower highs (market level) | $3,752.68 | $3,615.66 | $33.38 | 3.09 |
-| 3 | $3,726.70 | Ceiling top | $3,752.68 | $3,615.66 | $25.99 | 4.25 |
-| 4 | $3,734.01 | Daily 50% | $3,767.44 | $3,550.66 | $33.43 | 5.47 |
+| Zone | Sell at | What it is | Stacked | Stacks with | Stop | Target | Risk | Reward ÷ risk |
+|---|---|---|---|---|---|---|---|---|
+| 1 | $3,667.13 | Sunday 30-min fib 50% | 3 | 9–16 Dec 23.6% $3,670.46; 17–18 Dec 38.2% $3,662.73 | $3,677.63 | $3,633.45 | $10.49 | 3.16 |
+| 1 | $3,672.60 | Sunday 30-min fib 61.8% | 3 | 9–16 Dec 23.6% $3,670.46; 17–18 Dec 50% $3,673.53 | $3,685.42 | $3,633.45 | $12.81 | 3.02 |
+| 1 | $3,680.39 | Sunday 30-min fib 78.6% | 2 | 17–18 Dec 61.8% $3,684.33 | $3,695.34 | $3,633.45 | $14.94 | 3.11 |
+| 2 | $3,699.71 | 17–18 Dec fib (4-hour) 78.6% | 3 | November 38.2% $3,702.57; 9–16 Dec 38.2% $3,705.60 | $3,724.33 | $3,605.05 | $24.62 | 3.83 |
+| 2 | $3,702.57 | November fib (owner's daily) 38.2% | 3 | 17–18 Dec 78.6% $3,699.71; 9–16 Dec 38.2% $3,705.60 | $3,792.78 | $3,233.90 | $90.21 (0.90 day) | 5.19 |
+| 2 | $3,705.60 | 9–16 Dec fib (owner's 4-hour) 38.2% | 3 | November 38.2% $3,702.57; 17–18 Dec 78.6% $3,699.71 | $3,739.04 | $3,550.66 | $33.43 | 4.62 |
+| 3 | $3,719.30 | Ceiling: Thu 17 Dec lower high | 1 | nothing within $7 | $3,752.68 | $3,615.66 | $33.38 | 3.09 |
+| 3 | $3,726.70 | Ceiling top: Tue 15 Dec lower high | 1 | nothing within $7 | $3,752.68 | $3,615.66 | $25.99 | 4.25 |
+| 4 | $3,734.01 | 9–16 Dec fib (owner's 4-hour) 50% | 1 | nothing within $7 | $3,767.44 | $3,550.66 | $33.43 | 5.47 |
 
-Not offered (under 3 to 1): 30-min 23.6% (1.78) and 38.2% (2.64); 4-hour 23.6%
-(2.38); daily 23.6% (2.97).
+Not offered (under 3 to 1): 30-min 23.6% (1.78) and 38.2% (2.64); 17–18 Dec
+23.6% (2.38); 9–16 Dec 23.6% (2.97).
 
 Zone 1's setups pay just over 3 to 1 on a $0.50 spread. A wider spread at the
 broker can take them under 3.
@@ -80,7 +90,7 @@ bounce by the watcher's frozen rule; the watcher works out the prices (W52 plan)
 - 4-hour fib at 38.2%: tested (R53/R54). An entry trigger did no better than an
   order resting at the level. On the 12-month trend's side the rule looked good
   on prices already seen (R64: +0.41 R overall; sells only +0.08 R). Not proven.
-- Daily and 30-minute fibs, the other fib levels and the ceiling: **judgement,
+- The other fibs, the other fib levels, the ceiling and stacking: **judgement,
   untested.** The trade log and the debriefs are how they get measured.
 
 ## What cancels the plan

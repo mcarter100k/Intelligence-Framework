@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gold outlook W52</title>
-<meta name="claude:search" content="A weekly gold (XAU/USD) trading outlook for the week of 21 December 2026. It shows a price ladder with sell zones from Fibonacci levels on the daily, 4-hour and 30-minute charts, each with entry, stop, target and reward-to-risk, plus the week's news, what cancels the plan and position sizes in dollars. Part of a weekly gold book of outlooks and debriefs.">
+<meta name="claude:search" content="A weekly gold (XAU/USD) trading outlook for the week of 21 December 2026. It shows a price ladder with sell zones from Fibonacci levels on several moves, each with entry, stop, target, reward-to-risk and how many lines stack there, plus the week's news, what cancels the plan and position sizes in dollars. Part of a weekly gold book of outlooks and debriefs.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -36,6 +36,7 @@ th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);verti
 th{font-weight:600;color:var(--soft)}
 td.n,th.n{text-align:right;white-space:nowrap}
 .scroll{overflow-x:auto}
+.cnt{display:inline-block;min-width:1.9em;text-align:center;font-weight:800;border-radius:4px;border:2px solid var(--ink)}.cnt.c3{background:var(--ink);color:var(--bg)}
 .z{display:inline-block;min-width:1.8em;text-align:center;font-weight:800;border-radius:4px;background:var(--gold);color:#17140f}
 .sizes{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
 .sizes button{font:600 16px Archivo,system-ui,sans-serif;min-height:44px;padding:0 16px;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:6px;cursor:pointer}
@@ -56,6 +57,7 @@ footer{border-top:1px solid var(--line)}
 <h1>Gold outlook: sells only, wait for the bounce</h1>
 <p class="lead">Week of Mon 21 Dec 2026. Every timeframe points down. Gold sits in the middle of its range, so we wait for a bounce up into a sell zone and do nothing in between.</p>
 <p class="meta">Written Sun 20 Dec 2026, 11:09 PM PT. Prices are OANDA mid in US dollars; times are Pacific.</p>
+<p class="meta"><b>Updated Sun 20 Dec, 11:52 PM PT:</b> the fibs are now named by the move they are drawn on (the one labelled "daily" before is the 9–16 Dec move, your 4-hour fib); the owner's daily fib (the November move) is added to zone 2; every setup shows how many lines stack near it.</p>
 </div></header>
 
 <section class="band"><div class="wrap hero">
@@ -67,7 +69,7 @@ footer{border-top:1px solid var(--line)}
 <h2>The plan in four lines</h2>
 <ul>
 <li><b>Side:</b> sell only. Monthly, weekly, daily, 4-hour, 1-hour and 30-minute all point down.</li>
-<li><b>Where:</b> four zones above price, nearest first. Every setup pays at least 3 to 1.</li>
+<li><b>Where:</b> four zones above price, nearest first. Every setup pays at least 3 to 1. Zone 2 is the cleanest stack: three different moves point to about $3,703.</li>
 <li><b>Off:</b> a 4-hour close above $3,747.66 cancels zones 1 to 3.</li>
 <li><b>News:</b> Wed 23 Dec, 5:30 AM PT. Gold is closed Fri 25 Dec.</li>
 </ul>
@@ -81,7 +83,7 @@ footer{border-top:1px solid var(--line)}
 </div>
 <div>
 <h2>Tonight's example: one bounce, three entries</h2>
-<p class="small">4-hour fib from $3,719.30 (Thu 17 Dec 10 AM) down to $3,627.76 (Fri 18 Dec 7 AM). Sunday's bounce reached $3,690.31 at 5:00 PM.</p>
+<p class="small">The 17–18 Dec fib (4-hour), from $3,719.30 (Thu 17 Dec 10 AM) down to $3,627.76 (Fri 18 Dec 7 AM). Sunday's bounce reached $3,690.31 at 5:00 PM.</p>
 <div class="steps" id="example"></div>
 <p class="small">On this bounce the deeper level held. One example.</p>
 </div>
@@ -95,13 +97,14 @@ footer{border-top:1px solid var(--line)}
 
 <section class="band alt"><div class="wrap">
 <h2>Sell zones, nearest first</h2>
+<p><b>Lines stacked</b> counts how many different moves or market levels put a line within $7 (0.07 of a day's range) of the entry, this one included, one line per move. Whether stacked lines hold price better than a single line is <b>untested</b>; a single fib line did no better than the prices beside it (R58). Your debriefs and a test now being planned will measure it.</p>
 <p>Stop: past the next fib by $5.03 (0.05 of a day's range). Target: $2.01 before the −0.27 extension. Reward ÷ risk is after a $0.50 spread.</p>
 <div class="sizes" role="group" aria-label="Position size">
 <button type="button" id="s1" data-oz="1" aria-pressed="true">0.01 lot</button>
 <button type="button" id="s2" data-oz="2" aria-pressed="false">0.02 lot</button>
 <button type="button" id="s3" data-oz="3" aria-pressed="false">0.03 lot</button>
 </div>
-<div class="scroll"><table class="stack"><thead><tr><th>Zone</th><th class="n">Sell at</th><th>What it is</th><th class="n">Stop</th><th class="n">Target</th><th class="n">Reward ÷ risk</th><th class="n">Lose if stopped</th><th class="n">Make at target</th></tr></thead><tbody id="zones"></tbody></table></div>
+<div class="scroll"><table class="stack"><thead><tr><th>Zone</th><th class="n">Sell at</th><th class="n">Lines stacked</th><th>What it is</th><th class="n">Stop</th><th class="n">Target</th><th class="n">Reward ÷ risk</th><th class="n">Lose if stopped</th><th class="n">Make at target</th></tr></thead><tbody id="zones"></tbody></table></div>
 <p class="small">Dollar columns assume 1.00 lot = 100 ounces; check the contract size in your platform. Not offered, under 3 to 1: 30-minute 23.6% (1.78) and 38.2% (2.64), 4-hour 23.6% (2.38), daily 23.6% (2.97).</p>
 <ul>
 <li>Zone 1 pays just over 3 to 1 on a $0.50 spread. A wider spread at your broker can take it under 3.</li>
@@ -115,7 +118,7 @@ footer{border-top:1px solid var(--line)}
 <h2>Tested or judgement</h2>
 <ul>
 <li><b>4-hour fib at 38.2%:</b> tested. A candle trigger did no better than an order resting at the level (R53, R54). On the trend's side it looked good on prices already seen (R64: +0.41 times the risk overall; sells alone +0.08). Not proven.</li>
-<li><b>Daily and 30-minute fibs, other fib levels, the ceiling:</b> judgement, untested. Your trade log and the debriefs measure them.</li>
+<li><b>The other fibs, other fib levels, the ceiling, and stacking:</b> judgement, untested. Your trade log and the debriefs measure them.</li>
 </ul>
 </div>
 <div>
@@ -145,14 +148,15 @@ footer{border-top:1px solid var(--line)}
 {
 const NOW=3651.55,CANCEL=3747.66,FLOOR=3613.65;
 const Z=[
-{z:1,e:3667.13,w:"30-min 50%",s:3677.63,t:3633.45,rr:3.16},
-{z:1,e:3672.60,w:"30-min 61.8% (4-hour 50% $3,673.53 beside it)",s:3685.42,t:3633.45,rr:3.02},
-{z:1,e:3680.39,w:"30-min 78.6%",s:3695.34,t:3633.45,rr:3.11},
-{z:2,e:3699.71,w:"4-hour 78.6%",s:3724.33,t:3605.05,rr:3.83},
-{z:2,e:3705.60,w:"Daily 38.2%",s:3739.04,t:3550.66,rr:4.62},
-{z:3,e:3719.30,w:"Ceiling: last week's lower highs",s:3752.68,t:3615.66,rr:3.09},
-{z:3,e:3726.70,w:"Ceiling top",s:3752.68,t:3615.66,rr:4.25},
-{z:4,e:3734.01,w:"Daily 50%",s:3767.44,t:3550.66,rr:5.47}];
+{z:1,e:3667.13,w:"Sunday 30-min fib 50%",s:3677.63,t:3633.45,rr:3.16,c:3,k:"9–16 Dec fib 23.6% $3,670.46; 17–18 Dec fib 38.2% $3,662.73"},
+{z:1,e:3672.60,w:"Sunday 30-min fib 61.8%",s:3685.42,t:3633.45,rr:3.02,c:3,k:"9–16 Dec fib 23.6% $3,670.46; 17–18 Dec fib 50% $3,673.53"},
+{z:1,e:3680.39,w:"Sunday 30-min fib 78.6%",s:3695.34,t:3633.45,rr:3.11,c:2,k:"17–18 Dec fib 61.8% $3,684.33"},
+{z:2,e:3699.71,w:"17–18 Dec fib (4-hour) 78.6%",s:3724.33,t:3605.05,rr:3.83,c:3,k:"November fib 38.2% $3,702.57; 9–16 Dec fib 38.2% $3,705.60"},
+{z:2,e:3702.57,w:"November fib (your daily) 38.2%",s:3792.78,t:3233.90,rr:5.19,c:3,k:"17–18 Dec fib 78.6% $3,699.71; 9–16 Dec fib 38.2% $3,705.60. Wide stop: $90.21, 0.90 of a day"},
+{z:2,e:3705.60,w:"9–16 Dec fib (your 4-hour) 38.2%",s:3739.04,t:3550.66,rr:4.62,c:3,k:"November fib 38.2% $3,702.57; 17–18 Dec fib 78.6% $3,699.71"},
+{z:3,e:3719.30,w:"Ceiling: Thu 17 Dec lower high",s:3752.68,t:3615.66,rr:3.09,c:1,k:"nothing else within $7"},
+{z:3,e:3726.70,w:"Ceiling top: Tue 15 Dec lower high",s:3752.68,t:3615.66,rr:4.25,c:1,k:"nothing else within $7"},
+{z:4,e:3734.01,w:"9–16 Dec fib (your 4-hour) 50%",s:3767.44,t:3550.66,rr:5.47,c:1,k:"nothing else within $7"}];
 const TD=[["Monthly","Down","Lower high $4,697.11 (August) after the January top $5,602.23"],
 ["Weekly","Down","Lower high $4,148.71 (week of 9 Nov), lower low $3,426.81 (week of 23 Nov)"],
 ["Daily","Down","Lower high $3,854.38 (Wed 9 Dec); low since $3,613.65 (Wed 16 Dec)"],
@@ -171,7 +175,7 @@ $("td").innerHTML=TD.map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b></td><td>${r[
 $("cal").innerHTML=CAL.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
 $("example").innerHTML=EX.map(r=>`<div class="step"><div>${r[0]}</div><div class="bar ${r[2]}" style="width:${r[3]}%">${r[1]}</div></div>`).join("");
 let oz=1;
-const rows=()=>{$("zones").innerHTML=Z.map(r=>{const risk=r.s-r.e,rew=r.e-r.t-0.5;return `<tr><td><span class="z">${r.z}</span></td><td class="n"><b>${f(r.e)}</b></td><td>${r.w}</td><td class="n">${f(r.s)}</td><td class="n">${f(r.t)}</td><td class="n">${r.rr.toFixed(2)}</td><td class="n">${d0(risk*oz)}</td><td class="n">${d0(rew*oz)}</td></tr>`}).join("")};
+const rows=()=>{$("zones").innerHTML=Z.map(r=>{const risk=r.s-r.e,rew=r.e-r.t-0.5;return `<tr><td><span class="z">${r.z}</span></td><td class="n"><b>${f(r.e)}</b></td><td class="n"><span class="cnt c${r.c}">${r.c}</span></td><td>${r.w}<div class="small">Stacks with: ${r.k}</div></td><td class="n">${f(r.s)}</td><td class="n">${f(r.t)}</td><td class="n">${r.rr.toFixed(2)}</td><td class="n">${d0(risk*oz)}</td><td class="n">${d0(rew*oz)}</td></tr>`}).join("")};
 rows();
 for(const b of document.querySelectorAll(".sizes button"))b.addEventListener("click",()=>{oz=+b.dataset.oz;for(const x of document.querySelectorAll(".sizes button"))x.setAttribute("aria-pressed",x===b);rows()});
 const svg=$("ladder");
