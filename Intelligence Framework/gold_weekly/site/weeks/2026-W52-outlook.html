@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gold outlook W52</title>
+<meta name="claude:search" content="A weekly gold (XAU/USD) trading outlook for the week of 21 December 2026. It shows a price ladder with sell zones from Fibonacci levels on the daily, 4-hour and 30-minute charts, each with entry, stop, target and reward-to-risk, plus the week's news, what cancels the plan and position sizes in dollars. Part of a weekly gold book of outlooks and debriefs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15110a);--ink:light-dark(#17140f,#f3ecdc);--soft:light-dark(#5d5446,#bfb39b);--gold:light-dark(#e8b923,#c99a12);--goldbg:light-dark(#fff4cf,#2a2210);--sell:light-dark(#c62828,#ff6b5e);--tgt:light-dark(#0b6e6e,#5fd0c8);--line:light-dark(#e6dfcf,#3a3222)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--gold);color:#17140f}
+header a{color:#17140f;font-weight:600}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:800;margin:.3em 0 .2em}
+h2{font-size:clamp(22px,3vw,30px);line-height:1.15;font-weight:800;margin:0 0 .5em}
+p{max-width:70ch}
+.lead{font-size:19px;max-width:60ch;margin:0}
+.meta{font-size:14px;margin:.8em 0 0}
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+#ladder{width:100%;height:clamp(420px,62vh,620px);display:block}
+.now{font-size:clamp(36px,6vw,56px);font-weight:800;line-height:1}
+.alt{background:var(--goldbg)}
+.steps{display:grid;gap:10px;margin-top:12px}
+.step{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:12px;align-items:center}
+.bar{height:30px;border-radius:4px;display:flex;align-items:center;padding:0 10px;font-size:14px;font-weight:600;color:#fff;white-space:nowrap}
+.loss{background:var(--sell)}.win{background:var(--tgt)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--soft)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.z{display:inline-block;min-width:1.8em;text-align:center;font-weight:800;border-radius:4px;background:var(--gold);color:#17140f}
+.sizes{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
+.sizes button{font:600 16px Archivo,system-ui,sans-serif;min-height:44px;padding:0 16px;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:6px;cursor:pointer}
+.sizes button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--sell);outline-offset:2px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:clamp(20px,4vw,48px)}
+.tag{font-weight:800;color:var(--sell)}
+ul{padding-left:1.2em}li{margin:.3em 0;max-width:70ch}
+.small{font-size:14px;color:var(--soft)}
+footer{border-top:1px solid var(--line)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<a href="../index.html">All weeks</a>
+<h1>Gold outlook: sells only, wait for the bounce</h1>
+<p class="lead">Week of Mon 21 Dec 2026. Every timeframe points down. Gold sits in the middle of its range, so we wait for a bounce up into a sell zone and do nothing in between.</p>
+<p class="meta">Written Sun 20 Dec 2026, 11:09 PM PT. Prices are OANDA mid in US dollars; times are Pacific.</p>
+</div></header>
+
+<section class="band"><div class="wrap hero">
+<svg id="ladder" role="img" aria-label="Price ladder: gold now at 3,651.55, sell zones above from 3,667 to 3,734, cancel line at 3,747.66, targets below"></svg>
+<div>
+<div class="small">Gold now</div>
+<div class="now">$3,651.55</div>
+<p>The nearest sell zone is <b>$16 above</b>. The floor at $3,613.65 is <b>$38 below</b>.</p>
+<h2>The plan in four lines</h2>
+<ul>
+<li><b>Side:</b> sell only. Monthly, weekly, daily, 4-hour, 1-hour and 30-minute all point down.</li>
+<li><b>Where:</b> four zones above price, nearest first. Every setup pays at least 3 to 1.</li>
+<li><b>Off:</b> a 4-hour close above $3,747.66 cancels zones 1 to 3.</li>
+<li><b>News:</b> Wed 23 Dec, 5:30 AM PT. Gold is closed Fri 25 Dec.</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band alt"><div class="wrap cols">
+<div>
+<h2>Last week's lesson: let price come to you</h2>
+<p>The sell taken in the middle of the range on Mon 14 Dec (Call 3a, at market) was stopped the next morning when gold bounced to $3,723.64, a loss of about 1 times the risk. This week we only sell at a level. One example, not proof.</p>
+</div>
+<div>
+<h2>Tonight's example: one bounce, three entries</h2>
+<p class="small">4-hour fib from $3,719.30 (Thu 17 Dec 10 AM) down to $3,627.76 (Fri 18 Dec 7 AM). Sunday's bounce reached $3,690.31 at 5:00 PM.</p>
+<div class="steps" id="example"></div>
+<p class="small">On this bounce the deeper level held. One example.</p>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>The picture, top down</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Timeframe</th><th>Direction</th><th>Last high and low</th></tr></thead><tbody id="td"></tbody></table></div>
+<p class="small">Normal ranges lately: a day $100.50, a week $227.20, a 4-hour candle $31.80, an hour $15.10.</p>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>Sell zones, nearest first</h2>
+<p>Stop: past the next fib by $5.03 (0.05 of a day's range). Target: $2.01 before the −0.27 extension. Reward ÷ risk is after a $0.50 spread.</p>
+<div class="sizes" role="group" aria-label="Position size">
+<button type="button" id="s1" data-oz="1" aria-pressed="true">0.01 lot</button>
+<button type="button" id="s2" data-oz="2" aria-pressed="false">0.02 lot</button>
+<button type="button" id="s3" data-oz="3" aria-pressed="false">0.03 lot</button>
+</div>
+<div class="scroll"><table class="stack"><thead><tr><th>Zone</th><th class="n">Sell at</th><th>What it is</th><th class="n">Stop</th><th class="n">Target</th><th class="n">Reward ÷ risk</th><th class="n">Lose if stopped</th><th class="n">Make at target</th></tr></thead><tbody id="zones"></tbody></table></div>
+<p class="small">Dollar columns assume 1.00 lot = 100 ounces; check the contract size in your platform. Not offered, under 3 to 1: 30-minute 23.6% (1.78) and 38.2% (2.64), 4-hour 23.6% (2.38), daily 23.6% (2.97).</p>
+<ul>
+<li>Zone 1 pays just over 3 to 1 on a $0.50 spread. A wider spread at your broker can take it under 3.</li>
+<li>If orders rest in more than one zone, one strong bounce can fill them all. Decide the week's total risk first (judgement).</li>
+<li><b>If the floor breaks instead:</b> after a 4-hour close below $3,613.65, sell the bounce by the watcher's rule. The watcher works out the prices.</li>
+</ul>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+<div>
+<h2>Tested or judgement</h2>
+<ul>
+<li><b>4-hour fib at 38.2%:</b> tested. A candle trigger did no better than an order resting at the level (R53, R54). On the trend's side it looked good on prices already seen (R64: +0.41 times the risk overall; sells alone +0.08). Not proven.</li>
+<li><b>Daily and 30-minute fibs, other fib levels, the ceiling:</b> judgement, untested. Your trade log and the debriefs measure them.</li>
+</ul>
+</div>
+<div>
+<h2>What cancels the plan</h2>
+<ul>
+<li><span class="tag">4-hour close above $3,747.66:</span> zones 1 to 3 are off. Reassess.</li>
+<li><span class="tag">Daily close above $3,854.38:</span> stop selling and stand aside.</li>
+</ul>
+<h2>Before you trade</h2>
+<p>Compare your broker's gold price with OANDA's and shift every level by the difference. No real-money trade before risk limits are in code (AGENTS.md).</p>
+</div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>The week's calendar</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>When</th><th>What</th></tr></thead><tbody id="cal"></tbody></table></div>
+<p>There's no numbers message for PCE or GDP: the release job covers jobs, CPI and the Fed only. After 5:30 AM data, gold stayed unusually wild until about 6:05 AM in the jobs and CPI measurements (R57). Decide before Wednesday whether resting orders stay on through the release.</p>
+</div></section>
+
+<footer class="band"><div class="wrap">
+<h2>What Thursday's debrief will measure</h2>
+<p>For each zone: did it fill, how far gold went against the entry before it worked (as a share of the stop), how much the move gave after the exit, dollars against the $100 to $300 goal, and one lesson for next week.</p>
+<p class="small">Sources: swing prices from the framework's markup tool and a fib script on daily, 4-hour and 30-minute candles, run read-only at 11:09 PM PT. Full working: markups/2026-W52_gold.md and gold_weekly/2026-W52-outlook.md in the project.</p>
+</div></footer>
+
+<script>
+{
+const NOW=3651.55,CANCEL=3747.66,FLOOR=3613.65;
+const Z=[
+{z:1,e:3667.13,w:"30-min 50%",s:3677.63,t:3633.45,rr:3.16},
+{z:1,e:3672.60,w:"30-min 61.8% (4-hour 50% $3,673.53 beside it)",s:3685.42,t:3633.45,rr:3.02},
+{z:1,e:3680.39,w:"30-min 78.6%",s:3695.34,t:3633.45,rr:3.11},
+{z:2,e:3699.71,w:"4-hour 78.6%",s:3724.33,t:3605.05,rr:3.83},
+{z:2,e:3705.60,w:"Daily 38.2%",s:3739.04,t:3550.66,rr:4.62},
+{z:3,e:3719.30,w:"Ceiling: last week's lower highs",s:3752.68,t:3615.66,rr:3.09},
+{z:3,e:3726.70,w:"Ceiling top",s:3752.68,t:3615.66,rr:4.25},
+{z:4,e:3734.01,w:"Daily 50%",s:3767.44,t:3550.66,rr:5.47}];
+const TD=[["Monthly","Down","Lower high $4,697.11 (August) after the January top $5,602.23"],
+["Weekly","Down","Lower high $4,148.71 (week of 9 Nov), lower low $3,426.81 (week of 23 Nov)"],
+["Daily","Down","Lower high $3,854.38 (Wed 9 Dec); low since $3,613.65 (Wed 16 Dec)"],
+["4-hour","Down","Lower highs $3,747.66, $3,726.70, $3,719.30; low $3,613.65"],
+["1-hour","Down","New lower high $3,690.31 (Sun 20 Dec 5 PM), under $3,719.30"],
+["30-minute","Down","$3,690.31 (5:00 PM) down to $3,643.96 (7:00 PM)"]];
+const CAL=[["Mon 21 to Wed 23 Dec","Normal hours; closed 2:00 to 3:00 PM PT daily"],
+["Wed 23 Dec, 5:30 AM PT","Core PCE prices, month on month (forecast 0.2%, last 0.3%) and final GDP, quarter on quarter (4.3%, 4.3%)"],
+["Thu 24 Dec","Hours not verified for OANDA gold; expect an early close. Debrief after the close"],
+["Fri 25 Dec","Closed for Christmas"]];
+const EX=[["38.2% at $3,662.73","Stopped at $3,678.55","loss",100],["50% at $3,673.53","Stopped at $3,689.35, by 96 cents","loss",100],["61.8% at $3,684.33","About $33 ahead at $3,651.55","win",100]];
+const $=i=>document.getElementById(i);
+const f=n=>"$"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const d0=n=>"$"+Math.round(n).toLocaleString("en-US");
+$("td").innerHTML=TD.map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b></td><td>${r[2]}</td></tr>`).join("");
+$("cal").innerHTML=CAL.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
+$("example").innerHTML=EX.map(r=>`<div class="step"><div>${r[0]}</div><div class="bar ${r[2]}" style="width:${r[3]}%">${r[1]}</div></div>`).join("");
+let oz=1;
+const rows=()=>{$("zones").innerHTML=Z.map(r=>{const risk=r.s-r.e,rew=r.e-r.t-0.5;return `<tr><td><span class="z">${r.z}</span></td><td class="n"><b>${f(r.e)}</b></td><td>${r.w}</td><td class="n">${f(r.s)}</td><td class="n">${f(r.t)}</td><td class="n">${r.rr.toFixed(2)}</td><td class="n">${d0(risk*oz)}</td><td class="n">${d0(rew*oz)}</td></tr>`}).join("")};
+rows();
+for(const b of document.querySelectorAll(".sizes button"))b.addEventListener("click",()=>{oz=+b.dataset.oz;for(const x of document.querySelectorAll(".sizes button"))x.setAttribute("aria-pressed",x===b);rows()});
+const svg=$("ladder");
+const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+const lo=3540,hi=3775,L=64,R=Math.max(150,W*0.36),y=p=>12+(hi-p)/(hi-lo)*(H-24);
+const cs=getComputedStyle(document.documentElement);
+let s=`<rect x="${L}" y="0" width="${W-L-R}" height="${H}" fill="var(--goldbg)"/>`;
+for(let p=3550;p<=3770;p+=25)s+=`<line x1="${L}" x2="${W-R}" y1="${y(p)}" y2="${y(p)}" stroke="var(--line)"/><text x="${L-8}" y="${y(p)+4}" font-size="12" text-anchor="end" fill="var(--soft)">${p.toLocaleString("en-US")}</text>`;
+const zb=[[1,3667.13,3680.39],[2,3699.71,3705.60],[3,3719.30,3726.70],[4,3734.01,3734.01]];
+for(const [z,a,b] of zb){const t=y(Math.max(a,b))-4,h=Math.max(8,y(Math.min(a,b))-y(Math.max(a,b))+8);
+s+=`<rect x="${L}" y="${t}" width="${W-L-R}" height="${h}" fill="var(--sell)" opacity=".85" rx="3"/><text x="${W-R+8}" y="${t+h/2+5}" font-size="14" font-weight="800" fill="var(--sell)">Zone ${z}: ${d0(a)}${b!==a?"–"+d0(b):""}</text>`}
+const ln=(p,c,lab,dash)=>s+=`<line x1="${L}" x2="${W-R}" y1="${y(p)}" y2="${y(p)}" stroke="${c}" stroke-width="2" ${dash?'stroke-dasharray="6 5"':''}/><text x="${W-R+8}" y="${y(p)+5}" font-size="13" fill="${c}">${lab}</text>`;
+ln(CANCEL,"var(--ink)","Cancel above "+d0(CANCEL),1);
+ln(FLOOR,"var(--ink)","Floor "+d0(FLOOR),1);
+ln(3633.45,"var(--tgt)","Target zone 1 "+d0(3633.45),1);
+ln(3550.66,"var(--tgt)","Daily target "+d0(3550.66),1);
+s+=`<line x1="${L}" x2="${W-R}" y1="${y(NOW)}" y2="${y(NOW)}" stroke="var(--gold)" stroke-width="5"/><circle cx="${W-R}" cy="${y(NOW)}" r="7" fill="var(--gold)" stroke="var(--ink)" stroke-width="2"/><text x="${W-R+14}" y="${y(NOW)+5}" font-size="15" font-weight="800" fill="var(--ink)">Now ${f(NOW)}</text>`;
+svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=s};
+const ro=new ResizeObserver(draw);ro.observe(svg);
+}
+</script>
+</body>
+</html>
