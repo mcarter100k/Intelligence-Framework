@@ -1,6 +1,6 @@
 # Spec CNF-1: do stacked lines turn gold more often, and more precisely, than a single line? (descriptive pre-registration draft)
 
-**Status: DRAFT rev 0, Mon 21 Dec 2026. Not frozen. Counts step run Mon 21 Dec 2026, 9:00 AM PT (§8.1 below): every primary cell is INSUFFICIENT, so by §8 the study stops at "too few stacked touches to test" unless the owner decides otherwise. No trade, overshoot or hold has been computed.**
+**Status: CLOSED Mon 21 Dec 2026 at the counts step (R66): INSUFFICIENT, "too few stacked touches to test".** Owner: "yes, close it, log it and merge and push". The counts step (§8.1 below) found every primary cell INSUFFICIENT, so by §8 the study stopped. No trade, overshoot or hold was computed, no independent review or freeze took place, and this spec is never run. A later question about stacking is a new spec with a new id.
 - **Owner request, Sun 20 Dec 2026:** "let's test the confluence", then, asked
   whether stacking helps entries: "does the conflicts help with precision on
   entry", then "yes, write the test plan with the precision measure".

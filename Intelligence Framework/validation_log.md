@@ -4743,3 +4743,44 @@ counted, not named.
 run`, Fri 18 Dec 12:56 AM PT: project files UNCHANGED (verified by hash); PRACTICE side short; 6 orders, 6 trade rows, 1 check; 0
 messages (first run: everything is history); the open sell filled $3,722.89 Fri 11 Dec 1:15 AM PT; total +1.09 R; page shows the new
 open-market wording. Pending live: see GW-1 items in PENDING LIVE CONFIRMATION.
+
+## 2026-12-21 — CNF-1 CLOSED (R66): too few stacked touches to test (INSUFFICIENT at the counts step)
+
+**Owner, Sun 20 Dec 2026:** "let's test the confluence", "does the conflicts help with precision on entry", "yes, write the
+test plan with the precision measure". **Mon 21 Dec:** "yes, merge and push both and run the counting step", then "yes, close
+it, log it and merge and push".
+
+**What was asked.** At a touched fib line, does a stack of 3 or more lines (other moves' fibs on the daily, 4-hour, 1-hour and
+30-minute charts, plus unbroken daily and 4-hour swing levels, within 0.07 of a day's range) do better than a single line, on the
+owner's 3-to-1 trade and on how far price overshoots the line, by more than shifted (x ± 6) lines do? Spec
+`docs/specs/gold_confluence_spec.md` rev 0 (draft, never frozen).
+
+**The counts step** (§8.1 of the spec, the full record): `scripts/reality_run.py --no-env --code <worktree> script
+studies/pullbacks_and_fibs/gold_confluence_study.py counts ~/intel_study_archives`, Mon 21 Dec 9:00 AM PT. Exit 0, stderr
+empty, project files UNCHANGED (verified by hash). No trade, overshoot or hold was computed. STUDY 2006–2013 with the approved
+weekend rule; USED 2021–2026; the sealed years were not read.
+
+- About 1 STUDY touch in 14 has a 3-or-more stack (382 of 5,402). At the primary levels: 4-hour 51 of 706, 1-hour 119 of 1,540,
+  30-minute 208 of 2,946.
+- Weeks with a 3-or-more stack on the real lines, 38.2 / 50 / 61.8 / 78.6 (20 needed at each): 4-hour 10 / 15 / 18 / 8 (both
+  outcomes); 1-hour 14 / 35 / 28 / 22 (trade) and 18 / 38 / 32 / 26 (precision); 30-minute 5 / 31 / 28 / 41 and 9 / 43 / 49 / 76.
+- **All six primary cells are INSUFFICIENT on the real lines alone.** By the spec's §8 the study stops: "too few stacked touches
+  to test". USED is thinner (4-hour 1 / 2 / 3 / 1).
+
+**Verdict: INSUFFICIENT (R66).** This says nothing about whether stacking works: on this data the question cannot be answered.
+The owner's trade log line "Lines stacked" (added 20 Dec 2026) measures it forward. Opening the sealed years is not proposed
+(M40).
+
+**Checks.** 26 tests (`tests/test_gold_confluence.py`); 13 of 13 planted faults caught after one weak test was fixed (its planted
+low also reached the level itself). Three random real 1-hour stacked touches listed with their sources and checked by hand: each
+had exactly two other sources within the tolerance. Suite in the worktree: 2006 passed, 13 skipped, 3 deselected, RC 0, 0 ALERT.
+
+**Rulings at the counts step** (spec §8.1): the weekend-rule loading; one source per move (the same move on two charts counts
+once); market levels take the touch's side; a bar closes at the next bar's open; shifted stops past the next shifted line.
+**Found on the way, for any new spec:** the shifted-line trade at 72.6 has its stop past the origin, so few qualify (1-hour 153 of
+612 against 505 of 558 at 78.6); moves sharing an extreme with a different origin count separately; R58 §3.4's "rally windows on
+one timeframe never overlap" does not hold for live lines.
+
+**A slip, caught before commit:** three figures in the spec's first record were written by eye (a share of "1 in 10", a 1-hour
+total of 1,407 and qualifying counts read from one column). They were recomputed from the run's output and corrected before the
+commit.

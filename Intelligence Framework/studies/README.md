@@ -74,7 +74,7 @@ times for 2006–2013.
 | R58, GFH-1 (2026-12-09) | Do pullbacks hold at Fibonacci levels more than at the prices next to them? | `gold_fib_holds_study.py`, `_result.md`, `_mutants.py` | Descriptive: no, they do not |
 | R64, GPF-4 (2026-12-17) | The owner's pullback only on the 12-month trend's side, two ways out | `gold_fib_with_trend_study.py`, `_result.md`, `_mutants.py` | GO ON, both ways (a screen on prices already seen): not ruled out, not proven |
 | R59, GFH-2 (2026-12-09) | GFH-1 again on weekend-corrected bars | `gold_fib_holds_v2_study.py`, `_result.md`, `_mutants.py` | R58 stands |
-| CNF-1 counts (2026-12-21) | Do stacked lines turn gold more often, or more precisely, than a single line? | `gold_confluence_study.py` (counts step only); record in `docs/specs/gold_confluence_spec.md` §8.1 | Stopped at the counts step: every primary cell INSUFFICIENT (too few stacked touches to test) |
+| R66, CNF-1 (2026-12-21) | Do stacked lines turn gold more often, or more precisely, than a single line? | `gold_confluence_study.py` (counts step only); record in `docs/specs/gold_confluence_spec.md` §8.1 | INSUFFICIENT: too few stacked touches to test; closed at the counts step, no outcome measured |
 
 ## lower_timeframe_structure/: 4-hour breaks entered on smaller charts
 
