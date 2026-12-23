@@ -370,6 +370,25 @@ checked. The data runs (the scores, the snapshot, the account check) finished at
 1:02 PM PT, and Call 4 was committed at 1:08 PM PT (48de07c), not "about 1:10"
 or "about 1:30 PM PT". Gold was closed throughout, so no price or number changes.
 
+### Score for 4c, Wed 23 Dec 2026, 12:05 AM PT
+
+From OANDA 15-minute mid candles (220 candles, Sun 20 Dec 3:00 PM PT open
+$3,662.58 to the Tue 22 Dec 11:45 PM PT candle), via `reality_run.py`, project
+unchanged by hash; scratch script `score4c.py` (not in the repo).
+
+- **$3,613.65 traded first:** the Mon 21 Dec 6:30 AM PT candle (low $3,612.60).
+  The highest price before it, and since the open, was $3,690.31 (Sun 20 Dec
+  5 PM PT hour), so $3,747.66 never traded. Scored before the window ends
+  because the first price has traded (as 1e was).
+- **Lean 67% down, baseline 67.0% down: both right.** Squared error 0.109 for
+  both (0.1089 and 0.1090): a tie, as it had to be when the lean copied the
+  baseline.
+- **Leans against the baseline so far:** the lean was closer once (1e), the
+  baseline twice (Call 2, 3b), one tie (4c). Four is an anecdote, not evidence.
+- **Seen after the call (not foreseen by it):** gold kept falling through the
+  December low ($3,570.99) to $3,567.93 (Tue 22 Dec 2:00 AM PT 4-hour candle).
+  4a is still open (not filled; the window runs to Thu 24 Dec).
+
 ## Lessons (one line each, dated, with the call that taught it)
 
 *(none yet)*
