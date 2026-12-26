@@ -452,3 +452,34 @@ def test_spot_lines_are_repeatable_and_show_raw_rows(atr20):
     assert len([ln for ln in S.spot_lines(data, sides, n=1, seed=7) if ln.startswith("Fill ")]) == 1
     with pytest.raises(NotImplementedError):
         S.spot_lines(data, sides, trades=[])
+
+
+def test_spot_lines_show_atr_and_hour_rows_through_the_order_time(atr20):
+    ed, times = scenario({(30, 1): (1095.0, 1096.0, 1050.0, 1060.0)})
+    data, sides = {"STUDY": ed, "USED": ed}, {"STUDY": UP, "USED": UP}
+    text = "\n".join(S.spot_lines(data, sides, n=1, seed=7))
+    assert "ATR 20.00" in text and "spread 0.21" in text            # 0.0002 x 1055.06
+    for h in (5, 10, 15, 16, 17):                                   # k bars before the swing (hour 5) ... the break (16), through the order time
+        assert f"{times[h]:%Y-%m-%d %H:%M} " in text
+    assert text.count(f"{times[16]:%Y-%m-%d %H:%M} 1001.00 1120.00 1000.00 1110.00") == 1   # the break bar's raw row
+    assert f"{times[17]:%Y-%m-%d %H:%M} 1095.00 1100.00 1090.00 1095.00" in text            # the bar closing at the order time is not hidden
+
+
+def test_spot_line_for_a_sell_shows_real_positive_prices(atr20):
+    """The mirror of the buy scenario, run on the downward side: levels and candle rows are both real prices."""
+    ed, times = scenario({(30, 1): (1095.0, 1096.0, 1050.0, 1060.0)})
+    sell = {k: [(t, -o, -l, -h, -c) for t, o, h, l, c in v] for k, v in ed.items()}        # real prices for a sell: 1000 -> -1000 is mirrored, so shift back up
+    shift = 4000.0
+    sell = {k: [(t, o + shift, h + shift, l + shift, c + shift) for t, o, h, l, c in v] for k, v in sell.items()}
+    data, sides = {"STUDY": sell, "USED": sell}, {"STUDY": DOWN, "USED": DOWN}
+    lines = S.spot_lines(data, sides, n=2, seed=7)
+    fills = [ln for ln in lines if ln.startswith("Fill ")]
+    assert len(fills) == 2 and all("short" in ln for ln in fills)
+    text = "\n".join(lines)
+    raw = {b[0]: b for b in sell["M15"]}
+    fill = times[30] + Q
+    b = raw[fill]
+    assert f"{fill:%Y-%m-%d %H:%M} {b[1]:.2f} {b[2]:.2f} {b[3]:.2f} {b[4]:.2f}" in text
+    rows = [ln for ln in lines if ln.startswith("    20")]
+    assert rows and all(not any(tok.startswith("-") for tok in ln.split()[2:]) for ln in rows)
+    assert "A 3050.00" in text and "B 2880.00" in text and "spread" in text

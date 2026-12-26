@@ -207,14 +207,17 @@ def spot_lines(data, sides, n=5, seed=7, trades=None):
         setups = {(s["order_t"], s["side"]): s for s in build_setups(ed[ch.tf], F.session_table(ed["D"]), ch)}
         s = setups[t["order_t"], t["side"]]
         px = lambda v: sign * v  # noqa: E731  back to real prices (a sell was mirrored)
-        row = lambda b: f"    {b[0]:%Y-%m-%d %H:%M} " + " ".join(f"{x:.2f}" for x in ((b[1], b[2], b[3], b[4]) if sign == 1 else (-b[1], -b[3], -b[2], -b[4])))  # noqa: E731
+        row = lambda b: f"    {b[0]:%Y-%m-%d %H:%M} " + " ".join(f"{x:.2f}" for x in b[1:5])  # noqa: E731  the archive's own real prices, either side
         bars, q = ed[ch.tf], ed["M15"]
         fill = q[t["fi"]]
         out += [f"Fill {t['t_in']:%Y-%m-%d %H:%M} UTC {t['side']} ({W.TITLE[era]}): swing bar {bars[s['level_i']][0]:%Y-%m-%d %H:%M}, "
                 f"break bar {bars[s['break_i']][0]:%Y-%m-%d %H:%M}, A {px(s['A']):.2f}, B {px(t['B']):.2f}, Z {px(t['Z']):.2f}, "
                 f"stop {px(t['stop']):.2f}, target {px(t['target']):.2f}, fill bar {fill[0]:%Y-%m-%d %H:%M}",
-                f"  {ch.tf} rows, swing to break (time, open, high, low, close):"]
-        out += [row(b) for b in bars[s["level_i"]:s["break_i"] + 1]]
+                f"  ATR {s['atr']:.2f} (the day's range before the order), spread {W.spread_of(t['Z']):.2f} (round trip, flat dollars); "
+                f"a {'buy' if sign == 1 else 'sell'}: stop is the 50% line less 0.05 ATR",
+                f"  {ch.tf} rows, {ch.k} bars before the swing through the order time (time, open, high, low, close):"]
+        first = max(0, s["level_i"] - ch.k)
+        out += [row(b) for b in bars[first:bisect.bisect_left([b[0] for b in bars], s["order_t"])]]
         out.append("  15-minute rows, order time to fill:")
         out += [row(b) for b in q[bisect.bisect_left([b[0] for b in q], s["order_t"]):t["fi"] + 1]]
     return out
