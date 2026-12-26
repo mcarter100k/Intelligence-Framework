@@ -398,6 +398,40 @@ def test_too_few_said_below_20(walks, monkeypatch):
     assert "TOO FEW" in text()                                  # and back again: nothing sticks
 
 
+def span_run(walks, least, most=20):
+    """A stand-in for run with a different count in each span: least = {span index: (buys, sells)}."""
+    def run(ed, ch, rates, sides, spread=None, against=False, mode="full"):
+        b, s = least[0 if ed is walks[0] else 1]
+        trades = [{"side": "long"}] * most if mode == "most" else [{"side": "long"}] * b + [{"side": "short"}] * s
+        return trades, Counter()
+    return run
+
+
+def test_too_few_edge_is_19_against_20(walks, monkeypatch):
+    """19 in the least is TOO FEW and 20 is not; the same edge for the sells."""
+    data, sides = two_spans(walks)
+    text = lambda: "\n".join(S.count_lines(data, sides))  # noqa: E731
+    monkeypatch.setattr(S, "run", span_run(walks, {0: (10, 0), 1: (9, 0)}))           # 19 in all
+    assert "TOO FEW: the least is 19, under 20" in text()
+    monkeypatch.setattr(S, "run", span_run(walks, {0: (10, 0), 1: (10, 0)}))          # 20 in all
+    assert "TOO FEW" not in text()
+    monkeypatch.setattr(S, "run", span_run(walks, {0: (0, 10), 1: (0, 9)}))           # 19 sells
+    assert "sells too few: the least is 19, under 20" in text()
+    monkeypatch.setattr(S, "run", span_run(walks, {0: (0, 10), 1: (0, 10)}))          # 20 sells
+    assert "sells too few" not in text()
+
+
+def test_trades_a_year_is_the_middle_of_least_and_most(walks, monkeypatch):
+    """(least + most) / 2 over the years of both spans, and the line from it."""
+    data = {"STUDY": walks[0], "USED": walks[1]}
+    starts = {era: data[era]["M15"][-1][0] - timedelta(days=365.25) for era in data}   # one year of setups a span
+    sides = {era: [(starts[era], 1)] for era in data}
+    monkeypatch.setattr(S, "run", span_run(walks, {0: (30, 10), 1: (20, 0)}, most=80))  # least 60, most 160 in all
+    text = "\n".join(S.count_lines(data, sides))
+    assert "Trades a year: 55.0 (least 60, most 160, over 2.00 years of setups)" in text   # (60 + 160) / 2 / 2
+    assert f"The line is +{S.line_for(55.0):.2f}R" in text and S.line_for(55.0) == 0.14
+
+
 def test_overlap_counts_same_side_inside_window_only():
     d = lambda h: T0 + timedelta(hours=h)  # noqa: E731
     h4 = [{"side": "long", "order_t": d(10), "touch_deadline": d(130)}]

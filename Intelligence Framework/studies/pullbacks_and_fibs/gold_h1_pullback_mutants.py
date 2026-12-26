@@ -1,0 +1,83 @@
+"""gold_h1_pullback_mutants.py — GPF-7 spec §2.9 item 3: plant each named fault in a scratch copy of the project and run
+tests/test_gold_h1_pullback.py against it. The clean copy must pass first and last. Each fault's text must appear exactly
+once in the study file, so the fault planted is the one named.
+usage: python3 studies/pullbacks_and_fibs/gold_h1_pullback_mutants.py   (exit code = number of survivors)"""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "shared_tools"))
+import study_paths  # noqa: E402  puts every study folder on the import path
+ROOT = study_paths.PROJECT_ROOT
+TARGET = study_paths.find("gold_h1_pullback_study.py")    # the study file the tests import
+REL = os.path.relpath(TARGET, ROOT)     # the same file inside the scratch copy of the project
+SRC = open(TARGET).read()
+M = {
+    # the twelve the plan names
+    "H1 swing k 5 -> 4": ("\"H1\": Chart(\"H1\", 5,", "\"H1\": Chart(\"H1\", 4,"),
+    "H1 wait 30 -> 29": ("timedelta(hours=1), 30, 30, 120)", "timedelta(hours=1), 29, 30, 120)"),
+    "H1 hold 30 -> 31": ("timedelta(hours=1), 30, 30, 120)", "timedelta(hours=1), 30, 31, 120)"),
+    "H1 random window 120 -> 480": ("timedelta(hours=1), 30, 30, 120)", "timedelta(hours=1), 30, 30, 480)"),
+    "H1 bar length 1 hour -> 4 hours": ("Chart(\"H1\", 5, timedelta(hours=1)", "Chart(\"H1\", 5, timedelta(hours=4)"),
+    "1:3 rule removed": ("status, *fill = W.place(bars[i], 1, s[\"A\"], lv, s[\"atr\"], sp)",
+                         "status, *fill = (\"gap through the stop\",) if bars[i][1] <= lv[1] else (\"entered\", min(bars[i][1], lv[0]), lv[1], lv[2], lv[0] - lv[1])"),
+    "line floor 0.10 removed": ("return max(0.10, round(0.5 * 2.1 / math.sqrt(trades_a_year), 2))", "return round(0.5 * 2.1 / math.sqrt(trades_a_year), 2)"),
+    "line 0.5 -> 0.4": ("round(0.5 * 2.1 /", "round(0.4 * 2.1 /"),
+    "MIXED never returned": ("return (\"MIXED\" if any(", "return (\"GO ON\" if any("),
+    "span check >= 0 where it should be > 0": ("statistics.fmean(rs) <= 0 for rs", "statistics.fmean(rs) < 0 for rs"),
+    "overlap ignores the side": ("for a, b in wins.get(s[\"side\"], ())", "for v in wins.values() for a, b in v"),
+    "TOO FEW at 19 in the decision": ("    if len(allr) < MIN_TRADES:", "    if len(allr) < 19:"),
+    "TOO FEW at 19 in the counts": ("    if tot[\"least\"] < MIN_TRADES:", "    if tot[\"least\"] < 19:"),
+    "sells too few at 19 in the counts": ("    if tot[\"least sells\"] < MIN_TRADES:", "    if tot[\"least sells\"] < 19:"),
+    # the chart setting used where the code reads it, not only in the table
+    "swing k fixed at 4 in the setups": ("for s in F.find_setups(bs, ch.k):", "for s in F.find_setups(bs, 4):"),
+    "hold fixed at 30 in the exit": ("- 1 + ch.hold", "- 1 + 30"),
+    "random window fixed at 120": ("- 1 + ch.window", "- 1 + 120"),
+    "order time a 4-hour bar after the break": ("s[\"order_t\"] = bs[s[\"break_i\"]][0] + ch.bar", "s[\"order_t\"] = bs[s[\"break_i\"]][0] + timedelta(hours=4)"),
+    "exit read on the 4-hour hold": ("xi, why = last_bar(i, q_times, h1_times, ch)", "xi, why = last_bar(i, q_times, h1_times, CHART[\"H4\"])"),
+    # the counts step
+    "trades a year from the least only": ("mid = (tot[\"least\"] + tot[\"most\"]) / 2", "mid = tot[\"least\"]"),
+    "years counted in 365-day years": ("/ timedelta(days=365.25) for era", "/ timedelta(days=365) for era"),
+    "overlap window includes the deadline": ("a <= s[\"order_t\"] < b", "a <= s[\"order_t\"] <= b"),
+    "least sells counts buys": ("tot[\"least sells\"] += sum(t[\"side\"] == \"short\"", "tot[\"least sells\"] += sum(t[\"side\"] == \"long\""),
+}
+
+
+def run(root):
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+    r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "tests/test_gold_h1_pullback.py"],
+                       cwd=root, env=env, capture_output=True, text=True)
+    return r.returncode, (r.stdout.strip().splitlines() or ["no output"])[-1]
+
+
+def main():
+    alive = []
+    for name, (old, new) in M.items():
+        assert SRC.count(old) == 1 and old != new, f"{name}: the text appears {SRC.count(old)} times, not once"
+    with tempfile.TemporaryDirectory() as d:
+        root = os.path.join(d, "p")
+        shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns("venv", ".git", "__pycache__", "logs", "backups"))
+        target = os.path.join(root, REL)
+        code, last = run(root)
+        print("clean copy first:", last)
+        assert code == 0, "the clean copy fails; nothing below would mean anything"
+        for name, (old, new) in M.items():
+            with open(target, "w") as fh:
+                fh.write(SRC.replace(old, new, 1))
+            code, last = run(root)
+            if code == 0:
+                alive.append(name)
+            print(("SURVIVED " if code == 0 else "caught   ") + name + ("" if code in (0, 1) else f"  [pytest code {code}: {last}]"), flush=True)
+        with open(target, "w") as fh:
+            fh.write(SRC)
+        code, last = run(root)
+        print("clean copy last:", last)
+        assert code == 0
+    print(f"{len(M)} faults, {len(alive)} survived")
+    return len(alive)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
