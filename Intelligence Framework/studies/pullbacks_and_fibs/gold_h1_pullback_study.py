@@ -7,7 +7,10 @@ that only the chart changed. Every frozen runner (GPF-1, FRT-1, GPF-4, GST-1) is
 Every rule is written for a BUY; a SELL runs the same code on mirrored prices.
 """
 import bisect
+import math
 import os
+import random
+import statistics
 import sys
 from collections import Counter, namedtuple
 from datetime import timedelta
@@ -18,6 +21,7 @@ import gold_fib_with_trend_study as W  # noqa: E402  GPF-4: the frozen trade loo
 import gold_pullback_fib_study as P  # noqa: E402  GPF-1: the setup, the touch, the levels
 
 F, T, C, Q = W.F, W.T, P.C, P.Q
+MIN_TRADES = 20      # under this many trades in the least count: TOO FEW
 ROOT = study_paths.PROJECT_ROOT
 
 Chart = namedtuple("Chart", "tf k bar wait hold window")
@@ -92,7 +96,7 @@ def run(ed, ch, rates, sides, spread=None, against=False, mode="full"):
             continue
         entry, stop, target, risk = fill
         xi, why = last_bar(i, q_times, h1_times, ch)
-        t = {"order_t": s["order_t"], "t_in": q_times[i], "side": s["side"], "fi": i, "entry": entry, "stop": stop, "target": target, "risk": risk}
+        t = {"order_t": s["order_t"], "t_in": q_times[i], "side": s["side"], "fi": i, "B": B, "Z": lv[0], "entry": entry, "stop": stop, "target": target, "risk": risk}
         if mode != "full":
             busy = q_times[xi] + Q if xi < len(q) else F.NEVER
             trades.append(t)
@@ -116,3 +120,106 @@ def signal_deadline(tf_times, touch_t, ch):
     j = bisect.bisect_right(tf_times, touch_t) - 1
     d = j + ch.wait
     return tf_times[d] + ch.bar if d < len(tf_times) else F.NEVER
+
+
+# ── The counts step (spec 2.6): no exit, R or price after a fill is read ─────
+
+def line_for(trades_a_year):
+    """The average R worth having (spec 2.7): 0.5 x 2.1 / sqrt(trades a year), rounded to 0.01, never under 0.10."""
+    return max(0.10, round(0.5 * 2.1 / math.sqrt(trades_a_year), 2))
+
+
+def years_of(data, sides):
+    """{span: years of setups}: from the first moment the monthly side is known to the span's last 15-minute bar."""
+    return {era: (data[era]["M15"][-1][0] - sides[era][0][0]) / timedelta(days=365.25) for era in data}
+
+
+def trend_setups(ed, ch, sides):
+    """The setups `run` weighs on the monthly side: with an ATR, an A and a 15-minute bar, on the side the month points to."""
+    t0 = ed["M15"][0][0]
+    out = []
+    for s in build_setups(ed[ch.tf], F.session_table(ed["D"]), ch):
+        if s["atr"] is None or s["A"] is None or s["order_t"] < t0:
+            continue
+        if W.side_at(sides, s["order_t"]) == (1 if s["side"] == "long" else -1):
+            out.append(s)
+    return out
+
+
+def overlapping(h1_setups, h4_setups):
+    """How many 1-hour setups have their order time inside [order_t, touch_deadline) of a same-side 4-hour setup."""
+    wins = {}
+    for s in h4_setups:
+        wins.setdefault(s["side"], []).append((s["order_t"], s["touch_deadline"]))
+    return sum(any(a <= s["order_t"] < b for a, b in wins.get(s["side"], ())) for s in h1_setups)
+
+
+def count_lines(data, sides):
+    """The counts step as printable lines. Reads only `run` in most and least mode, which never manage a trade."""
+    out, tot = [], {"most": 0, "least": 0, "least sells": 0}
+    for era in W.ERAS:
+        ed = data[era]
+        ts, cnt = {}, {}
+        for mode in ("most", "least"):
+            ts[mode], c = run(ed, CHART["H1"], (), sides[era], mode=mode)
+            cnt[mode] = c
+        c = cnt["most"]
+        h1, h4 = trend_setups(ed, CHART["H1"], sides[era]), trend_setups(ed, CHART["H4"], sides[era])
+        legs = [s["B0"] - s["A"] for s in h1]
+        mid = statistics.median(legs) if legs else float("nan")
+        mid_atr = statistics.median(l / s["atr"] for l, s in zip(legs, h1)) if legs else float("nan")
+        fills = lambda m: f"{len(ts[m])} ({sum(t['side'] == 'long' for t in ts[m])} buys, {sum(t['side'] == 'short' for t in ts[m])} sells)"  # noqa: E731
+        out += [f"{W.TITLE[era]}: setups with the trend {c['with']}, against {c['against']}, side unknown {c['side unknown']}",
+                f"  fills, most {fills('most')}; least {fills('least')}",
+                f"  below 1:3: {c['below 1:3']}",
+                f"  median leg ${mid:,.2f}, {mid_atr:.1f} daily ranges (over {len(h1)} setups)",
+                f"  1-hour setups inside a 4-hour setup's window on the same side: {overlapping(h1, h4)} of {len(h1)}"]
+        tot["most"] += len(ts["most"])
+        tot["least"] += len(ts["least"])
+        tot["least sells"] += sum(t["side"] == "short" for t in ts["least"])
+    years = sum(years_of(data, sides).values())
+    mid = (tot["least"] + tot["most"]) / 2
+    if years > 0 and mid > 0:
+        per_year = mid / years
+        out += [f"Trades a year: {per_year:.1f} (least {tot['least']}, most {tot['most']}, over {years:.2f} years of setups)",
+                f"The line is +{line_for(per_year):.2f}R; it is fixed before any result"]
+    else:
+        out.append("Trades a year: none; no line can be set")
+    if tot["least"] < MIN_TRADES:
+        out.append(f"TOO FEW: the least is {tot['least']}, under {MIN_TRADES}; the plan stops at the counts")
+    if tot["least sells"] < MIN_TRADES:
+        out.append(f"sells too few: the least is {tot['least sells']}, under {MIN_TRADES}; no bound is reported on sells")
+    return out
+
+
+def spot_lines(data, sides, n=5, seed=7, trades=None):
+    """n fills drawn with random.Random(seed) from the most-mode fills (no exit read), each with its swing, break, A, B, Z,
+    stop, target and fill bar and the raw rows from the swing to the fill, for working by hand (times UTC)."""
+    if trades is not None:
+        raise NotImplementedError("the swing-to-exit version is added after the run")
+    ch, pool = CHART["H1"], []
+    for era in W.ERAS:
+        ts, _ = run(data[era], ch, (), sides[era], mode="most")
+        pool += [(era, t) for t in ts]
+    out = []
+    for era, t in random.Random(seed).sample(pool, min(n, len(pool))):
+        ed, sign = data[era], 1 if t["side"] == "long" else -1
+        setups = {(s["order_t"], s["side"]): s for s in build_setups(ed[ch.tf], F.session_table(ed["D"]), ch)}
+        s = setups[t["order_t"], t["side"]]
+        px = lambda v: sign * v  # noqa: E731  back to real prices (a sell was mirrored)
+        row = lambda b: f"    {b[0]:%Y-%m-%d %H:%M} " + " ".join(f"{x:.2f}" for x in ((b[1], b[2], b[3], b[4]) if sign == 1 else (-b[1], -b[3], -b[2], -b[4])))  # noqa: E731
+        bars, q = ed[ch.tf], ed["M15"]
+        fill = q[t["fi"]]
+        out += [f"Fill {t['t_in']:%Y-%m-%d %H:%M} UTC {t['side']} ({W.TITLE[era]}): swing bar {bars[s['level_i']][0]:%Y-%m-%d %H:%M}, "
+                f"break bar {bars[s['break_i']][0]:%Y-%m-%d %H:%M}, A {px(s['A']):.2f}, B {px(t['B']):.2f}, Z {px(t['Z']):.2f}, "
+                f"stop {px(t['stop']):.2f}, target {px(t['target']):.2f}, fill bar {fill[0]:%Y-%m-%d %H:%M}",
+                f"  {ch.tf} rows, swing to break (time, open, high, low, close):"]
+        out += [row(b) for b in bars[s["level_i"]:s["break_i"] + 1]]
+        out.append("  15-minute rows, order time to fill:")
+        out += [row(b) for b in q[bisect.bisect_left([b[0] for b in q], s["order_t"]):t["fi"] + 1]]
+    return out
+
+
+def counts(archive):
+    data, sides = W.load_bars(archive), W.load_sides(archive)
+    print("\n".join(count_lines(data, sides) + ["", "Spot checks (most-mode fills, seed 7):"] + spot_lines(data, sides)))

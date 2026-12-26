@@ -5,6 +5,7 @@ test_gold_h1_pullback.py — studies/pullbacks_and_fibs/gold_h1_pullback_study.p
 import os
 import random
 import sys
+from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -337,3 +338,117 @@ def test_dst_switch_hold():
     # it crosses the weekend and the clock change: 30 archive bars are far more than 30 clock hours
     assert end - (hrs[fill_h]) > timedelta(hours=60)
     assert len([h for h in hrs if hrs[fill_h] < h <= hrs[fill_h + 30]]) == 30
+
+
+# ── Task 2: the counts step (no outcomes) ───────────────────────────────────
+
+def test_signal_deadline_matches_gpf1_at_h4():
+    h4 = [T0 + i * timedelta(hours=4) for i in range(100)]
+    touches = [h4[3], h4[3] + timedelta(minutes=45), h4[40] + timedelta(hours=3, minutes=45), h4[69] + Q, h4[70], h4[75] + Q, h4[99]]
+    got = [S.signal_deadline(h4, t, H4) for t in touches]
+    assert got == [P.signal_deadline(h4, t) for t in touches]
+    assert F.NEVER in got and got[0] != F.NEVER          # the NEVER branch and a real deadline are both hit
+
+
+@pytest.mark.parametrize("n, line", [(25, 0.21), (20, 0.23), (40, 0.17), (80, 0.12), (400, 0.10)])
+def test_line_formula_and_floor(n, line):
+    assert S.line_for(n) == line
+
+
+def two_spans(walks, sides=None):
+    data = {"STUDY": walks[0], "USED": walks[1]}
+    return data, sides or {"STUDY": UP, "USED": DOWN}
+
+
+def test_counts_read_no_outcome(walks, monkeypatch, atr20):
+    data, sides = two_spans(walks)
+    ok = S.count_lines(data, sides)
+    assert sum(len(S.run(ed, H1, RATES, UP, mode="most")[0]) for ed in data.values()) > 0   # positive control: fills exist
+    def boom(*a, **k):
+        raise AssertionError("an outcome was read")
+    monkeypatch.setattr(F, "manage", boom)
+    monkeypatch.setattr(F, "financing", boom)
+    with pytest.raises(AssertionError):                         # the trap can fire: the full run reads outcomes
+        S.run(walks[0], H1, RATES, UP)
+    lines = S.count_lines(data, sides)
+    assert lines == ok
+    text = "\n".join(lines)
+    assert "R," not in text and "average" not in text and "2006-2013" in text and "2022-2026" in text
+
+
+def fixed_run(least_buys, least_sells, most=20):
+    """A stand-in for run (called once a span): `most` buys in most mode; the given buys and sells in least mode."""
+    def run(ed, ch, rates, sides, spread=None, against=False, mode="full"):
+        trades = [{"side": "long"}] * most if mode == "most" else [{"side": "long"}] * least_buys + [{"side": "short"}] * least_sells
+        return trades, Counter()
+    return run
+
+
+def test_too_few_said_below_20(walks, monkeypatch):
+    data, sides = two_spans(walks)
+    text = lambda: "\n".join(S.count_lines(data, sides))  # noqa: E731
+    monkeypatch.setattr(S, "run", fixed_run(5, 4))              # 9 a span: 18 in all, 8 sells
+    assert "TOO FEW" in text() and "sells too few" in text()
+    monkeypatch.setattr(S, "run", fixed_run(6, 4))              # 20 in all, 8 sells
+    assert "TOO FEW" not in text() and "sells too few" in text()
+    monkeypatch.setattr(S, "run", fixed_run(0, 10))             # 20 in all, 20 sells
+    assert "TOO FEW" not in text() and "sells too few" not in text()
+    monkeypatch.setattr(S, "run", fixed_run(5, 4))
+    assert "TOO FEW" in text()                                  # and back again: nothing sticks
+
+
+def test_overlap_counts_same_side_inside_window_only():
+    d = lambda h: T0 + timedelta(hours=h)  # noqa: E731
+    h4 = [{"side": "long", "order_t": d(10), "touch_deadline": d(130)}]
+    h1 = [{"side": "long", "order_t": d(10)},                    # at the start of the window: inside
+          {"side": "short", "order_t": d(50)},                   # inside the window, the other side
+          {"side": "long", "order_t": d(130)},                   # at the deadline: outside
+          {"side": "long", "order_t": d(9)},                     # before it
+          {"side": "long", "order_t": d(129)}]                   # the last hour inside
+    assert S.overlapping(h1, h4) == 2
+    assert S.overlapping(h1, []) == 0 and S.overlapping([], h4) == 0
+    assert S.overlapping([{"side": "long", "order_t": d(500)}], [dict(h4[0], touch_deadline=F.NEVER)]) == 1
+
+
+def test_years_of_runs_from_the_first_known_side_to_the_last_bar(walks):
+    ed = walks[0]
+    last = ed["M15"][-1][0]
+    start = last - timedelta(days=730.5)
+    got = S.years_of({"STUDY": ed}, {"STUDY": [(start, 1), (last, -1)]})
+    assert got == {"STUDY": pytest.approx(2.0)}
+
+
+def test_count_lines_on_a_planted_span(atr20):
+    """One 170-dollar leg, one fill: every printed number checked by hand."""
+    ed, times = scenario({(30, 1): (1095.0, 1096.0, 1050.0, 1060.0)})
+    data, sides = {"STUDY": ed, "USED": ed}, {"STUDY": UP, "USED": UP}
+    text = "\n".join(S.count_lines(data, sides))
+    assert text.count("setups with the trend 1, against 0, side unknown 0") == 2
+    assert text.count("fills, most 1 (1 buys, 0 sells); least 1 (1 buys, 0 sells)") == 2
+    assert text.count("median leg $170.00, 8.5 daily ranges") == 2
+    assert text.count("below 1:3: 0") == 2
+    # the leg is the break bar's extreme less the swing low below it: 1120 - 950; A is 950, B0 is 1120
+    last = ed["M15"][-1][0]
+    years = (last - EARLY) / timedelta(days=365.25)
+    assert f"{2 * years:.2f} years" in text
+    assert "TOO FEW" in text and "sells too few" in text
+
+
+def test_spot_lines_are_repeatable_and_show_raw_rows(atr20):
+    ed, times = scenario({(30, 1): (1095.0, 1096.0, 1050.0, 1060.0)})
+    data, sides = {"STUDY": ed, "USED": ed}, {"STUDY": UP, "USED": UP}
+    a = S.spot_lines(data, sides, n=2, seed=7)
+    assert a == S.spot_lines(data, sides, n=2, seed=7)
+    text = "\n".join(a)
+    fill = times[30] + Q
+    assert f"{fill:%Y-%m-%d %H:%M}" in text
+    for b in ed["M15"]:                                          # the fill bar's raw 15-minute row is printed
+        if b[0] == fill:
+            assert f"{b[1]:.2f} {b[2]:.2f} {b[3]:.2f} {b[4]:.2f}" in text
+    assert "swing" in text and "break" in text and "A 950.00" in text and "B 1120.00" in text
+    # Z = 1120 - 0.382 * 170 = 1055.06, the stop is below the halfway level less 0.05 ATR
+    assert "Z 1055.06" in text and "stop 1034.00" in text
+    assert len([ln for ln in a if ln.startswith("Fill ")]) == 2        # one fill in each span
+    assert len([ln for ln in S.spot_lines(data, sides, n=1, seed=7) if ln.startswith("Fill ")]) == 1
+    with pytest.raises(NotImplementedError):
+        S.spot_lines(data, sides, trades=[])
