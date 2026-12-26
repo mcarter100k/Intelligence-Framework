@@ -7,13 +7,14 @@ that only the chart changed. Every frozen runner (GPF-1, FRT-1, GPF-4, GST-1) is
 Every rule is written for a BUY; a SELL runs the same code on mirrored prices.
 """
 import bisect
+import json
 import math
 import os
 import random
 import statistics
 import sys
 from collections import Counter, namedtuple
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "shared_tools"))
 import study_paths  # noqa: E402  puts every study folder on the import path
@@ -23,6 +24,15 @@ import gold_pullback_fib_study as P  # noqa: E402  GPF-1: the setup, the touch, 
 F, T, C, Q = W.F, W.T, P.C, P.Q
 MIN_TRADES = 20      # under this many trades in the least count: TOO FEW
 ROOT = study_paths.PROJECT_ROOT
+H = W.H
+SPEC = os.path.join(ROOT, "docs", "specs", "gold_h1_pullback_spec.md")
+LINE = None          # set from the counts, before the freeze (spec 2.7)
+SPEC_SHA = DATA_SHA = CODE_SHA = None   # pinned at the freeze, after review (spec 2.9 item 5)
+DATA_FILES = W.DATA_FILES
+CODE_FILES = tuple(sorted({*W.CODE_FILES, "studies/pullbacks_and_fibs/gold_fib_with_trend_study.py"}))
+RUN_DIR = os.path.join(os.path.expanduser("~"), "intel_study_archives", "gold_h1_pullback")
+MARKER, REPORT = os.path.join(RUN_DIR, "gpf7_run_started.json"), os.path.join(RUN_DIR, "gpf7_result.md")
+DRAWS, SEED, CONF, RANDOM_N = W.DRAWS, W.SEED, W.CONF, W.RANDOM_N
 
 Chart = namedtuple("Chart", "tf k bar wait hold window")
 CHART = {"H4": Chart("H4", 4, timedelta(hours=4), 30, 120, 480),
@@ -193,14 +203,16 @@ def count_lines(data, sides):
 
 
 def spot_lines(data, sides, n=5, seed=7, trades=None):
-    """n fills drawn with random.Random(seed) from the most-mode fills (no exit read), each with its swing, break, A, B, Z,
-    stop, target and fill bar and the raw rows from the swing to the fill, for working by hand (times UTC)."""
-    if trades is not None:
-        raise NotImplementedError("the swing-to-exit version is added after the run")
-    ch, pool = CHART["H1"], []
-    for era in W.ERAS:
-        ts, _ = run(data[era], ch, (), sides[era], mode="most")
-        pool += [(era, t) for t in ts]
+    """n trades drawn with random.Random(seed), each with its swing, break, A, B, Z, stop, target and fill bar and the raw rows
+    from the swing to the fill, for working by hand (times UTC). Without `trades`: n fills from the most-mode fills (no exit
+    read). With `trades` (a list of (span, trade) from a full run): the same blocks, then the 15-minute rows after the fill
+    through the exit bar, and the exit price, how it ended and R."""
+    ch, pool = CHART["H1"], trades
+    if pool is None:
+        pool = []
+        for era in W.ERAS:
+            ts, _ = run(data[era], ch, (), sides[era], mode="most")
+            pool += [(era, t) for t in ts]
     out = []
     for era, t in random.Random(seed).sample(pool, min(n, len(pool))):
         ed, sign = data[era], 1 if t["side"] == "long" else -1
@@ -213,16 +225,216 @@ def spot_lines(data, sides, n=5, seed=7, trades=None):
         out += [f"Fill {t['t_in']:%Y-%m-%d %H:%M} UTC {t['side']} ({W.TITLE[era]}): swing bar {bars[s['level_i']][0]:%Y-%m-%d %H:%M}, "
                 f"break bar {bars[s['break_i']][0]:%Y-%m-%d %H:%M}, A {px(s['A']):.2f}, B {px(t['B']):.2f}, Z {px(t['Z']):.2f}, "
                 f"stop {px(t['stop']):.2f}, target {px(t['target']):.2f}, fill bar {fill[0]:%Y-%m-%d %H:%M}",
-                f"  ATR {s['atr']:.2f} (the day's range before the order), spread {W.spread_of(t['Z']):.2f} (round trip, flat dollars); "
-                f"a {'buy' if sign == 1 else 'sell'}: stop is the 50% line less 0.05 ATR",
+                f"  ATR {s['atr']:.2f} (the day's range before the order), spread {W.spread_of(t['Z']):.2f} (0.02% of price, in dollars, round trip); "
+                f"a {'buy' if sign == 1 else 'sell'}: stop is the 50% line {'less' if sign == 1 else 'plus'} 0.05 ATR",
                 f"  {ch.tf} rows, {ch.k} bars before the swing through the order time (time, open, high, low, close):"]
         first = max(0, s["level_i"] - ch.k)
         out += [row(b) for b in bars[first:bisect.bisect_left([b[0] for b in bars], s["order_t"])]]
         out.append("  15-minute rows, order time to fill:")
         out += [row(b) for b in q[bisect.bisect_left([b[0] for b in q], s["order_t"]):t["fi"] + 1]]
+        if trades is not None:
+            out.append("  15-minute rows, after the fill through the exit bar:")
+            out += [row(b) for b in q[t["fi"] + 1:t["ei"] + 1]]
+            out.append(f"  Exit {t['t_out']:%Y-%m-%d %H:%M} UTC, price {px(t['exit']):.2f}, ended by {t['how']}, R {t['r']:+.3f} "
+                       f"(the exit bar is {q[t['ei']][0]:%Y-%m-%d %H:%M})")
     return out
 
 
+# ── The decision and the report (spec 2.5) ──────────────────────────────────
+
+def decide(by_span, line):
+    """(word, the top of the range): TOO FEW under 20 trades in all; STOP when the 90% upper bound over all of them is below the
+    line; MIXED when it clears the line but a span's average is at or below zero; else GO ON."""
+    allr = [r for rs in by_span.values() for r in rs]
+    if len(allr) < MIN_TRADES:
+        return "TOO FEW", None
+    top = F.bootstrap_upper_bound(allr, conf=CONF, iters=DRAWS, seed=SEED)
+    if top < line:
+        return "STOP", top
+    return ("MIXED" if any(statistics.fmean(rs) <= 0 for rs in by_span.values() if rs) else "GO ON"), top
+
+
+def add_random(trades, ed, ch, rates, sides, n=RANDOM_N, seed=SEED):
+    """t["random"]: the average result of n entries at random 15-minute closes in the ch.window hours after the trade's fill,
+    while the side was the trade's own, with the trade's stop and target distances, exits and costs. Never before the fill
+    (GPF-4 spec 2.9.6). Way 1 only: no side-change exit."""
+    rng, q = random.Random(seed), ed["M15"]
+    q_times, h1_times = [b[0] for b in q], [b[0] for b in ed["H1"]]
+    spaces = {"long": q, "short": F.mirror(q)}
+    for tr in trades:
+        own, bars, got = 1 if tr["side"] == "long" else -1, spaces[tr["side"]], []
+        end = h1_times[min(bisect.bisect_right(h1_times, tr["t_in"]) - 1 + ch.window, len(h1_times) - 1)] + F.H1BAR
+        pool = [i for i in range(tr["fi"] + 1, bisect.bisect_right(q_times, end - Q)) if W.side_at(sides, q_times[i] + Q) == own]
+        for i in pool if n >= len(pool) else rng.sample(pool, n):
+            entry, t_in = bars[i][4], q_times[i] + Q
+            xi, _ = last_bar(i, q_times, h1_times, ch)
+            res = F.manage(bars, i, entry, entry - tr["risk"], entry + tr["target"] - tr["entry"], xi, False) if xi < len(q) else None
+            if res:
+                fin = F.financing(tr["side"], entry, t_in, q_times[res[0]] + Q, rates)
+                got.append(F.r_value(res[1] - entry, W.spread_of(entry), fin, tr["risk"]))
+        tr["random"] = statistics.fmean(got) if got else None
+
+
+def year_facts(daily_bars):
+    """{calendar year: (gold's change over the year in %, the median daily high - low as a % of close)}.
+    Change = (last close - first open) / first open; the year is the bar's own open time's."""
+    by = {}
+    for b in sorted(daily_bars, key=lambda b: b[0]):
+        by.setdefault(b[0].year, []).append(b)
+    return {y: ((v[-1][4] - v[0][1]) / v[0][1] * 100, statistics.median((b[2] - b[3]) / b[4] * 100 for b in v)) for y, v in by.items()}
+
+
+def losing_streak(rs):
+    """The most trades in a row at or below zero R, in the order given."""
+    best = run_ = 0
+    for r in rs:
+        run_ = run_ + 1 if r <= 0 else 0
+        best = max(best, run_)
+    return best
+
+
+def by_month(h1, h4):
+    """{(year, month): (1-hour trades, their R, 4-hour trades, their R)}, by the month of the fill."""
+    out = {}
+    for k, trades in ((0, h1), (2, h4)):
+        for t in trades:
+            m = out.setdefault((t["t_in"].year, t["t_in"].month), [0, 0.0, 0, 0.0])
+            m[k] += 1
+            m[k + 1] += t["r"]
+    return {m: tuple(v) for m, v in sorted(out.items())}
+
+
+def overlap_share(h1, h4):
+    """(1-hour trades filled while a same-side 4-hour trade was open, all 1-hour trades): the fill inside [t_in, t_out)."""
+    n = sum(any(t["side"] == u["side"] and u["t_in"] <= t["t_in"] < u["t_out"] for u in h4) for t in h1)
+    return n, len(h1)
+
+
+def mean_of(rs):
+    return f"{statistics.fmean(rs):+.3f}R" if rs else "none"
+
+
+def trade_lines(ts, by_era):
+    """The trade-level lines (everything but the decision, the random entries, the years and the overlap). ts is in time order."""
+    if not ts:
+        return ["- No trades"]
+    rs = [t["r"] for t in ts]
+    top = sorted(rs)
+    L = [f"- All: {W.brief(rs)}; {sum(t['side'] == 'long' for t in ts) / len(ts):.0%} are buys"]
+    L += [f"- {W.TITLE[era]}: {W.brief([t['r'] for t in by_era[era]])}" for era in W.ERAS]
+    L += [f"- Averages without the best trade {mean_of(top[:-1])} and without the best ten {mean_of(top[:-10])}",
+          f"- Worst drop {F.max_drawdown(rs):.1f}R; longest losing streak {losing_streak(rs)} in a row (a trade at zero or less counts)"]
+    L += [f"- Spread {name}: average {statistics.fmean(W.reprice(t, flat, pct) for t in ts):+.3f}R" for name, flat, pct in W.OTHER_SPREADS]
+    L += [f"- Average cost {statistics.fmean((t['spread'] + t['fin']) / t['risk'] for t in ts):.3f}R; hours held, median "
+          f"{statistics.median((t['t_out'] - t['t_in']).total_seconds() / 3600 for t in ts):.1f}; ended by "
+          + ", ".join(f"{k} {v}" for k, v in sorted(Counter(t["how"] for t in ts).items()))]
+    return L
+
+
+def report_lines(data, rates, sides, line, head, random_n=RANDOM_N):
+    mine = {era: run(data[era], CHART["H1"], rates, sides[era])[0] for era in W.ERAS}
+    other = {era: run(data[era], CHART["H1"], rates, sides[era], against=True)[0] for era in W.ERAS}
+    h4 = {era: run(data[era], CHART["H4"], rates, sides[era])[0] for era in W.ERAS}
+    for era in W.ERAS:
+        add_random(mine[era], data[era], CHART["H1"], rates, sides[era], random_n)
+    ts = sorted((t for era in W.ERAS for t in mine[era]), key=lambda t: t["t_in"])
+    all4 = sorted((t for era in W.ERAS for t in h4[era]), key=lambda t: t["t_in"])
+    word, top = decide({W.TITLE[era]: [t["r"] for t in mine[era]] for era in W.ERAS}, line)
+    rs = [t["r"] for t in ts]
+    L = ["# GPF-7 result: the 38.2% pullback on the 1-hour chart, on the 12-month trend's side", "", *head, "",
+         "STOP means the average a trade would need to be worth having is unlikely. GO ON means only that it is not ruled out: these prices were "
+         "seen before, so nothing here can show that the setup works. MIXED means the bound clears the line but a span's average is at or below "
+         "zero; it is treated as STOP. Costs are placeholders.", ""]
+    if word == "TOO FEW":
+        L.append(f"**GPF-7: TOO FEW** ({len(rs)} trades; {MIN_TRADES} needed)")
+    else:
+        L.append(f"**GPF-7: {word}** (line {line:+.2f}R). Average {statistics.fmean(rs):+.3f}R over {len(rs)} trades, top of the range {top:+.3f}R; "
+                 f"median {statistics.median(rs):+.3f}R, spread of results {statistics.stdev(rs):.2f}R.")
+    L += [""] + trade_lines(ts, {era: sorted(mine[era], key=lambda t: t["t_in"]) for era in W.ERAS})
+    for name, side in (("Buys", "long"), ("Sells", "short")):
+        v = [t["r"] for t in ts if t["side"] == side]
+        w, b = decide({name: v}, line)
+        L.append(f"- {name}: {W.brief(v)}; own bound {w}" + (f" at {b:+.3f}R" if b is not None else "") + " (reported, never deciding)")
+    L.append(f"- Against the trend instead: {W.brief([t['r'] for era in W.ERAS for t in other[era]])}")
+    d = [(t["r"], t["random"]) for t in ts if t["random"] is not None]
+    diff = [a - b for a, b in d]
+    if len(diff) >= MIN_TRADES:
+        lo, hi = (f(diff, conf=0.95, iters=DRAWS, seed=SEED) for f in (F.bootstrap_lower_bound, F.bootstrap_upper_bound))
+        L.append(f"- Random entries on the same side in the next {CHART['H1'].window} hours of trading ({random_n} a trade): average {statistics.fmean(b for _, b in d):+.3f}R; "
+                 f"the pullback minus random {statistics.fmean(diff):+.3f}R (90% range {lo:+.3f} to {hi:+.3f}R, {len(d)} trades)")
+    else:
+        L.append(f"- Random entries: under {MIN_TRADES} trades with a result ({len(d)}); no range given")
+    facts = {}
+    for era in W.ERAS:
+        facts.update(year_facts(data[era]["D"]))
+    years = sorted({t["t_in"].year for t in ts})
+    L.append("- By year: " + "; ".join(f"{y} {statistics.fmean(v):+.2f}R ({len(v)}), gold {facts[y][0]:+.1f}%, median daily range {facts[y][1]:.2f}% of price"
+                                      for y in years for v in [[t["r"] for t in ts if t["t_in"].year == y]]))
+    n, of = overlap_share(ts, all4)
+    L.append(f"- Overlap: {n} of {of} 1-hour trades were filled while a same-side GPF-4 Way 1 trade was open" + (f" ({n / of:.0%})" if of else ""))
+    L.append("- Both tools by month (1-hour, 4-hour, together; trades and total R):")
+    for (y, m), (a, ra, b, rb) in by_month(ts, all4).items():
+        L.append(f"  {y}-{m:02d}: 1-hour {a} ({ra:+.2f}R); 4-hour {b} ({rb:+.2f}R); together {a + b} ({ra + rb:+.2f}R)")
+    return L + [f"- Counts {W.TITLE[era]}: " + "; ".join(f"{k} {v}" for k, v in sorted(run(data[era], CHART['H1'], rates, sides[era])[1].items())) for era in W.ERAS]
+
+
+# ── Modes ────────────────────────────────────────────────────────────────────
+
+def load_bars(archive):
+    return W.load_bars(archive)
+
+
+def load_sides(archive):
+    return W.load_sides(archive)
+
+
+def load_rates(archive):
+    return W.load_rates(archive)
+
+
 def counts(archive):
-    data, sides = W.load_bars(archive), W.load_sides(archive)
+    data, sides = load_bars(archive), load_sides(archive)
     print("\n".join(count_lines(data, sides) + ["", "Spot checks (most-mode fills, seed 7):"] + spot_lines(data, sides)))
+
+
+def code_now():
+    return {f: H.sha(os.path.join(ROOT, f)) for f in CODE_FILES}
+
+
+def data_now(archive):
+    return {f: H.sha(os.path.join(archive, f)) for f in DATA_FILES}
+
+
+def full(archive):
+    """The frozen run, once: refuses while anything is unfrozen or differs, or if the marker or report exists."""
+    if LINE is None or SPEC_SHA is None or H.sha(SPEC) != SPEC_SHA:
+        raise SystemExit("spec not frozen (LINE or SPEC_SHA unset, or the file differs); refusing")
+    for p in (MARKER, REPORT):
+        if os.path.exists(p):
+            raise SystemExit(f"{p} exists: this study runs once; refusing")
+    if CODE_SHA is None or code_now() != CODE_SHA:
+        raise SystemExit("a file this study uses differs from the freeze; refusing")
+    if DATA_SHA is None or data_now(archive) != DATA_SHA:
+        raise SystemExit("a data file differs from the freeze; refusing")
+    now = datetime.now(W.PT)
+    stamp = {"spec": SPEC_SHA, "runner": H.sha(os.path.abspath(__file__)), "data": DATA_SHA, "line": LINE, "started": now.isoformat(timespec="seconds")}
+    with open(MARKER, "x") as fh:
+        json.dump(stamp, fh, indent=1)
+    head = [f"Spec sha256 `{SPEC_SHA}`; runner sha256 `{stamp['runner']}`. {DRAWS:,} resamples, seed {SEED}. Run {now:%d %b %Y %I:%M %p} PT."]
+    data, rates, sides = load_bars(archive), load_rates(archive), load_sides(archive)
+    lines = report_lines(data, rates, sides, LINE, head)
+    with open(REPORT, "x") as fh:
+        fh.write("\n".join(lines) + "\n")
+    pool = [(era, t) for era in W.ERAS for t in run(data[era], CHART["H1"], rates, sides[era])[0]]
+    print("\n".join(lines + ["", "Spot checks (five trades, seed 7, swing to exit):"] + spot_lines(data, sides, n=5, seed=7, trades=pool)))
+
+
+def main(argv):
+    if len(argv) == 3 and argv[1] in ("counts", "full"):
+        {"counts": counts, "full": full}[argv[1]](argv[2])
+    else:
+        raise SystemExit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv)

@@ -4,6 +4,7 @@ test_gold_h1_pullback.py — studies/pullbacks_and_fibs/gold_h1_pullback_study.p
 """
 import os
 import random
+import subprocess
 import sys
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
@@ -450,8 +451,7 @@ def test_spot_lines_are_repeatable_and_show_raw_rows(atr20):
     assert "Z 1055.06" in text and "stop 1034.00" in text
     assert len([ln for ln in a if ln.startswith("Fill ")]) == 2        # one fill in each span
     assert len([ln for ln in S.spot_lines(data, sides, n=1, seed=7) if ln.startswith("Fill ")]) == 1
-    with pytest.raises(NotImplementedError):
-        S.spot_lines(data, sides, trades=[])
+    assert S.spot_lines(data, sides, trades=[]) == []
 
 
 def test_spot_lines_show_atr_and_hour_rows_through_the_order_time(atr20):
@@ -483,3 +483,244 @@ def test_spot_line_for_a_sell_shows_real_positive_prices(atr20):
     rows = [ln for ln in lines if ln.startswith("    20")]
     assert rows and all(not any(tok.startswith("-") for tok in ln.split()[2:]) for ln in rows)
     assert "A 3050.00" in text and "B 2880.00" in text and "spread" in text
+
+
+# ── Task 3: the decision, the random entries, the report and the guarded full ─
+
+def test_decide_words():
+    assert S.decide({}, 0.1) == ("TOO FEW", None)
+    assert S.decide({"A": [1.0] * 19}, 0.1) == ("TOO FEW", None)
+    assert S.decide({"A": [1.0] * 10, "B": [1.0] * 9}, 0.1) == ("TOO FEW", None)            # the total counts, not a span
+    word, top = S.decide({"A": [2.0] * 20, "B": [2.0] * 20}, 0.2)
+    assert word == "GO ON" and top == pytest.approx(2.0)
+    word, top = S.decide({"A": [-1.0] * 20, "B": [-1.0] * 20}, 0.2)
+    assert word == "STOP" and top == pytest.approx(-1.0)
+    # span A +3.0, span B -0.2: the bound over all 40 is above the line, but B's mean is not above zero
+    mixed = {"A": [3.0] * 20, "B": [-0.2] * 20}
+    word, top = S.decide(mixed, 0.2)
+    assert word == "MIXED" and top > 0.2
+    assert top == pytest.approx(F.bootstrap_upper_bound(mixed["A"] + mixed["B"], conf=0.90, iters=20000, seed=7))
+    # a span at exactly zero is MIXED too, and a bound under the line is STOP before the spans are looked at
+    assert S.decide({"A": [1.0] * 20, "B": [0.0] * 20}, 0.2)[0] == "MIXED"
+    assert S.decide(mixed, 5.0)[0] == "STOP"
+    # the owner's "above zero": the same trades with the line raised just above the bound flip GO ON to STOP
+    assert S.decide({"A": [2.0] * 20, "B": [2.0] * 20}, 2.01)[0] == "STOP"
+
+
+def spy_manage(monkeypatch):
+    seen, real = [], F.manage
+    monkeypatch.setattr(F, "manage", lambda bars, i, *a, **k: (seen.append(i), real(bars, i, *a, **k))[1])
+    return seen
+
+
+def test_random_window_is_120_hours_on_h1(atr20, monkeypatch):
+    """The pool is the 15-minute closes after the fill, up to the close of the 120th archive hour after the fill hour."""
+    ed, times = scenario({(30, 1): (1095.0, 1096.0, 1050.0, 1060.0)}, n=300)
+    (tr,), _ = S.run(ed, H1, RATES, UP)
+    seen = spy_manage(monkeypatch)
+    S.add_random([tr], ed, H1, RATES, UP, n=10 ** 6)
+    q_times = [b[0] for b in ed["M15"]]
+    assert tr["fi"] == 30 * 4 + 1
+    assert sorted(seen) == list(range(tr["fi"] + 1, 150 * 4 + 4))      # every close once, the last one ends hour 150 (30 + 120)
+    assert q_times[max(seen)] + Q == times[150] + HOUR
+    assert tr["random"] is not None
+
+
+def test_random_window_follows_the_chart(atr20, monkeypatch):
+    """At the 4-hour settings the window is 480 hours (here cut by the data: entries that cannot finish their hold are not read)."""
+    ed, times = scenario({(30, 1): (1095.0, 1096.0, 1050.0, 1060.0)}, n=300)
+    (tr,), _ = S.run(ed, H1, RATES, UP)                               # the fill; the chart given to add_random sets the window and hold
+    seen = spy_manage(monkeypatch)
+    S.add_random([tr], ed, H4, RATES, UP, n=10 ** 6)
+    assert sorted(seen) == list(range(tr["fi"] + 1, 179 * 4 + 4))      # the 120-hour hold must fit: the last entry hour is 179
+
+
+def test_random_is_repeatable_and_never_before_the_fill(walks):
+    ed = walks[0]
+    trades, _ = S.run(ed, H1, RATES, UP)
+    assert trades
+    S.add_random(trades, ed, H1, RATES, UP, n=20)
+    first = [t["random"] for t in trades]
+    S.add_random(trades, ed, H1, RATES, UP, n=20)
+    assert [t["random"] for t in trades] == first
+
+
+def daily(year, o, h, l, c, day=3):
+    return (datetime(year, 6, day, 22, tzinfo=UTC), o, h, l, c)
+
+
+def test_year_facts_by_hand():
+    bars = [daily(2022, 100.0, 105.0, 99.0, 104.0, 1), daily(2022, 104.0, 112.0, 101.0, 110.0, 2), daily(2022, 110.0, 130.0, 108.0, 120.0, 3),
+            daily(2023, 200.0, 201.0, 195.0, 190.0, 1), daily(2023, 190.0, 200.0, 180.0, 160.0, 2)]
+    got = S.year_facts(bars)
+    # 2022: (120 - 100) / 100 = +20%; ranges 6/104, 11/110, 22/120 as % of close -> median is 11/110 = 10%
+    assert got[2022] == (pytest.approx(20.0), pytest.approx(10.0))
+    # 2023: (160 - 200) / 200 = -20%; ranges 6/190 = 3.158%, 20/160 = 12.5% -> median is their mean
+    assert got[2023] == (pytest.approx(-20.0), pytest.approx((600 / 190 + 12.5) / 2))
+    assert set(got) == {2022, 2023} and S.year_facts([]) == {}
+    unsorted = [bars[2], bars[0], bars[1]]
+    assert S.year_facts(unsorted)[2022][0] == pytest.approx(20.0)                       # by time, not list order
+
+
+def test_losing_streak_and_month_table_and_overlap_by_hand():
+    assert S.losing_streak([]) == 0 and S.losing_streak([1.0, 2.0]) == 0
+    assert S.losing_streak([1.0, -1.0, 0.0, -2.0, 3.0, -1.0]) == 3                      # zero counts as a loss
+    d = lambda mo, day, h=0: datetime(2023, mo, day, h, tzinfo=UTC)  # noqa: E731
+    h1 = [dict(t_in=d(1, 5), t_out=d(1, 6), side="long", r=1.0), dict(t_in=d(1, 9), t_out=d(1, 10), side="long", r=-0.5),
+          dict(t_in=d(2, 3), t_out=d(2, 4), side="short", r=2.0)]
+    h4 = [dict(t_in=d(1, 4), t_out=d(1, 7), side="long", r=0.25), dict(t_in=d(3, 1), t_out=d(3, 2), side="short", r=-1.0)]
+    assert S.by_month(h1, h4) == {(2023, 1): (2, 0.5, 1, 0.25), (2023, 2): (1, 2.0, 0, 0.0), (2023, 3): (0, 0.0, 1, -1.0)}
+    assert S.overlap_share(h1, h4) == (1, 3)                                              # only the 5 Jan fill is inside 4-7 Jan, same side
+    # the other side, and an exit moment exactly at t_out, are outside
+    assert S.overlap_share([dict(t_in=d(1, 7), side="long"), dict(t_in=d(1, 5), side="short")], h4) == (0, 2)
+    assert S.overlap_share([], h4) == (0, 0)
+
+
+def test_report_never_says_supported_and_shows_both_spans(walks, monkeypatch):
+    data = {"STUDY": walks[0], "USED": walks[2]}
+    sides = {"STUDY": UP, "USED": DOWN}
+    lines = S.report_lines(data, RATES, sides, 0.10, ["head"], random_n=20)
+    text = "\n".join(lines)
+    assert "SUPPORTED" not in text and text.count("**GPF-7: ") == 1 and "head" in text
+    for want in ("- 2006-2013: ", "- 2022-2026: ", "- Buys", "- Sells", "reported, never deciding", "- Against the trend instead: ",
+                 "without the best", "without the best ten", "worst drop", "longest losing streak", "ended by", "hours held, median",
+                 "Spread $0.50 flat", "Spread 0.013% of price", "- By year: ", "- Random entries", "- Overlap", "- Both tools by month"):
+        assert want in text, want
+    both = {era: [t["r"] for t in S.run(data[era], H1, RATES, sides[era])[0]] for era in data}
+    word, top = S.decide({S.W.TITLE[e]: v for e, v in both.items()}, 0.10)
+    allr = both["STUDY"] + both["USED"]
+    assert f"**GPF-7: {word}**" in text
+    if allr:
+        assert f"{sum(allr) / len(allr):+.3f}R over {len(allr)} trades" in text
+
+
+def test_report_on_hand_made_trades_gives_every_number(monkeypatch):
+    """Planted trades through the report's own pieces: both spans, buys, sells, the best-ten cut, the streak, the exits."""
+    d = lambda y, mo, day: datetime(y, mo, day, 10, tzinfo=UTC)  # noqa: E731
+    def tr(y, mo, day, side, r, how="target", hours=10):
+        t0 = d(y, mo, day)
+        return {"t_in": t0, "t_out": t0 + timedelta(hours=hours), "side": side, "entry": 1000.0, "risk": 10.0, "gross": r * 10 + 0.4, "fin": 0.1,
+                "spread": 0.2, "r": r, "how": how, "random": None}
+    study = [tr(2008, 1, 2 + i, "long", 3.0) for i in range(12)] + [tr(2008, 2, 2 + i, "short", -1.0, "stop") for i in range(8)]
+    used = [tr(2023, 3, 2 + i, "long", 1.0, "time", 30) for i in range(10)]
+    ts = study + used
+    text = "\n".join(S.trade_lines(ts, {"STUDY": study, "USED": used}))
+    for want in ("- All: 30 trades, average +1.267R", "- 2006-2013: 20 trades, average +1.400R", "- 2022-2026: 10 trades, average +1.000R",
+                 "ended by stop 8, target 12, time 10", "longest losing streak 8", "hours held, median 10.0",
+                 "without the best trade +1.207R", "without the best ten +0.400R", "worst drop 8.0R"):
+        assert want in text, want
+
+
+def test_full_refuses_until_frozen_and_twice(tmp_path, monkeypatch):
+    monkeypatch.setattr(S, "MARKER", str(tmp_path / "m.json"))
+    monkeypatch.setattr(S, "REPORT", str(tmp_path / "r.md"))
+    monkeypatch.setattr(S, "SPEC_SHA", None)
+    monkeypatch.setattr(S, "LINE", 0.15)
+    with pytest.raises(SystemExit, match="not frozen"):
+        S.full(str(tmp_path))
+    monkeypatch.setattr(S, "SPEC_SHA", S.H.sha(S.SPEC))
+    monkeypatch.setattr(S, "LINE", None)
+    with pytest.raises(SystemExit, match="not frozen"):
+        S.full(str(tmp_path))
+    monkeypatch.setattr(S, "LINE", 0.15)
+    (tmp_path / "m.json").write_text("{}")
+    with pytest.raises(SystemExit, match="runs once"):
+        S.full(str(tmp_path))
+    (tmp_path / "m.json").unlink()
+    (tmp_path / "r.md").write_text("x")
+    with pytest.raises(SystemExit, match="runs once"):
+        S.full(str(tmp_path))
+    (tmp_path / "r.md").unlink()
+    monkeypatch.setattr(S, "CODE_SHA", None)
+    with pytest.raises(SystemExit, match="a file this study uses"):
+        S.full(str(tmp_path))
+    monkeypatch.setattr(S, "CODE_SHA", {"x": "y"})
+    with pytest.raises(SystemExit, match="a file this study uses"):
+        S.full(str(tmp_path))
+    monkeypatch.setattr(S, "CODE_SHA", S.code_now())
+    with pytest.raises(SystemExit, match="a data file"):                    # DATA_SHA still None
+        S.full(str(tmp_path))
+    monkeypatch.setattr(S, "data_now", lambda a: {"x": "1"})
+    monkeypatch.setattr(S, "DATA_SHA", {"x": "2"})
+    with pytest.raises(SystemExit, match="a data file"):
+        S.full(str(tmp_path))
+    assert not (tmp_path / "m.json").exists() and not (tmp_path / "r.md").exists()
+
+
+def test_freeze_constants_and_paths():
+    assert S.LINE is None and S.SPEC_SHA is None and S.CODE_SHA is None and S.DATA_SHA is None
+    assert S.RUN_DIR == os.path.join(os.path.expanduser("~"), "intel_study_archives", "gold_h1_pullback")
+    assert S.MARKER == os.path.join(S.RUN_DIR, "gpf7_run_started.json") and S.REPORT == os.path.join(S.RUN_DIR, "gpf7_result.md")
+    assert S.DATA_FILES == W.DATA_FILES and os.path.isfile(S.SPEC)
+
+
+def test_full_leaves_its_marker_and_report_and_prints_spot_lines(tmp_path, monkeypatch, walks, capsys):
+    for name, v in dict(MARKER=str(tmp_path / "m.json"), REPORT=str(tmp_path / "r.md"), LINE=0.1, SPEC_SHA=S.H.sha(S.SPEC), CODE_SHA=S.code_now(),
+                        DATA_SHA={}, data_now=lambda a: {}, load_bars=lambda a: {"STUDY": walks[0], "USED": walks[2]},
+                        load_rates=lambda a: RATES, load_sides=lambda a: {"STUDY": UP, "USED": UP}).items():
+        monkeypatch.setattr(S, name, v)
+    S.full("x")
+    out = capsys.readouterr().out
+    assert S.SPEC_SHA in (tmp_path / "m.json").read_text() and "**GPF-7: " in (tmp_path / "r.md").read_text()
+    assert "SUPPORTED" not in out and "Spot checks" in out
+    (tmp_path / "r.md").unlink()
+    with pytest.raises(SystemExit, match="runs once"):
+        S.full("x")
+
+
+def test_code_pins_are_exactly_the_project_files_the_run_loads():
+    code = ("import sys, os; sys.path.insert(0, sys.argv[1]); import gold_h1_pullback_study as S; r = S.ROOT + os.sep; "
+            "print(*sorted(os.path.realpath(m.__file__)[len(os.path.realpath(r)) + 1:] for m in list(sys.modules.values()) "
+            "if getattr(m, '__file__', None) and os.path.realpath(m.__file__).startswith(os.path.realpath(r)) and 'site-packages' not in m.__file__), sep='\\n')")
+    out = subprocess.run([sys.executable, "-B", "-c", code, os.path.dirname(S.__file__)], capture_output=True, text=True, check=True).stdout.split("\n")
+    assert set(filter(None, out)) - {"studies/pullbacks_and_fibs/gold_h1_pullback_study.py"} == set(S.CODE_FILES)
+    assert "studies/pullbacks_and_fibs/gold_fib_with_trend_study.py" in S.CODE_FILES
+    assert S.CODE_SHA is None                                                           # pinned at the freeze, not before
+
+
+def work_one_trade(side="long"):
+    ed, times = scenario({(30, 1): (1095.0, 1096.0, 1050.0, 1060.0)})
+    if side == "short":
+        ed = {k: [(t, 4000 - o, 4000 - l, 4000 - h, 4000 - c) for t, o, h, l, c in v] for k, v in ed.items()}
+    sides = UP if side == "long" else DOWN
+    trades, _ = S.run(ed, H1, RATES, sides)
+    return ed, times, trades, sides
+
+
+def test_spot_lines_from_trades_run_swing_to_exit(atr20):
+    ed, times, trades, sides = work_one_trade()
+    (tr,) = trades
+    data = {"STUDY": ed, "USED": ed}
+    text = "\n".join(S.spot_lines(data, {"STUDY": sides, "USED": sides}, n=1, seed=7, trades=[("STUDY", tr)]))
+    assert text.count("Fill ") == 1 and "A 950.00" in text and "B 1120.00" in text
+    exit_bar = ed["M15"][tr["ei"]]
+    assert f"{exit_bar[0]:%Y-%m-%d %H:%M} {exit_bar[1]:.2f} {exit_bar[2]:.2f} {exit_bar[3]:.2f} {exit_bar[4]:.2f}" in text   # the exit bar's raw row
+    after = ed["M15"][tr["fi"] + 1]
+    assert f"{after[0]:%Y-%m-%d %H:%M} " in text                                          # rows between the fill and the exit are there
+    assert f"Exit {tr['t_out']:%Y-%m-%d %H:%M} UTC" in text and f"time, R {tr['r']:+.3f}" in text and f"price {tr['exit']:.2f}" in text
+    # the same trade is not printed when the draw takes zero of them
+    assert S.spot_lines(data, {"STUDY": sides, "USED": sides}, n=0, trades=[("STUDY", tr)]) == []
+    # repeatable, and the fill-only version is untouched (no exit line)
+    assert text == "\n".join(S.spot_lines(data, {"STUDY": sides, "USED": sides}, n=1, seed=7, trades=[("STUDY", tr)]))
+    assert "Exit " not in "\n".join(S.spot_lines(data, {"STUDY": sides, "USED": sides}, n=1, seed=7))
+
+
+def test_spot_lines_trades_draw_uses_seed_7_sample(atr20):
+    ed, times, trades, sides = work_one_trade()
+    pool = [("STUDY", trades[0]), ("USED", trades[0])]
+    data, sd = {"STUDY": ed, "USED": ed}, {"STUDY": sides, "USED": sides}
+    got = [ln for ln in S.spot_lines(data, sd, n=1, seed=7, trades=pool) if ln.startswith("Fill ")]
+    want = random.Random(7).sample(pool, 1)
+    assert len(got) == 1 and f"({S.W.TITLE[want[0][0]]})" in got[0]
+    assert len([ln for ln in S.spot_lines(data, sd, n=5, seed=7, trades=pool) if ln.startswith("Fill ")]) == 2     # never more than there are
+
+
+def test_stop_note_and_spread_label_per_side(atr20):
+    ed, times, trades, sides = work_one_trade()
+    buy = "\n".join(S.spot_lines({"STUDY": ed, "USED": ed}, {"STUDY": sides, "USED": sides}, n=1, seed=7))
+    assert "stop is the 50% line less 0.05 ATR" in buy and "plus 0.05 ATR" not in buy
+    assert "0.02% of price, in dollars, round trip" in buy and "flat dollars" not in buy
+    ed, times, trades, sides = work_one_trade("short")
+    sell = "\n".join(S.spot_lines({"STUDY": ed, "USED": ed}, {"STUDY": sides, "USED": sides}, n=1, seed=7))
+    assert "stop is the 50% line plus 0.05 ATR" in sell and "less 0.05 ATR" not in sell
+    assert "0.02% of price, in dollars, round trip" in sell
