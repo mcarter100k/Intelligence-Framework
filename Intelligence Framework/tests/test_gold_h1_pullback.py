@@ -503,6 +503,9 @@ def test_decide_words():
     # a span at exactly zero is MIXED too, and a bound under the line is STOP before the spans are looked at
     assert S.decide({"A": [1.0] * 20, "B": [0.0] * 20}, 0.2)[0] == "MIXED"
     assert S.decide(mixed, 5.0)[0] == "STOP"
+    # an empty span is not above zero: all the evidence in one span cannot pass the both-spans rule
+    assert S.decide({"A": [2.0] * 20, "B": []}, 0.2)[0] == "MIXED" and S.decide({"A": [], "B": [2.0] * 20}, 0.2)[0] == "MIXED"
+    assert S.decide({"A": [2.0] * 10, "B": []}, 0.2) == ("TOO FEW", None)
     # the owner's "above zero": the same trades with the line raised just above the bound flip GO ON to STOP
     assert S.decide({"A": [2.0] * 20, "B": [2.0] * 20}, 2.01)[0] == "STOP"
 
@@ -535,7 +538,7 @@ def test_random_window_follows_the_chart(atr20, monkeypatch):
     assert sorted(seen) == list(range(tr["fi"] + 1, 179 * 4 + 4))      # the 120-hour hold must fit: the last entry hour is 179
 
 
-def test_random_is_repeatable_and_never_before_the_fill(walks):
+def test_random_is_repeatable_and_never_before_the_fill(walks, monkeypatch):
     ed = walks[0]
     trades, _ = S.run(ed, H1, RATES, UP)
     assert trades
@@ -543,6 +546,29 @@ def test_random_is_repeatable_and_never_before_the_fill(walks):
     first = [t["random"] for t in trades]
     S.add_random(trades, ed, H1, RATES, UP, n=20)
     assert [t["random"] for t in trades] == first
+    seen, real, cur = [], F.manage, {}
+    monkeypatch.setattr(F, "manage", lambda bars, i, *a, **k: (seen.append((cur["fi"], i)), real(bars, i, *a, **k))[1])
+    for tr in trades:                                               # one trade at a time, so each entry is tied to its own fill
+        cur["fi"] = tr["fi"]
+        S.add_random([dict(tr)], ed, H1, RATES, UP, n=20)
+    assert len(seen) > 20 and all(i > fi for fi, i in seen)         # no random entry at or before the fill bar
+    cur["fi"] = -1
+    seen.clear()
+    S.add_random([dict(trades[0], fi=trades[0]["fi"] - 1)], ed, H1, RATES, UP, n=10 ** 6)
+    assert any(i <= trades[0]["fi"] for _, i in seen) is True       # positive control: the check can fail (the pool starts after the fill it is given)
+
+
+def test_add_random_at_h4_equals_gpf4_way1(walks):
+    """Same sides, rates, n and seed: every trade's random value equals the frozen runner's."""
+    checked = 0
+    for ed in walks:
+        trades, _ = S.run(ed, H4, RATES, UP)
+        theirs = [dict(t) for t in trades]
+        S.add_random(trades, ed, H4, RATES, UP, n=15, seed=7)
+        W.add_random(theirs, ed, 1, RATES, UP, n=15, seed=7)
+        assert [t["random"] for t in trades] == [t["random"] for t in theirs]
+        checked += sum(t["random"] is not None for t in trades)
+    assert checked > 0                                               # not vacuous
 
 
 def daily(year, o, h, l, c, day=3):
@@ -590,8 +616,28 @@ def test_report_never_says_supported_and_shows_both_spans(walks, monkeypatch):
     word, top = S.decide({S.W.TITLE[e]: v for e, v in both.items()}, 0.10)
     allr = both["STUDY"] + both["USED"]
     assert f"**GPF-7: {word}**" in text
+    for name, side in (("Buys", "long"), ("Sells", "short")):
+        v = [t["r"] for e in data for t in S.run(data[e], H1, RATES, sides[e])[0] if t["side"] == side]
+        ln = next(x for x in lines if x.startswith(f"- {name}: "))
+        assert ln == f"- {name}: {W.brief(v)}; " + (f"TOO FEW to give a bound ({len(v)} trades; 20 needed)" if len(v) < 20 else
+                                                  f"90% upper bound {(b := F.bootstrap_upper_bound(v, conf=0.90, iters=20000, seed=7)):+.3f}R, {'clears' if b >= 0.10 else 'below'} the line of +0.10R") + " (reported, never deciding)"
     if allr:
         assert f"{sum(allr) / len(allr):+.3f}R over {len(allr)} trades" in text
+
+
+def test_side_lines_give_a_bound_against_the_line_never_a_word():
+    d = datetime(2008, 1, 2, tzinfo=UTC)
+    def t(i, side, r):
+        return {"t_in": d + i * HOUR, "t_out": d + (i + 1) * HOUR, "side": side, "entry": 1000.0, "risk": 10.0, "gross": 0.0, "fin": 0.0,
+                "spread": 0.2, "r": r, "how": "target", "random": None}
+    tr = [t(i, "long", 2.0) for i in range(20)] + [t(100 + i, "short", -1.0) for i in range(20)]
+    lines = S.side_lines(tr, 0.2)
+    assert lines[0] == f"- Buys: {W.brief([2.0] * 20)}; 90% upper bound +2.000R, clears the line of +0.20R (reported, never deciding)"
+    assert lines[1] == f"- Sells: {W.brief([-1.0] * 20)}; 90% upper bound -1.000R, below the line of +0.20R (reported, never deciding)"
+    few = S.side_lines(tr[:25], 0.2)
+    assert few[1] == f"- Sells: {W.brief([-1.0] * 5)}; TOO FEW to give a bound (5 trades; 20 needed) (reported, never deciding)"
+    for ln in lines + few:
+        assert not any(w in ln for w in ("MIXED", "GO ON", "STOP"))
 
 
 def test_report_on_hand_made_trades_gives_every_number(monkeypatch):

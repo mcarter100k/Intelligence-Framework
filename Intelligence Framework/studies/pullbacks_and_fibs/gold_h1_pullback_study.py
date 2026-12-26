@@ -251,7 +251,7 @@ def decide(by_span, line):
     top = F.bootstrap_upper_bound(allr, conf=CONF, iters=DRAWS, seed=SEED)
     if top < line:
         return "STOP", top
-    return ("MIXED" if any(statistics.fmean(rs) <= 0 for rs in by_span.values() if rs) else "GO ON"), top
+    return ("MIXED" if any(not rs or statistics.fmean(rs) <= 0 for rs in by_span.values()) else "GO ON"), top
 
 
 def add_random(trades, ed, ch, rates, sides, n=RANDOM_N, seed=SEED):
@@ -331,6 +331,20 @@ def trade_lines(ts, by_era):
     return L
 
 
+def side_lines(ts, line):
+    """Buys and sells apart: the side's own 90% upper bound against the same line, in plain words. Reported, never deciding."""
+    L = []
+    for name, side in (("Buys", "long"), ("Sells", "short")):
+        v = [t["r"] for t in ts if t["side"] == side]
+        if len(v) < MIN_TRADES:
+            tail = f"TOO FEW to give a bound ({len(v)} trades; {MIN_TRADES} needed)"
+        else:
+            b = F.bootstrap_upper_bound(v, conf=CONF, iters=DRAWS, seed=SEED)
+            tail = f"90% upper bound {b:+.3f}R, {'clears' if b >= line else 'below'} the line of {line:+.2f}R"
+        L.append(f"- {name}: {W.brief(v)}; {tail} (reported, never deciding)")
+    return L
+
+
 def report_lines(data, rates, sides, line, head, random_n=RANDOM_N):
     mine = {era: run(data[era], CHART["H1"], rates, sides[era])[0] for era in W.ERAS}
     other = {era: run(data[era], CHART["H1"], rates, sides[era], against=True)[0] for era in W.ERAS}
@@ -351,10 +365,7 @@ def report_lines(data, rates, sides, line, head, random_n=RANDOM_N):
         L.append(f"**GPF-7: {word}** (line {line:+.2f}R). Average {statistics.fmean(rs):+.3f}R over {len(rs)} trades, top of the range {top:+.3f}R; "
                  f"median {statistics.median(rs):+.3f}R, spread of results {statistics.stdev(rs):.2f}R.")
     L += [""] + trade_lines(ts, {era: sorted(mine[era], key=lambda t: t["t_in"]) for era in W.ERAS})
-    for name, side in (("Buys", "long"), ("Sells", "short")):
-        v = [t["r"] for t in ts if t["side"] == side]
-        w, b = decide({name: v}, line)
-        L.append(f"- {name}: {W.brief(v)}; own bound {w}" + (f" at {b:+.3f}R" if b is not None else "") + " (reported, never deciding)")
+    L += side_lines(ts, line)
     L.append(f"- Against the trend instead: {W.brief([t['r'] for era in W.ERAS for t in other[era]])}")
     d = [(t["r"], t["random"]) for t in ts if t["random"] is not None]
     diff = [a - b for a, b in d]
