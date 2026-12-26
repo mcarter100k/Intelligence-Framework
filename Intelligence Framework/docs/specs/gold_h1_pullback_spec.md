@@ -1,0 +1,194 @@
+# GPF-7: your pullback on the 1-hour chart, on the 12-month trend's side (test plan, 26 Dec 2026)
+
+**Status: DRAFT rev 0, waiting for the owner's answers (Part 1) and approval.** Not frozen, nothing built, nothing run. The
+first tool of the toolbox (`docs/superpowers/specs/2026-12-25-gold-toolbox-design.md`, approved 25 Dec 2026: "yes, start
+with the 1-hour pullback tool"). After approval: the counts step (2.6), then an independent review, then the freeze, then one
+run. Part 1 is written to be read on its own. Part 2 is the detail for the builder.
+
+---
+
+# Part 1: the plain version
+
+## The question
+
+Your pullback on the 4-hour chart, taken only on the 12-month trend's side, fired about 27 times a year in the history we have (316 trades in about 11.9 years), and 7 times from 10 Nov to 21 Dec 2026 in the watcher's practice record. **Is the same setup on the
+1-hour chart worth trading?** If it is, it gives more chances a week, and it can be judged on live prices sooner.
+
+## What stays the same
+
+Everything except the chart:
+
+- **Side:** the same monthly side the trend record writes down. Buys only when gold beat Treasury bills over the past 12 months,
+  sells only when it didn't.
+- **Setup:** a 1-hour candle closes past the last 1-hour swing. The fib is drawn from the bottom of the move to its running top,
+  and freezes when price first touches 38.2%.
+- **Order:** an order resting at 38.2%. (Waiting for a 5-, 15-, 30-minute or 1-hour signal never beat the resting order: R53, R54,
+  R55.)
+- **Exits:** stop 0.05 of a day's range past 50%; target 0.02 of a day short of −27%; at least 3 to 1 after the spread.
+- **Swings on the 1-hour chart:** your swing rule for that chart, 5 candles each side (the 4-hour uses 4).
+
+## What changes: the clock
+
+On the 4-hour chart the setup waits up to 30 candles for the pullback, and a trade lasts up to 120 hours. On the 1-hour chart I
+propose the same 30 candles: **30 hours to wait, 30 hours to hold.** It is the same tool on a smaller chart. (Question 1.)
+
+## One thing the arithmetic already shows
+
+Your stop and target pads are fixed shares of **a day's** range, not of the chart's. With a $100 day, $0.72 spread and your 3-to-1
+rule, a move must be at least **about $67** from bottom to top before the trade is allowed. That is two-thirds of a day, or
+about four hours of gold's usual hourly movement.
+
+So the 1-hour tool will only take the bigger 1-hour moves, and some of them will be the same moves the 4-hour tool sees. The counts
+step (below) measures how many trades it would take and how many overlap, before any result is looked at. (Question 2.)
+
+## What we already know
+
+| From earlier tests | Trades | Average (R = what you risk) |
+|---|---|---|
+| 4-hour tool, buys (R64) | 239 | +0.52R |
+| 4-hour tool, sells (R64) | 77 | +0.08R |
+| 4-hour tool, sells in 2022–2026 only (R65's reference row) | 24 | −0.40R |
+| Sells on the trend's side, any entry, 1980–2005 (R65, family F) | many | about 0R |
+
+- **Sells are the weak half.** The 1-hour tool gives a bigger sample of them, but there is no reason yet to expect sells to do better.
+- **Nothing here has tested a 1-hour version of your setup.** R58 tested whether 1-hour pullbacks turn at fib lines more than at
+  the prices beside them (they don't), not whether the trade pays. R65's search tried daily dips, not your setup.
+
+## The plan
+
+1. **Count first, no results.** How many setups, how many fills, how many buys and sells, how many a year, and how many overlap the
+   4-hour tool. If there are fewer than 20 trades, we stop there (TOO FEW), as CNF-1 did.
+2. **One screen on the history we have (2006–2013 and 2022–2026), after costs.** It says **STOP** or **GO ON**, never "this works":
+   we have studied these prices before. STOP retires the tool.
+3. **Only after GO ON:** a practice record on live prices, like the watcher, under its own plan and your separate yes. Real money
+   only after its record supports it and the risk limits exist in code.
+
+## How good is good enough?
+
+The line grows with how rarely the tool trades. A tool that trades often can be worth having at a smaller average per trade:
+
+| Trades a year | Average needed per trade |
+|---|---|
+| 20 | +0.23R ($23 per $100 risked) |
+| 40 | +0.17R |
+| 80 or more | +0.12R, with a floor of +0.10R |
+
+The line is fixed from the count in step 1, before any result. (The formula and where it comes from: 2.7.)
+
+## What I expect
+
+- **Buys:** unknown. The trend helped the 4-hour buys, but a 30-hour trade gives the trend little time to help.
+- **Sells:** probably weak, as on the 4-hour chart.
+- **Overall: most likely near zero.** The spread and the fixed pads are a bigger share of a small trade. A STOP is a real possibility,
+  and it would be worth knowing.
+
+## Questions for you
+
+1. **How long to wait and hold:** 30 hours, the same 30 candles as the 4-hour tool (*my pick: it keeps the tool the same, just on
+   a smaller chart*), or the 4-hour tool's 120 hours?
+2. **The pads:** keep yours, 0.05 and 0.02 of a day (*my pick: changing them makes a different tool, and smaller pads let the spread
+   eat the trade*)? The cost is that only moves of about two-thirds of a day or more qualify.
+
+Approving this plan also approves the counts step. Nothing is frozen or run until the counts are back and the independent review is
+done.
+
+---
+
+# Part 2: the detail for the builder
+
+## 2.1 Reused, unchanged
+
+- **GPF-1** (`gold_pullback_fib_spec.md` §3.1–3.8), cell **L** (the order resting at Z): the fib (A, running B frozen at the first
+  15-minute touch of 38.2%), stop B − 0.5(B − A) − 0.05 ATR, target B + 0.27(B − A) − 0.02 ATR, fill rules, the 1:3 rule, gaps and
+  ties (a bar touching both counts the stop), "left without a pullback", and one position at a time. ATR = FRT-1's daily ATR(14) for
+  the order time's session. A sell is the exact mirror.
+- **GPF-4** (`gold_fib_with_trend_spec.md`) Way 1 only: the trend filter (§2.2), the side's clock and unknown side (§2.9 items 1–2), a
+  flip cancelling a waiting order but not closing a trade, costs at 0.02% of price round trip with $0.50 flat and 0.013% shown
+  beside (§2.2), the overnight charge as in R53, the weekend rule on every timeframe (§2.9 item 8), the 1:3 rule at this plan's
+  spread (§2.9 item 3), trades open at a span's end left out and counted (§2.9 item 7).
+- The frozen GPF-1 and GPF-4 runners are imported, not edited.
+
+## 2.2 What changes
+
+| | GPF-4 Way 1 | GPF-7 |
+|---|---|---|
+| Swing and break chart | 4-hour, strict swing k = 4 | **1-hour, strict swing k = 5** (`markup_swings.py` FRAMES and R58's K for H1), confirmed at the close of the 5th 1-hour bar after it |
+| A (the bottom of the move) | lowest low from the last confirmed 4-hour swing low before the broken swing high's bar, to the break bar | the same on 1-hour swings |
+| Wait for the touch | 30 four-hour bars from the order time | **30 one-hour bars** (Question 1) |
+| Time exit | close of the 120th archive 1-hour bar after the fill hour | **close of the 30th** (Question 1) |
+| Random-entry window | 480 archive hours after the fill | **120 archive hours** (the same 4-to-1 ratio to the hold) |
+
+The touch, fill and exits are still read on 15-minute bars. One slot for this tool, independent of the 4-hour tool's.
+
+## 2.3 Data
+
+- The 1-hour, 15-minute and daily files GPF-4 used, with the approved weekend rule (`leg_data/` and GPF-1's pinned 15-minute files,
+  converted as GPF-4 §2.9 item 8). Setups from 3 Jul 2006 to Dec 2013 and from May 2022 to 9 Sep 2026 (about 11.86 years); the
+  earlier months of the second span have no 12-month look-back outside the sealed years.
+- **Never read: 2014-01-01 to 2021-04-26.** The loaders refuse it, shown on a planted row.
+
+## 2.4 First check, before any new number
+
+The runner, set to the 4-hour chart (k = 4, 30-bar wait, 120-hour hold, 480-hour random window), must give GPF-4 Way 1 trade for
+trade: 316 trades, +0.408R; 2006–2013 194 trades, +0.336R; 2022–2026 122 trades, +0.522R. The same code then runs with the 1-hour
+settings. Only the settings in 2.2 may differ between the two runs.
+
+## 2.5 Decision (step 2)
+
+- **Statistic:** average R after costs, both spans together. Upper bound: one-sided 90%, 20,000 resamples, seed 7
+  (`power_check.bootstrap_upper_bound`).
+- **STOP** if the upper bound is below the line (2.7). Otherwise **GO ON**. Fewer than 20 trades: **TOO FEW**.
+- **Never SUPPORTED:** these prices were studied before (R53–R59, R61, R64, R65).
+- **Reported beside it, never deciding:** each span; buys and sells apart, each with its own upper bound against the same line;
+  against the trend; without the best trade and the best ten; worst drop and longest losing streak; exits by kind; hours held; the
+  other two cost levels; by year; random entries (200 a trade at random 15-minute closes in the 120 archive hours after the fill,
+  drawn without repeats, same side, stop and target distances, exits and costs, as GPF-4 §2.9 item 6) and the trade minus random;
+  **overlap**: the share of 1-hour trades filled while a GPF-4 Way 1 trade on the same side was open, and both tools together, by month.
+
+## 2.6 The counts step (no outcomes)
+
+Run first, through `reality_run.py`, reading no exit, R or price after a fill:
+
+- Setups with the trend / against / side unknown, by span.
+- Fills, the most (every setup fills, no slot) and the least (every trade held the full 30 hours), by span; buys and sells.
+- Setups dropped by the 1:3 rule, and the median leg (B − A) in dollars and in days' ranges.
+- Setups whose break bar falls inside a GPF-4 Way 1 setup's window on the same side.
+- **Trades a year** = (least + most) ÷ 2 ÷ the years of setups, by the runner. It fixes the line (2.7) and is written into this file
+  before the freeze.
+- **TOO FEW** if the least is under 20: the plan stops at the counts, as CNF-1 did (R66).
+- Sells are judged too few to report a bound on if their least is under 20.
+
+## 2.7 The line
+
+- **Worth having** = as steady a yearly return as simply following the monthly side (a yearly Sharpe, return divided by the size of its
+  swings, of about 0.5), as GPF-4 §2.5 set it: line = 0.5 × SD ÷ √(trades a year), with SD = 2.1R (GPF-4's planning SD). Floor
+  **+0.10R**, because the costs are placeholders and a smaller edge on a short trade would not survive a real spread. Rounded to 0.01R.
+- At 25 trades a year this gives +0.21R, GPF-4's own line.
+
+## 2.8 Strength of the test (M40, M41)
+
+| Trades | Smallest average seen 8 times in 10 (one-sided 5%, SD 2.1R) |
+|---|---|
+| 100 | +0.52R |
+| 200 | +0.37R |
+| 400 | +0.26R |
+| 800 | +0.18R |
+
+- Filled in from the counts before the freeze. If the line is far below what the count can see, the screen is weak, as GPF-4 Way 1's
+  was, and the owner is told so before the run.
+- **M41:** no prior estimate of a 1-hour version exists, so the futility condition does not apply. GPF-4's sells (+0.08R, 77 trades)
+  are the closest guide for the sell side.
+
+## 2.9 Build and run
+
+1. The owner's answers are written in here. Free zone only: a study, its tests and docs. No protected file, ledger or live job is touched.
+2. Runner `gold_h1_pullback_study.py` beside the other pullback studies, modes `counts` and `full`, with the chart settings of 2.2 as one
+   table so 2.4's check runs the same code.
+3. Tests first: buys and sells by hand on 1-hour swings with k = 5, the 30-bar wait and 30-hour exit, the 1:3 rule at the $67 edge,
+   the filter and a flip while waiting, unknown side, every exit kind, gaps and ties, no look-ahead, the sealed-years refusal, 2.4's
+   reproduction, the line's formula and floor, TOO FEW. Planted faults, all caught, with a clean copy passing before and after.
+4. The counts step (2.6) through `reality_run.py`; its numbers and the line written into this file.
+5. Independent review, fixes, then the freeze: spec, data and code pinned by sha256.
+6. One run through `scripts/reality_run.py`. The result is logged with a finding number whatever it says (`validation_log.md`,
+   `foundation/research_findings.md`, `studies/README.md`).
+7. If GO ON: the practice forward record gets its own spec (a new candidate id, a protected-path change, team review). Not part of this plan.
