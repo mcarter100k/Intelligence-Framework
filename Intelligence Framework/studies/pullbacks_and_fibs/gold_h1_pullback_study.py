@@ -236,7 +236,7 @@ def spot_lines(data, sides, n=5, seed=7, trades=None):
         out += [f"Fill {t['t_in']:%Y-%m-%d %H:%M} UTC {t['side']} ({W.TITLE[era]}): prior swing bar {bars[s['A_i']][0]:%Y-%m-%d %H:%M}, swing bar {bars[s['level_i']][0]:%Y-%m-%d %H:%M}, "
                 f"break bar {bars[s['break_i']][0]:%Y-%m-%d %H:%M}, A {show(px(s['A']), 4)}, B {show(px(t['B']), 4)}, Z {show(px(t['Z']), 4)}, "
                 f"stop {show(px(t['stop']), 4)}, target {show(px(t['target']), 4)}, fill bar {fill[0]:%Y-%m-%d %H:%M}",
-                f"  ATR {show(s['atr'], 4)} (the day's range before the order), spread {show(W.spread_of(t['Z']), 4)} (0.02% of price, in dollars, round trip); "
+                f"  ATR {show(s['atr'], 4)} (the average true range of the {F.ATR_N} daily sessions finished before the order's session), spread {show(W.spread_of(t['Z']), 4)} (0.02% of price, in dollars, round trip); "
                 f"a {'buy' if sign == 1 else 'sell'}: stop is the 50% line {'less' if sign == 1 else 'plus'} 0.05 ATR",
                 f"  {ch.tf} rows, {ch.k} bars before the prior swing through the order time (time, open, high, low, close):"]
         first = max(0, s["A_i"] - ch.k)
@@ -255,7 +255,7 @@ def spot_lines(data, sides, n=5, seed=7, trades=None):
 
 def decide(by_span, line):
     """(word, the top of the range): TOO FEW under 20 trades in all; STOP when the 90% upper bound over all of them is below the
-    line; MIXED when it clears the line but a span's average is at or below zero; else GO ON."""
+    line; MIXED when it clears the line but a span's average is at or below zero, or a span has no trades; else GO ON."""
     allr = [r for rs in by_span.values() for r in rs]
     if len(allr) < MIN_TRADES:
         return "TOO FEW", None
@@ -369,7 +369,7 @@ def report_lines(data, rates, sides, line, head, random_n=RANDOM_N):
     L = ["# GPF-7 result: the 38.2% pullback on the 1-hour chart, on the 12-month trend's side", "", *head, "",
          "STOP means the average a trade would need to be worth having is unlikely. GO ON means only that it is not ruled out: these prices were "
          "seen before, so nothing here can show that the setup works. MIXED means the bound clears the line but a span's average is at or below "
-         "zero; it is treated as STOP. Costs are placeholders.", ""]
+         "zero, or a span has no trades; it is treated as STOP. Costs are placeholders.", ""]
     if word == "TOO FEW":
         L.append(f"**GPF-7: TOO FEW** ({len(rs)} trades; {MIN_TRADES} needed)")
     else:
@@ -468,6 +468,8 @@ def full(archive):
         raise SystemExit("a data file differs from the freeze; refusing")
     now = datetime.now(W.PT)
     stamp = {"spec": SPEC_SHA, "runner": H.sha(os.path.abspath(__file__)), "data": DATA_SHA, "line": LINE, "started": now.isoformat(timespec="seconds")}
+    for d in {os.path.dirname(MARKER), os.path.dirname(REPORT)}:   # the run folder (RUN_DIR), made only once every guard has passed
+        os.makedirs(d, exist_ok=True)
     with open(MARKER, "x") as fh:
         json.dump(stamp, fh, indent=1)
     head = [f"Spec sha256 `{SPEC_SHA}`; runner sha256 `{stamp['runner']}`. {DRAWS:,} resamples, seed {SEED}. Run {now:%d %b %Y %I:%M %p} PT."]
@@ -476,7 +478,10 @@ def full(archive):
     with open(REPORT, "x") as fh:
         fh.write("\n".join(lines) + "\n")
     pool = [(era, t) for era in W.ERAS for t in run(data[era], CHART["H1"], rates, sides[era])[0]]
-    print("\n".join(lines + ["", "Spot checks (five trades, seed 7, swing to exit):"] + spot_lines(data, sides, n=5, seed=7, trades=pool)))
+    spot = spot_lines(data, sides, n=5, seed=7, trades=pool)
+    with open(REPORT, "a") as fh:                                    # the hand check (spec 2.9 item 4) is kept with the result
+        fh.write("\n".join(["", "## Five trades to check by hand", ""] + spot) + "\n")
+    print("\n".join(lines + ["", "Spot checks (five trades, seed 7, swing to exit):"] + spot))
 
 
 def main(argv):

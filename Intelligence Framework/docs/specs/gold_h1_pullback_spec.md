@@ -3,8 +3,8 @@
 **Status: APPROVED rev 0 by the owner, 26 Dec 2026:** "Let's go with the 30 hours. Let's test the newer years as well. Let's make sure we
 can test some history. But we also have to be mindful that the market changes every year ... So let's make sure we're testing
 thoroughly and making sure that we're getting accurate output." Question 2 was not answered on its own, and no change to the pads
-was asked for, so they stay the owner's own (the plan's default). Not frozen, nothing built, nothing run. The
-first tool of the toolbox (`docs/superpowers/specs/2026-12-25-gold-toolbox-design.md`, approved 25 Dec 2026: "yes, start
+was asked for, so they stay the owner's own (the plan's default). Built; check and counts run (26 Dec 2026); not frozen; the full
+run not done. The first tool of the toolbox (`docs/superpowers/specs/2026-12-25-gold-toolbox-design.md`, approved 25 Dec 2026: "yes, start
 with the 1-hour pullback tool"). After approval: the counts step (2.6), then an independent review, then the freeze, then one
 run. Part 1 is written to be read on its own. Part 2 is the detail for the builder.
 
@@ -156,8 +156,8 @@ settings. Only the settings in 2.2 may differ between the two runs.
   (`power_check.bootstrap_upper_bound`).
 - **STOP** if the upper bound is below the line (2.7). Otherwise **GO ON**. Fewer than 20 trades: **TOO FEW**.
 - **Both spans (owner, 26 Dec 2026):** GO ON also needs the average R above zero in 2006–2013 and in 2022–2026, each on its own. If
-  the bound clears the line but a span's average is at or below zero: **MIXED**, treated as STOP for the next step (no practice
-  record) and logged as MIXED.
+  the bound clears the line but a span's average is at or below zero, or a span has no trades: **MIXED**, treated as STOP for the
+  next step (no practice record) and logged as MIXED.
 - **Never SUPPORTED:** these prices were studied before (R53–R59, R61, R64, R65).
 - **Reported beside it, never deciding:** each span; buys and sells apart, each with its own upper bound against the same line;
   against the trend; without the best trade and the best ten; worst drop and longest losing streak; exits by kind; hours held; the
@@ -172,7 +172,8 @@ Run first, through `reality_run.py`, reading no exit, R or price after a fill:
 
 - Setups with the trend / against / side unknown, by span.
 - Fills, the most (every setup fills, no slot) and the least (every trade held the full 30 hours), by span; buys and sells.
-- Setups dropped by the 1:3 rule, and the median leg (B − A) in dollars and in days' ranges.
+- Setups dropped by the 1:3 rule, and the median leg (the break bar's top, or its low for a sell, minus A) in dollars and in days'
+  ranges.
 - Setups whose break bar falls inside a GPF-4 Way 1 setup's window on the same side.
 - **Trades a year** = (least + most) ÷ 2 ÷ the years of setups, by the runner. It fixes the line (2.7) and is written into this file
   before the freeze.
@@ -194,7 +195,7 @@ time. Before it, `check` gave GPF-4 Way 1 trade for trade (2.4): 2006–2013 194
 | Fills, most (buys, sells) | 616 (496, 120) | 335 (281, 54) | 951 (777, 174) |
 | Fills, least (buys, sells) | 351 (277, 74) | 198 (165, 33) | 549 (442, 107) |
 | Dropped by the 1:3 rule | 199 | 117 | 316 |
-| Median leg (B − A) | $17.56, 0.9 days' ranges | $33.75, 0.9 days' ranges | |
+| Median leg (the break bar's top, low for a sell, minus A) | $17.56, 0.9 days' ranges | $33.75, 0.9 days' ranges | |
 | 1-hour setups inside a same-side 4-hour setup's window | 804 of 1,149 | 441 of 630 | 1,245 of 1,779 (70%) |
 
 - **Trades a year: 63.3** ((549 + 951) ÷ 2 ÷ 11.85). **The line is +0.13R** (0.5 × 2.1 ÷ √63.3 = 0.132, above the floor).
@@ -202,7 +203,8 @@ time. Before it, `check` gave GPF-4 Way 1 trade for trade (2.4): 2006–2013 194
 - **Five fills worked by hand** (seed 7, from the printed raw 1-hour and 15-minute rows; every one: the swing is a strict 5-each-side
   1-hour extreme, the break bar is the first close beyond it after the swing is confirmed, A is the extreme from the prior opposite swing
   to the break, B the running extreme before the touch bar, the fill bar reaches Z, its open is not past the stop, and the 1:3 check
-  passes with 0.02% of Z as spread; Z, stop and target agree with the printout to 0.0001):
+  passes with 0.02% of Z as spread; Z, stop and target agree with the printout to 0.0001; the ATR and the month's side were taken
+  from the run's printout, not worked out by hand):
   - Buy, filled 6 Aug 2010 17:30 UTC: A 1190.04, B 1211.07, Z 1203.0365, stop 1199.7393, target 1216.4218 (ATR 16.3139); 1:3 at 3.72.
   - Buy, filled 3 Jul 2008 12:30 UTC: A 922.35, B 946.715, Z 937.4076, stop 933.5225, target 952.8895 (ATR 20.2007); 1:3 at 3.76.
   - Buy, filled 20 Apr 2011 17:00 UTC: A 1489.017, B 1506.035, Z 1499.5341, stop 1496.6474, target 1510.2784 (ATR 17.5713); 1:3 at 3.28.
@@ -255,7 +257,8 @@ time. Before it, `check` gave GPF-4 Way 1 trade for trade (2.4): 2006–2013 194
 4. The counts step (2.6) through `reality_run.py`; its numbers and the line written into this file.
    **Accuracy check on real prices:** five fills drawn at random (fixed seed) are worked again by hand from the raw 1-hour and
    15-minute candles, from the swing to the fill. After the run, five trades drawn the same way are worked again from the swing to
-   the exit. Any mismatch stops the work until it is explained and fixed.
+   the exit (printed, and written into the report under "Five trades to check by hand"). Any mismatch stops the work until it is
+   explained and fixed.
 5. Independent review, fixes, then the freeze: spec, data and code pinned by sha256.
 6. One run through `scripts/reality_run.py`. The result is logged with a finding number whatever it says (`validation_log.md`,
    `foundation/research_findings.md`, `studies/README.md`).

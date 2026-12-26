@@ -560,6 +560,9 @@ def test_spot_lines_show_atr_and_hour_rows_through_the_order_time(atr20):
     data, sides = {"STUDY": ed, "USED": ed}, {"STUDY": UP, "USED": UP}
     text = "\n".join(S.spot_lines(data, sides, n=1, seed=7))
     assert "ATR 20.00" in text and "spread 0.21" in text            # 0.0002 x 1055.06
+    # the ATR is FRT-1's: the simple average true range of the 14 daily sessions finished before the order's session
+    assert "ATR 20.00 (the average true range of the 14 daily sessions finished before the order's session)" in text
+    assert "the day's range before the order" not in text and F.ATR_N == 14
     for h in (5, 10, 15, 16, 17):                                   # k bars before the swing (hour 5) ... the break (16), through the order time
         assert f"{times[h]:%Y-%m-%d %H:%M} " in text
     assert text.count(f"{times[16]:%Y-%m-%d %H:%M} 1001.00 1120.00 1000.00 1110.00") == 1   # the break bar's raw row
@@ -749,6 +752,8 @@ def test_report_never_says_supported_and_shows_both_spans(walks, monkeypatch):
     lines = S.report_lines(data, RATES, sides, 0.10, ["head"], random_n=20)
     text = "\n".join(lines)
     assert "SUPPORTED" not in text and text.count("**GPF-7: ") == 1 and "head" in text
+    # the MIXED wording matches decide(): an empty span counts as not above zero
+    assert "MIXED means the bound clears the line but a span's average is at or below zero, or a span has no trades; it is treated as STOP." in text
     for want in ("- 2006-2013: ", "- 2022-2026: ", "- Buys", "- Sells", "reported, never deciding", "- Against the trend instead: ",
                  "without the best", "without the best ten", "worst drop", "longest losing streak", "ended by", "hours held, median",
                  "Spread $0.50 flat", "Spread 0.013% of price", "- By year: ", "- Random entries", "- Overlap", "- Both tools by month"):
@@ -841,16 +846,37 @@ def test_freeze_constants_and_paths():
     assert S.DATA_FILES == W.DATA_FILES and os.path.isfile(S.SPEC)
 
 
-def test_full_leaves_its_marker_and_report_and_prints_spot_lines(tmp_path, monkeypatch, walks, capsys):
-    for name, v in dict(MARKER=str(tmp_path / "m.json"), REPORT=str(tmp_path / "r.md"), LINE=0.1, SPEC_SHA=S.H.sha(S.SPEC), CODE_SHA=S.code_now(),
-                        DATA_SHA={}, data_now=lambda a: {}, load_bars=lambda a: {"STUDY": walks[0], "USED": walks[2]},
-                        load_rates=lambda a: RATES, load_sides=lambda a: {"STUDY": UP, "USED": UP}).items():
+@pytest.mark.parametrize("line, word", [(0.37, "GO ON"), (0.67, "STOP")])
+def test_full_leaves_its_marker_and_report_and_prints_spot_lines(tmp_path, monkeypatch, walks, capsys, line, word):
+    """The run folder does not exist yet (as ~/intel_study_archives/gold_h1_pullback/ does not): full makes it, after every guard.
+    The decision uses LINE: on these walks the bound is +0.665R, so +0.37R says GO ON and +0.67R says STOP. The five hand-check
+    trades go into the report as well as to the screen (under reality_run the screen lands in a temp folder)."""
+    run_dir = tmp_path / "archives" / "gpf7"
+    data, sides = {"STUDY": walks[0], "USED": walks[2]}, {"STUDY": UP, "USED": UP}
+    for name, v in dict(RUN_DIR=str(run_dir), MARKER=str(run_dir / "m.json"), REPORT=str(run_dir / "r.md"), LINE=None, SPEC_SHA=S.H.sha(S.SPEC),
+                        CODE_SHA=S.code_now(), DATA_SHA={}, data_now=lambda a: {}, load_bars=lambda a: data,
+                        load_rates=lambda a: RATES, load_sides=lambda a: sides).items():
         monkeypatch.setattr(S, name, v)
+    with pytest.raises(SystemExit, match="not frozen"):
+        S.full("x")
+    assert not run_dir.exists()                                                       # a refused run makes no folder
+    monkeypatch.setattr(S, "LINE", line)
     S.full("x")
     out = capsys.readouterr().out
-    assert S.SPEC_SHA in (tmp_path / "m.json").read_text() and "**GPF-7: " in (tmp_path / "r.md").read_text()
+    report = (run_dir / "r.md").read_text()
+    assert S.SPEC_SHA in (run_dir / "m.json").read_text() and f'"line": {line}' in (run_dir / "m.json").read_text()
+    mine = {era: [t["r"] for t in S.run(data[era], H1, RATES, sides[era])[0]] for era in data}
+    assert S.decide({W.TITLE[e]: v for e, v in mine.items()}, line)[0] == word
+    assert f"**GPF-7: {word}** (line +{line:.2f}R)" in report and f"the line of +{line:.2f}R" in report
+    assert "+0.10R" not in report
     assert "SUPPORTED" not in out and "Spot checks" in out
-    (tmp_path / "r.md").unlink()
+    pool = [(era, t) for era in W.ERAS for t in S.run(data[era], H1, RATES, sides[era])[0]]
+    spot = S.spot_lines(data, sides, n=5, seed=7, trades=pool)
+    assert len([ln for ln in spot if ln.startswith("Fill ")]) == 5 and any(ln.startswith("  Exit ") for ln in spot)
+    section = "\n".join(["## Five trades to check by hand", ""] + spot)
+    assert section in report and report.count("## Five trades to check by hand") == 1
+    assert "\n".join(spot) in out                                                     # still printed too
+    (run_dir / "r.md").unlink()
     with pytest.raises(SystemExit, match="runs once"):
         S.full("x")
 
@@ -911,3 +937,127 @@ def test_stop_note_and_spread_label_per_side(atr20):
     sell = "\n".join(S.spot_lines({"STUDY": ed, "USED": ed}, {"STUDY": sides, "USED": sides}, n=1, seed=7))
     assert "stop is the 50% line plus 0.05 ATR" in sell and "less 0.05 ATR" not in sell
     assert "0.02% of price, in dollars, round trip" in sell
+
+
+# ── final fix pass: the sealed years, the report's own figures, the counts' wiring ─
+
+def write_bars(path, bars):
+    with open(path, "w") as fh:
+        fh.write("time_utc,o,h,l,c\n" + "".join(f"{t.isoformat()},{o},{h},{lo},{c}\n" for t, o, h, lo, c in bars))
+
+
+def test_loaders_refuse_the_sealed_years(tmp_path, monkeypatch):
+    """Spec 2.3: this runner's loader refuses a row dated 2014-01-01 to 2021-04-26, shown on a planted row in each file."""
+    rows = {"STUDY": [(datetime(2006, 5, 5, 20, 0, tzinfo=UTC), 10, 11, 9, 10), (datetime(2006, 5, 8, 20, 0, tzinfo=UTC), 12, 13, 11, 12)],
+            "USED": [(datetime(2022, 6, 6, 22, 0, tzinfo=UTC), 10, 11, 9, 10), (datetime(2022, 6, 7, 22, 0, tzinfo=UTC), 11, 12, 10, 11)]}
+    files = {(era, tf): f"{era}_{tf}.csv" for era in rows for tf in ("D", "H4", "H1", "M15")}
+    monkeypatch.setattr(W, "BARS", files)
+
+    def write_all(plant=None):
+        for (era, tf), name in files.items():
+            extra = [(datetime(2014, 3, 3, 22, 0, tzinfo=UTC), 1300, 1301, 1299, 1300)] if (era, tf) == plant else []
+            write_bars(tmp_path / name, sorted(rows[era] + extra))
+    write_all()
+    got = S.load_bars(str(tmp_path))                                   # positive control: a clean load goes through
+    assert [b[0] for b in got["STUDY"]["M15"]] == [r[0] for r in rows["STUDY"]] and len(got["USED"]["H1"]) == 2
+    for plant in files:
+        write_all(plant)
+        with pytest.raises(SystemExit, match="sealed"):
+            S.load_bars(str(tmp_path))
+
+
+def test_random_entries_skip_the_other_side_inside_the_window(atr20, monkeypatch):
+    """The side flips down at hour 40 and back up at hour 60, inside the 120-hour window: entries while it is down are left out."""
+    ed, times = scenario({(30, 1): (1095.0, 1096.0, 1050.0, 1060.0)}, n=300)
+    (tr,), _ = S.run(ed, H1, RATES, UP)
+    assert tr["fi"] == 121
+    seen = spy_manage(monkeypatch)
+    S.add_random([tr], ed, H1, RATES, [(EARLY, 1), (times[40], -1), (times[60], 1)], n=10 ** 6)
+    # an entry at bar i is taken at its close, q_times[i] + 15 minutes: own side before hour 40 starts, and from hour 60 on
+    assert sorted(seen) == list(range(122, 4 * 40 - 1)) + list(range(4 * 60 - 1, 150 * 4 + 4))
+    seen.clear()
+    S.add_random([dict(tr)], ed, H1, RATES, UP, n=10 ** 6)                 # positive control: unflipped, the whole window
+    assert sorted(seen) == list(range(122, 150 * 4 + 4))
+
+
+def planted_report(monkeypatch):
+    """Two made-up spans of 11 blocks of 200 hours. In each block the price is 1000 + the hour in the block (o = h = l = c within an
+    hour); a buy fills on the last quarter of hour 9 and the side is the buy side only through hour 10's closes, so its random
+    entries are the four closes of hour 10, each 1010, held 30 hours to the close of hour 40 at 1040. The overnight charge is
+    set to nothing so the result is by hand: (30 - 0.0002 x 1010) / 10 = +2.9798R every entry."""
+    monkeypatch.setattr(F, "financing", lambda *a, **k: 0.0)
+    starts = {"STUDY": datetime(2008, 1, 7, tzinfo=UTC), "USED": datetime(2023, 3, 6, tzinfo=UTC)}
+    days = {"STUDY": [daily(2008, 100.0, 105.0, 99.0, 104.0, 1), daily(2008, 104.0, 112.0, 101.0, 110.0, 2), daily(2008, 110.0, 130.0, 108.0, 120.0, 3)],
+            "USED": [daily(2023, 200.0, 201.0, 195.0, 190.0, 1), daily(2023, 190.0, 200.0, 180.0, 160.0, 2)]}
+    data, sides, h1 = {}, {}, {}
+    for era, s0 in starts.items():
+        q = [(s0 + h * HOUR + j * Q, *(1000.0 + h % 200,) * 4) for h in range(11 * 200) for j in range(4)]
+        data[era] = dict(era_of(q), D=days[era])
+        sides[era] = [(EARLY, -1)] + [x for b in range(11) for x in ((s0 + (200 * b + 10) * HOUR, 1), (s0 + (200 * b + 11) * HOUR + Q, -1))]
+        r = 3.0 if era == "STUDY" else 1.0
+        h1[era] = [{"order_t": s0 + (200 * b + 5) * HOUR, "t_in": s0 + (200 * b + 9) * HOUR + 3 * Q, "t_out": s0 + (200 * b + 19) * HOUR,
+                    "fi": 4 * (200 * b + 9) + 3, "side": "long", "entry": 1009.0, "target": 1509.0, "risk": 10.0, "spread": 0.2018,
+                    "fin": 0.0, "gross": r * 10 + 0.2018, "r": r, "how": "time"} for b in range(11)]
+    d = lambda era, h: starts[era] + h * HOUR  # noqa: E731
+    h4 = {"STUDY": [dict(t_in=d("STUDY", 8), t_out=d("STUDY", 300), side="long", r=0.5),         # holds the fills at hours 9 and 209
+                    dict(t_in=d("STUDY", 400), t_out=d("STUDY", 420), side="short", r=-1.0)],    # holds the fill at 409, the other side
+          "USED": [dict(t_in=d("USED", 1000), t_out=d("USED", 1020), side="long", r=2.0)]}      # holds the fill at 1009
+    h4_against = {"STUDY": [dict(t_in=d("STUDY", 0), t_out=d("STUDY", 2200), side="long", r=5.0)], "USED": []}
+
+    def run(ed, ch, rates, sides_, spread=None, against=False, mode="full"):
+        era = "STUDY" if ed is data["STUDY"] else "USED"
+        src = {("H1", False): h1, ("H1", True): {"STUDY": [], "USED": []}, ("H4", False): h4, ("H4", True): h4_against}[ch.tf, against]
+        return [dict(t) for t in src[era]], Counter()
+    monkeypatch.setattr(S, "run", run)
+    return data, sides
+
+
+def test_report_figures_on_planted_trades(monkeypatch):
+    """Random entries, by year, overlap and by month, each figure worked by hand from the planted input."""
+    data, sides = planted_report(monkeypatch)
+    lines = S.report_lines(data, RATES, sides, 0.13, ["head"], random_n=200)
+    diff = [3.0 - 2.9798] * 11 + [1.0 - 2.9798] * 11
+    lo, hi = F.bootstrap_lower_bound(diff, conf=0.95, iters=20000, seed=7), F.bootstrap_upper_bound(diff, conf=0.95, iters=20000, seed=7)
+    assert ("- Random entries on the same side in the next 120 hours of trading (200 a trade): average +2.980R; "
+            f"the pullback minus random -0.980R (90% range {lo:+.3f} to {hi:+.3f}R, 22 trades)") in lines
+    # 2008: (120 - 100) / 100 = +20%, ranges 6/104, 11/110, 22/120 -> 10.00%; 2023: (160 - 200) / 200 = -20%, (3.158 + 12.5) / 2 = 7.83%
+    assert ("- By year: 2008 +3.00R (11), gold +20.0%, median daily range 10.00% of price; "
+            "2023 +1.00R (11), gold -20.0%, median daily range 7.83% of price") in lines
+    assert "- Overlap: 3 of 22 1-hour trades were filled while a same-side GPF-4 Way 1 trade was open (14%)" in lines
+    i = lines.index("- Both tools by month (1-hour, 4-hour, together; trades and total R):")
+    assert lines[i + 1:i + 7] == [
+        "  2008-01: 1-hour 3 (+9.00R); 4-hour 2 (-0.50R); together 5 (+8.50R)",     # fills 7, 15, 24 Jan; 4-hour 7 and 23 Jan
+        "  2008-02: 1-hour 4 (+12.00R); 4-hour 0 (+0.00R); together 4 (+12.00R)",   # 1, 9, 18, 26 Feb
+        "  2008-03: 1-hour 4 (+12.00R); 4-hour 0 (+0.00R); together 4 (+12.00R)",   # 5, 14, 22, 30 Mar
+        "  2023-03: 1-hour 4 (+4.00R); 4-hour 0 (+0.00R); together 4 (+4.00R)",     # 6, 14, 23, 31 Mar
+        "  2023-04: 1-hour 3 (+3.00R); 4-hour 1 (+2.00R); together 4 (+5.00R)",     # 8, 17, 25 Apr; 4-hour 16 Apr
+        "  2023-05: 1-hour 4 (+4.00R); 4-hour 0 (+0.00R); together 4 (+4.00R)"]     # 3, 12, 20, 28 May
+    assert lines[i + 7].startswith("- Counts ")
+    assert "- Against the trend instead: 0 trades" in lines
+
+
+def test_count_lines_median_leg_and_overlap_on_planted_setups(monkeypatch):
+    """Three 1-hour setups with legs 100, 200, 300 and ATRs 10, 40, 50: the median leg is $200 and the median of the ratios
+    (10, 5, 6) is 6.0, not one setup's ATR (200 / 10 = 20, 200 / 40 = 5, 200 / 50 = 4). One 4-hour window holds two of them."""
+    d = lambda h: T0 + timedelta(hours=h)  # noqa: E731
+    h1 = [{"side": "long", "order_t": d(10), "touch_deadline": d(40), "A": 900.0, "B0": 1000.0, "atr": 10.0},
+          {"side": "long", "order_t": d(20), "touch_deadline": d(50), "A": 900.0, "B0": 1100.0, "atr": 40.0},
+          {"side": "long", "order_t": d(300), "touch_deadline": d(330), "A": 900.0, "B0": 1200.0, "atr": 50.0}]
+    h4 = [{"side": "long", "order_t": d(5), "touch_deadline": d(125)}]
+    monkeypatch.setattr(S, "trend_setups", lambda ed, ch, sides: [dict(s) for s in (h1 if ch.tf == "H1" else h4)])
+    monkeypatch.setattr(S, "run", fixed_run(10, 10))
+    ed = era_of(walk(96, 1))
+    lines = S.count_lines({"STUDY": ed, "USED": ed}, {"STUDY": UP, "USED": UP})
+    assert lines.count("  median leg $200.00, 6.0 daily ranges (over 3 setups)") == 2
+    assert lines.count("  1-hour setups inside a 4-hour setup's window on the same side: 2 of 3") == 2
+
+
+def test_least_mode_below_one_to_three_holds_the_slot_30_one_hour_bars(monkeypatch):
+    """A setup dropped by the 1:3 rule in least mode holds the slot to the close of the 30th 1-hour bar after the touch's bar:
+    the touch is in the hour from T0, so the slot is free from T0 + 31 hours, not the 4-hour chart's T0 + 34 hours."""
+    Z = 3666.0 - 0.382 * 66.0
+    first = [(Z + 10, Z + 11, Z - 1, Z - 1)]
+    for later, busy, below in (((30, 31), 1, 2), ((30,), 1, 1), ((31,), 0, 2), ((33,), 0, 2)):
+        run = planted(first, monkeypatch, A=3600.0, B=3666.0, atr=100.0, tail=3641.0, later=later)
+        _, cnt = run(mode="least")
+        assert (cnt["busy"], cnt["below 1:3"]) == (busy, below), later

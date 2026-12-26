@@ -56,6 +56,27 @@ M = {
     "prior swing one swing too early": ("s[\"A_i\"] = lows[k] if k >= 0 else None", "s[\"A_i\"] = lows[k - 1] if k >= 1 else None"),
     # the counts' bars and years
     "span years from the other span": ("years of setups {span_years[era]:.2f}", "years of setups {span_years[W.ERAS[0]]:.2f}"),
+    # final fix pass (26 Dec 2026): the sealed years
+    "loader without the sealed check": ("    return W.load_bars(archive)", "    W.H.refuse = lambda d, what: None\n    return W.load_bars(archive)"),
+    # the report's own figures
+    "random pool ignores the side": ("bisect.bisect_right(q_times, end - Q)) if W.side_at(sides, q_times[i] + Q) == own]",
+                                     "bisect.bisect_right(q_times, end - Q))]"),
+    "random entries on the 4-hour chart": ("add_random(mine[era], data[era], CHART[\"H1\"], rates", "add_random(mine[era], data[era], CHART[\"H4\"], rates"),
+    "overlap of the 1-hour trades with themselves": ("overlap_share(ts, all4)", "overlap_share(ts, ts)"),
+    "by month with the 1-hour trades twice": ("by_month(ts, all4)", "by_month(ts, ts)"),
+    "by year prints the range as gold's change": ("gold {facts[y][0]:+.1f}%", "gold {facts[y][1]:+.1f}%"),
+    "4-hour comparison against the trend": ("h4 = {era: run(data[era], CHART[\"H4\"], rates, sides[era])[0]",
+                                            "h4 = {era: run(data[era], CHART[\"H4\"], rates, sides[era], against=True)[0]"),
+    # full: the line, the folder, the hand-check trades
+    "full decides on a fixed 0.10": ("lines = report_lines(data, rates, sides, LINE, head)", "lines = report_lines(data, rates, sides, 0.10, head)"),
+    "full makes no run folder": ("        os.makedirs(d, exist_ok=True)", "        pass"),
+    "hand-check trades only printed": ("        fh.write(\"\\n\".join([\"\", \"## Five trades to check by hand\", \"\"] + spot) + \"\\n\")", "        pass"),
+    # the counts' wiring
+    "counts overlap of the 1-hour setups with themselves": ("{overlapping(h1, h4)} of {len(h1)}", "{overlapping(h1, h1)} of {len(h1)}"),
+    "median leg over one setup's ATR": ("mid_atr = statistics.median(l / s[\"atr\"] for l, s in zip(legs, h1)) if legs",
+                                        "mid_atr = mid / h1[0][\"atr\"] if legs"),
+    "least mode holds the 4-hour chart's deadline": ("busy = signal_deadline(tf_times, q_times[i], ch) if mode == \"least\"",
+                                                     "busy = signal_deadline(tf_times, q_times[i], CHART[\"H4\"]) if mode == \"least\""),
 }
 
 
