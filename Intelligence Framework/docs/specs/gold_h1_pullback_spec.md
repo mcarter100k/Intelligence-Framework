@@ -1,6 +1,9 @@
 # GPF-7: your pullback on the 1-hour chart, on the 12-month trend's side (test plan, 26 Dec 2026)
 
-**Status: DRAFT rev 0, waiting for the owner's answers (Part 1) and approval.** Not frozen, nothing built, nothing run. The
+**Status: APPROVED rev 0 by the owner, 26 Dec 2026:** "Let's go with the 30 hours. Let's test the newer years as well. Let's make sure we
+can test some history. But we also have to be mindful that the market changes every year ... So let's make sure we're testing
+thoroughly and making sure that we're getting accurate output." Question 2 was not answered on its own, and no change to the pads
+was asked for, so they stay the owner's own (the plan's default). Not frozen, nothing built, nothing run. The
 first tool of the toolbox (`docs/superpowers/specs/2026-12-25-gold-toolbox-design.md`, approved 25 Dec 2026: "yes, start
 with the 1-hour pullback tool"). After approval: the counts step (2.6), then an independent review, then the freeze, then one
 run. Part 1 is written to be read on its own. Part 2 is the detail for the builder.
@@ -75,6 +78,18 @@ The line grows with how rarely the tool trades. A tool that trades often can be 
 
 The line is fixed from the count in step 1, before any result. (The formula and where it comes from: 2.7.)
 
+## Markets change, so the result has to hold up in different ones
+
+The two stretches of history are different markets. 2006–2013 holds gold's climb to 2011 and the fall after it; 2022–2026 is mostly
+a strong rise. A result that only works in one of them is not one to trade.
+
+- **GO ON needs both:** the bar above on all trades together, **and** an average above zero in 2006–2013 and in 2022–2026, each on
+  its own. If one stretch is at or below zero, the answer is **MIXED**, and nothing moves on to a practice record.
+- **Shown year by year,** with whether gold rose or fell that year and how busy it was, and buys (rising trend) apart from sells
+  (falling trend).
+- **How the tool adjusts to the market:** its side flips with the 12-month trend, and its fib redraws with every new swing. Its rules
+  do not change by feel; a changed rule is a new tool, tested again.
+
 ## What I expect
 
 - **Buys:** unknown. The trend helped the 4-hour buys, but a 30-hour trade gives the trend little time to help.
@@ -82,12 +97,14 @@ The line is fixed from the count in step 1, before any result. (The formula and 
 - **Overall: most likely near zero.** The spread and the fixed pads are a bigger share of a small trade. A STOP is a real possibility,
   and it would be worth knowing.
 
-## Questions for you
+## Your answers (26 Dec 2026)
 
-1. **How long to wait and hold:** 30 hours, the same 30 candles as the 4-hour tool (*my pick: it keeps the tool the same, just on
+1. **How long to wait and hold:** *answered: 30 hours.* 30 hours, the same 30 candles as the 4-hour tool (*my pick: it keeps the tool the same, just on
    a smaller chart*), or the 4-hour tool's 120 hours?
-2. **The pads:** keep yours, 0.05 and 0.02 of a day (*my pick: changing them makes a different tool, and smaller pads let the spread
+2. **The pads:** *kept as yours (no change asked for).* Keep yours, 0.05 and 0.02 of a day (*my pick: changing them makes a different tool, and smaller pads let the spread
    eat the trade*)? The cost is that only moves of about two-thirds of a day or more qualify.
+
+3. **Test the newer years as well, and check different markets:** *added: the both-stretches rule above, and the year-by-year view.*
 
 Approving this plan also approves the counts step. Nothing is frozen or run until the counts are back and the independent review is
 done.
@@ -138,10 +155,14 @@ settings. Only the settings in 2.2 may differ between the two runs.
 - **Statistic:** average R after costs, both spans together. Upper bound: one-sided 90%, 20,000 resamples, seed 7
   (`power_check.bootstrap_upper_bound`).
 - **STOP** if the upper bound is below the line (2.7). Otherwise **GO ON**. Fewer than 20 trades: **TOO FEW**.
+- **Both spans (owner, 26 Dec 2026):** GO ON also needs the average R above zero in 2006–2013 and in 2022–2026, each on its own. If
+  the bound clears the line but a span's average is at or below zero: **MIXED**, treated as STOP for the next step (no practice
+  record) and logged as MIXED.
 - **Never SUPPORTED:** these prices were studied before (R53–R59, R61, R64, R65).
 - **Reported beside it, never deciding:** each span; buys and sells apart, each with its own upper bound against the same line;
   against the trend; without the best trade and the best ten; worst drop and longest losing streak; exits by kind; hours held; the
-  other two cost levels; by year; random entries (200 a trade at random 15-minute closes in the 120 archive hours after the fill,
+  other two cost levels; by year, with the year's change in gold's price (up or down) and its median daily range as a share of price;
+  random entries (200 a trade at random 15-minute closes in the 120 archive hours after the fill,
   drawn without repeats, same side, stop and target distances, exits and costs, as GPF-4 §2.9 item 6) and the trade minus random;
   **overlap**: the share of 1-hour trades filled while a GPF-4 Way 1 trade on the same side was open, and both tools together, by month.
 
@@ -186,8 +207,11 @@ Run first, through `reality_run.py`, reading no exit, R or price after a fill:
    table so 2.4's check runs the same code.
 3. Tests first: buys and sells by hand on 1-hour swings with k = 5, the 30-bar wait and 30-hour exit, the 1:3 rule at the $67 edge,
    the filter and a flip while waiting, unknown side, every exit kind, gaps and ties, no look-ahead, the sealed-years refusal, 2.4's
-   reproduction, the line's formula and floor, TOO FEW. Planted faults, all caught, with a clean copy passing before and after.
+   reproduction, the line's formula and floor, TOO FEW, MIXED. Planted faults, all caught, with a clean copy passing before and after.
 4. The counts step (2.6) through `reality_run.py`; its numbers and the line written into this file.
+   **Accuracy check on real prices:** five fills drawn at random (fixed seed) are worked again by hand from the raw 1-hour and
+   15-minute candles, from the swing to the fill. After the run, five trades drawn the same way are worked again from the swing to
+   the exit. Any mismatch stops the work until it is explained and fixed.
 5. Independent review, fixes, then the freeze: spec, data and code pinned by sha256.
 6. One run through `scripts/reality_run.py`. The result is logged with a finding number whatever it says (`validation_log.md`,
    `foundation/research_findings.md`, `studies/README.md`).
