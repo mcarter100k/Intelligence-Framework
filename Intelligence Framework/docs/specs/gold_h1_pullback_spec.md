@@ -179,6 +179,39 @@ Run first, through `reality_run.py`, reading no exit, R or price after a fill:
 - **TOO FEW** if the least is under 20: the plan stops at the counts, as CNF-1 did (R66).
 - Sells are judged too few to report a bound on if their least is under 20.
 
+**Counts rev 0 (no outcomes), 26 Dec 2026.** Run from the live project folder:
+`venv/bin/python scripts/reality_run.py --no-env --code "/Users/quis/wt-tb/Intelligence Framework" script
+".../studies/pullbacks_and_fibs/gold_h1_pullback_study.py" counts ~/intel_study_archives`. Exit code 0; "project files: UNCHANGED
+(verified by hash)". Run three times, the spot printout widened twice in between (last bullet); the counts lines were the same each
+time. Before it, `check` gave GPF-4 Way 1 trade for trade (2.4): 2006–2013 194 trades +0.336R, 2022–2026 122 trades +0.522R, both
+"same trade for trade: True"; 316 trades +0.408R.
+
+| | 2006–2013 | 2022–2026 | Both |
+|---|---|---|---|
+| Bars (daily, 4-hour, 1-hour, 15-minute) | 2,024; 12,105; 47,967; 188,378 | 1,389; 8,322; 31,816; 127,112 | |
+| Years of setups | 7.49 (2006-07-03 to 2013-12-30) | 4.36 (2022-05-02 to 2026-09-09) | 11.85 |
+| Setups with the trend / against / side unknown | 1,149 / 980 / 122 | 630 / 565 / 252 | 1,779 / 1,545 / 374 |
+| Fills, most (buys, sells) | 616 (496, 120) | 335 (281, 54) | 951 (777, 174) |
+| Fills, least (buys, sells) | 351 (277, 74) | 198 (165, 33) | 549 (442, 107) |
+| Dropped by the 1:3 rule | 199 | 117 | 316 |
+| Median leg (B − A) | $17.56, 0.9 days' ranges | $33.75, 0.9 days' ranges | |
+| 1-hour setups inside a same-side 4-hour setup's window | 804 of 1,149 | 441 of 630 | 1,245 of 1,779 (70%) |
+
+- **Trades a year: 63.3** ((549 + 951) ÷ 2 ÷ 11.85). **The line is +0.13R** (0.5 × 2.1 ÷ √63.3 = 0.132, above the floor).
+- **Not TOO FEW:** the least is 549. **Sells are not too few:** their least is 107, so sells get their own bound.
+- **Five fills worked by hand** (seed 7, from the printed raw 1-hour and 15-minute rows; every one: the swing is a strict 5-each-side
+  1-hour extreme, the break bar is the first close beyond it after the swing is confirmed, A is the extreme from the prior opposite swing
+  to the break, B the running extreme before the touch bar, the fill bar reaches Z, its open is not past the stop, and the 1:3 check
+  passes with 0.02% of Z as spread; Z, stop and target agree with the printout to 0.0001):
+  - Buy, filled 6 Aug 2010 17:30 UTC: A 1190.04, B 1211.07, Z 1203.0365, stop 1199.7393, target 1216.4218 (ATR 16.3139); 1:3 at 3.72.
+  - Buy, filled 3 Jul 2008 12:30 UTC: A 922.35, B 946.715, Z 937.4076, stop 933.5225, target 952.8895 (ATR 20.2007); 1:3 at 3.76.
+  - Buy, filled 20 Apr 2011 17:00 UTC: A 1489.017, B 1506.035, Z 1499.5341, stop 1496.6474, target 1510.2784 (ATR 17.5713); 1:3 at 3.28.
+  - Sell, filled 13 Dec 2022 07:30 UTC: A 1806.16, B 1777.685, Z 1788.5624, stop 1793.0065, target 1770.4304 (ATR 21.6804); 1:3 at 3.70.
+  - Buy, filled 25 Jan 2007 19:30 UTC: A 632.35, B 654.80, Z 646.2241, stop 643.0489, target 660.6511 (ATR 10.5214); 1:3 at 4.33.
+- The spot printout was widened for this check, counts unchanged: its 1-hour rows now start 5 bars before the prior opposite swing (A is
+  measured from it, and it can lie before the swing's own 5 bars), and prices print as stored. The archive keeps three decimals (B
+  946.715); rounded to cents, three of the five fills looked a cent off.
+
 ## 2.7 The line
 
 - **Worth having** = as steady a yearly return as simply following the monthly side (a yearly Sharpe, return divided by the size of its
@@ -199,6 +232,17 @@ Run first, through `reality_run.py`, reading no exit, R or price after a fill:
   was, and the owner is told so before the run.
 - **M41:** no prior estimate of a 1-hour version exists, so the futility condition does not apply. GPF-4's sells (+0.08R, 77 trades)
   are the closest guide for the sell side.
+
+**From the counts (26 Dec 2026)**, (1.645 + 0.8416) × 2.1 ÷ √N, rounded to 0.01 (the same formula gives the rows above):
+
+| Trades | Smallest average seen 8 times in 10 (one-sided 5%, SD 2.1R) |
+|---|---|
+| 549 (the least) | +0.22R |
+| 750 (planning: least and most, halfway) | +0.19R |
+| 951 (the most) | +0.17R |
+
+- The line (+0.13R) is below what even the most can see (+0.17R): the screen is weak, as GPF-4 Way 1's was, and the owner is told so
+  before the run.
 
 ## 2.9 Build and run
 

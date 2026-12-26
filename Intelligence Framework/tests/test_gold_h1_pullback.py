@@ -432,6 +432,73 @@ def test_trades_a_year_is_the_middle_of_least_and_most(walks, monkeypatch):
     assert f"The line is +{S.line_for(55.0):.2f}R" in text and S.line_for(55.0) == 0.14
 
 
+def test_count_lines_print_bars_and_years_per_span(walks):
+    data = {"STUDY": walks[0], "USED": walks[1]}
+    last = {era: data[era]["M15"][-1][0] for era in data}
+    sides = {"STUDY": [(last["STUDY"] - timedelta(days=365.25), 1)], "USED": [(last["USED"] - timedelta(days=730.5), -1)]}
+    text = "\n".join(S.count_lines(data, sides))
+    for era, years in (("STUDY", 1.0), ("USED", 2.0)):
+        ed = data[era]
+        assert (f"  bars: D {len(ed['D'])}, H4 {len(ed['H4'])}, H1 {len(ed['H1'])}, M15 {len(ed['M15'])}; years of setups {years:.2f}, "
+                f"from {sides[era][0][0]:%Y-%m-%d %H:%M} to {last[era]:%Y-%m-%d %H:%M} UTC") in text
+    assert "over 3.00 years of setups" in text
+
+
+# ── the real-price check (spec 2.4), on made-up prices ───────────────────────
+
+def check_on(walks, monkeypatch):
+    for name, v in dict(load_bars=lambda a: {"STUDY": walks[0], "USED": walks[1]}, load_rates=lambda a: RATES,
+                        load_sides=lambda a: {"STUDY": UP, "USED": DOWN}).items():
+        monkeypatch.setattr(S, name, v)
+
+
+def test_check_finds_the_4_hour_settings_equal_to_gpf4(walks, monkeypatch, capsys):
+    check_on(walks, monkeypatch)
+    S.check("x")
+    out = capsys.readouterr().out
+    for era, sides in (("STUDY", UP), ("USED", DOWN)):
+        ed = {"STUDY": walks[0], "USED": walks[1]}[era]
+        theirs, _ = W.run_way(ed, 1, RATES, sides)
+        rs = [t["r"] for t in theirs]
+        assert len(theirs) > 0                                                   # not vacuous
+        avg = f"{sum(rs) / len(rs):+.3f}R"
+        assert (f"{W.TITLE[era]}: 4-hour settings {len(theirs)} trades, average {avg}; GPF-4 Way 1 {len(theirs)} trades, "
+                f"average {avg}; same trade for trade: True") in out
+    assert "Both spans the same as GPF-4 Way 1, trade for trade" in out
+
+
+def test_check_stops_on_a_differing_trade(walks, monkeypatch, capsys):
+    check_on(walks, monkeypatch)
+    real = S.run
+    def one_r_off(*a, **k):                                                       # same number of trades, one result moved
+        ts, c = real(*a, **k)
+        ts[0] = dict(ts[0], r=ts[0]["r"] + 0.5)
+        return ts, c
+    monkeypatch.setattr(S, "run", one_r_off)
+    with pytest.raises(SystemExit, match="not the same as GPF-4 Way 1"):
+        S.check("x")
+    out = capsys.readouterr().out
+    assert "same trade for trade: False" in out and "first difference: trade 1" in out
+    def one_count_off(*a, **k):                                                   # same trades, a count moved
+        ts, c = real(*a, **k)
+        c = Counter(c)
+        c["busy"] += 1
+        return ts, c
+    monkeypatch.setattr(S, "run", one_count_off)
+    with pytest.raises(SystemExit, match="not the same as GPF-4 Way 1"):
+        S.check("x")
+    assert "counts differ" in capsys.readouterr().out
+
+
+def test_main_runs_check(monkeypatch):
+    seen = []
+    monkeypatch.setattr(S, "check", lambda a: seen.append(("check", a)))
+    S.main(["x", "check", "arch"])
+    assert seen == [("check", "arch")]
+    with pytest.raises(SystemExit):
+        S.main(["x", "nope", "arch"])
+
+
 def test_overlap_counts_same_side_inside_window_only():
     d = lambda h: T0 + timedelta(hours=h)  # noqa: E731
     h4 = [{"side": "long", "order_t": d(10), "touch_deadline": d(130)}]
@@ -497,6 +564,46 @@ def test_spot_lines_show_atr_and_hour_rows_through_the_order_time(atr20):
         assert f"{times[h]:%Y-%m-%d %H:%M} " in text
     assert text.count(f"{times[16]:%Y-%m-%d %H:%M} 1001.00 1120.00 1000.00 1110.00") == 1   # the break bar's raw row
     assert f"{times[17]:%Y-%m-%d %H:%M} 1095.00 1100.00 1090.00 1095.00" in text            # the bar closing at the order time is not hidden
+
+
+def test_spot_rows_start_before_the_prior_swing_a_is_measured_from(atr20):
+    """A runs from the prior opposite swing (here the low of hour 6) to the break: the rows start k bars before it, so A can be
+    worked from the printout, and the header names that bar."""
+    spec = {6: (1000.0, 1001.0, 950.0, 1000.0), 20: (1000.0, 1100.0, 999.0, 1000.0), 26: (1001.0, 1120.0, 1000.0, 1110.0)}
+    spec.update({i: (1095.0, 1100.0, 1090.0, 1095.0) for i in range(27, 100)})
+    hb = hbars(spec)
+    q = [(b[0] + j * Q, *((1095.0, 1096.0, 1050.0, 1060.0) if (i, j) == (40, 1) else b[1:])) for i, b in enumerate(hb) for j in range(4)]
+    ed = era_of(q)
+    (s,) = longs(S.build_setups(ed["H1"], None, H1))
+    assert (s["level_i"], s["A_i"], s["A"]) == (20, 6, 950.0)
+    data, sides = {"STUDY": ed, "USED": ed}, {"STUDY": UP, "USED": UP}
+    text = "\n".join(S.spot_lines(data, sides, n=1, seed=7))
+    assert f"prior swing bar {hb[6][0]:%Y-%m-%d %H:%M}, swing bar {hb[20][0]:%Y-%m-%d %H:%M}" in text
+    assert f"    {hb[1][0]:%Y-%m-%d %H:%M} " in text and f"    {hb[0][0]:%Y-%m-%d %H:%M} " not in text
+    assert "A 950.00" in text and "k bars before the prior swing" not in text and "5 bars before the prior swing through the order time" in text
+    # no prior swing: A is None, the setup is never traded or printed (counted as no range or swing yet)
+    none = [x for x in longs(S.build_setups(swing_case(16)[2:], None, H1)) if x["A"] is None]   # the low of hour 5 is now too near the start to be a swing
+    assert len(none) == 1 and none[0]["A_i"] is None
+
+
+def test_spot_lines_print_prices_unrounded(monkeypatch):
+    """The archive's prices can carry three decimals; rounding them to cents hides a cent in Z, the stop and the target. The rows
+    print each price as stored, the levels to four decimals, so the hand check is exact."""
+    monkeypatch.setattr(F, "atr_before", lambda sess, sday: 20.123456)
+    spec = {6: (1000.0, 1001.0, 950.005, 1000.0), 20: (1000.0, 1100.0, 999.0, 1000.0), 26: (1001.0, 1120.0, 1000.0, 1110.0)}
+    spec.update({i: (1095.0, 1100.0, 1090.0, 1095.0) for i in range(27, 100)})
+    hb = hbars(spec)
+    q = [(b[0] + j * Q, *((1095.0, 1096.0, 1050.125, 1060.0) if (i, j) == (40, 1) else b[1:])) for i, b in enumerate(hb) for j in range(4)]
+    ed = era_of(q)
+    text = "\n".join(S.spot_lines({"STUDY": ed, "USED": ed}, {"STUDY": UP, "USED": UP}, n=1, seed=7))
+    Z = 1120.0 - 0.382 * (1120.0 - 950.005)
+    stop = 1120.0 - 0.5 * (1120.0 - 950.005) - 0.05 * 20.123456
+    assert f"    {hb[6][0]:%Y-%m-%d %H:%M} 1000.00 1001.00 950.005 1000.00" in text                # a stored price, as stored
+    assert f"{hb[40][0] + Q:%Y-%m-%d %H:%M} 1095.00 1096.00 1050.125 1060.00" in text
+    assert f"A 950.005, B 1120.00, Z {Z:.4f}, stop {stop:.4f}" in text and "ATR 20.1235" in text
+    assert "spread 0.211 (" in text and round(0.0002 * Z, 4) == 0.211                         # trailing zeros dropped past the cents
+    assert [S.show(x) for x in (1000.0, 950.005, 1203.0365, 0.5)] == ["1000.00", "950.005", "1203.0365", "0.50"]
+    assert S.show(1055.0619099999999, 4) == "1055.0619"
 
 
 def test_spot_line_for_a_sell_shows_real_positive_prices(atr20):

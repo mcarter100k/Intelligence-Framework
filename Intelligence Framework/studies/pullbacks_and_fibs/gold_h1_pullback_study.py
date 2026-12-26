@@ -41,13 +41,15 @@ CHART = {"H4": Chart("H4", 4, timedelta(hours=4), 30, 120, 480),
 
 def build_setups(bars, sess, ch):
     """GPF-1's setups with the chart's swing k, bar length and wait: every break of both sides (long space per
-    side), A at the bottom of the move, order time, ATR and touch deadline; sorted by order time, long first."""
+    side), A at the bottom of the move from the prior opposite swing (A_i) to the break, order time, ATR and touch
+    deadline; sorted by order time, long first."""
     out = []
     for side, bs in (("long", bars), ("short", F.mirror(bars))):
         L = [b[3] for b in bs]
         lows = F.swing_highs([-x for x in L], ch.k)
         for s in F.find_setups(bs, ch.k):
             k = bisect.bisect_left(lows, s["level_i"]) - 1
+            s["A_i"] = lows[k] if k >= 0 else None          # the prior opposite swing A is measured from
             s["A"] = min(L[lows[k]:s["break_i"] + 1]) if k >= 0 else None
             s["side"] = side
             s["order_t"] = bs[s["break_i"]][0] + ch.bar
@@ -167,6 +169,7 @@ def overlapping(h1_setups, h4_setups):
 def count_lines(data, sides):
     """The counts step as printable lines. Reads only `run` in most and least mode, which never manage a trade."""
     out, tot = [], {"most": 0, "least": 0, "least sells": 0}
+    span_years = years_of(data, sides)
     for era in W.ERAS:
         ed = data[era]
         ts, cnt = {}, {}
@@ -180,6 +183,8 @@ def count_lines(data, sides):
         mid_atr = statistics.median(l / s["atr"] for l, s in zip(legs, h1)) if legs else float("nan")
         fills = lambda m: f"{len(ts[m])} ({sum(t['side'] == 'long' for t in ts[m])} buys, {sum(t['side'] == 'short' for t in ts[m])} sells)"  # noqa: E731
         out += [f"{W.TITLE[era]}: setups with the trend {c['with']}, against {c['against']}, side unknown {c['side unknown']}",
+                f"  bars: D {len(ed['D'])}, H4 {len(ed['H4'])}, H1 {len(ed['H1'])}, M15 {len(ed['M15'])}; years of setups {span_years[era]:.2f}, "
+                f"from {sides[era][0][0]:%Y-%m-%d %H:%M} to {ed['M15'][-1][0]:%Y-%m-%d %H:%M} UTC",
                 f"  fills, most {fills('most')}; least {fills('least')}",
                 f"  below 1:3: {c['below 1:3']}",
                 f"  median leg ${mid:,.2f}, {mid_atr:.1f} daily ranges (over {len(h1)} setups)",
@@ -187,7 +192,7 @@ def count_lines(data, sides):
         tot["most"] += len(ts["most"])
         tot["least"] += len(ts["least"])
         tot["least sells"] += sum(t["side"] == "short" for t in ts["least"])
-    years = sum(years_of(data, sides).values())
+    years = sum(span_years.values())
     mid = (tot["least"] + tot["most"]) / 2
     if years > 0 and mid > 0:
         per_year = mid / years
@@ -202,10 +207,16 @@ def count_lines(data, sides):
     return out
 
 
+def show(x, places=6):
+    """A price for working by hand: as stored (to `places` decimals, never fewer than two), so no cent is hidden by rounding."""
+    whole, _, frac = repr(round(x, places)).partition(".")
+    return f"{whole}.{frac.ljust(2, '0')}"
+
+
 def spot_lines(data, sides, n=5, seed=7, trades=None):
-    """n trades drawn with random.Random(seed), each with its swing, break, A, B, Z, stop, target and fill bar and the raw rows
-    from the swing to the fill, for working by hand (times UTC). Without `trades`: n fills from the most-mode fills (no exit
-    read). With `trades` (a list of (span, trade) from a full run): the same blocks, then the 15-minute rows after the fill
+    """n trades drawn with random.Random(seed), each with its prior swing, swing, break, A, B, Z, stop, target and fill bar and the
+    raw rows from k bars before the prior swing (where A is measured from) to the fill, for working by hand (times UTC; prices as
+    stored, levels to four decimals). Without `trades`: n fills from the most-mode fills (no exit read). With `trades` (a list of (span, trade) from a full run): the same blocks, then the 15-minute rows after the fill
     through the exit bar, and the exit price, how it ended and R."""
     ch, pool = CHART["H1"], trades
     if pool is None:
@@ -219,23 +230,23 @@ def spot_lines(data, sides, n=5, seed=7, trades=None):
         setups = {(s["order_t"], s["side"]): s for s in build_setups(ed[ch.tf], F.session_table(ed["D"]), ch)}
         s = setups[t["order_t"], t["side"]]
         px = lambda v: sign * v  # noqa: E731  back to real prices (a sell was mirrored)
-        row = lambda b: f"    {b[0]:%Y-%m-%d %H:%M} " + " ".join(f"{x:.2f}" for x in b[1:5])  # noqa: E731  the archive's own real prices, either side
+        row = lambda b: f"    {b[0]:%Y-%m-%d %H:%M} " + " ".join(show(x) for x in b[1:5])  # noqa: E731  the archive's own real prices, either side
         bars, q = ed[ch.tf], ed["M15"]
         fill = q[t["fi"]]
-        out += [f"Fill {t['t_in']:%Y-%m-%d %H:%M} UTC {t['side']} ({W.TITLE[era]}): swing bar {bars[s['level_i']][0]:%Y-%m-%d %H:%M}, "
-                f"break bar {bars[s['break_i']][0]:%Y-%m-%d %H:%M}, A {px(s['A']):.2f}, B {px(t['B']):.2f}, Z {px(t['Z']):.2f}, "
-                f"stop {px(t['stop']):.2f}, target {px(t['target']):.2f}, fill bar {fill[0]:%Y-%m-%d %H:%M}",
-                f"  ATR {s['atr']:.2f} (the day's range before the order), spread {W.spread_of(t['Z']):.2f} (0.02% of price, in dollars, round trip); "
+        out += [f"Fill {t['t_in']:%Y-%m-%d %H:%M} UTC {t['side']} ({W.TITLE[era]}): prior swing bar {bars[s['A_i']][0]:%Y-%m-%d %H:%M}, swing bar {bars[s['level_i']][0]:%Y-%m-%d %H:%M}, "
+                f"break bar {bars[s['break_i']][0]:%Y-%m-%d %H:%M}, A {show(px(s['A']), 4)}, B {show(px(t['B']), 4)}, Z {show(px(t['Z']), 4)}, "
+                f"stop {show(px(t['stop']), 4)}, target {show(px(t['target']), 4)}, fill bar {fill[0]:%Y-%m-%d %H:%M}",
+                f"  ATR {show(s['atr'], 4)} (the day's range before the order), spread {show(W.spread_of(t['Z']), 4)} (0.02% of price, in dollars, round trip); "
                 f"a {'buy' if sign == 1 else 'sell'}: stop is the 50% line {'less' if sign == 1 else 'plus'} 0.05 ATR",
-                f"  {ch.tf} rows, {ch.k} bars before the swing through the order time (time, open, high, low, close):"]
-        first = max(0, s["level_i"] - ch.k)
+                f"  {ch.tf} rows, {ch.k} bars before the prior swing through the order time (time, open, high, low, close):"]
+        first = max(0, s["A_i"] - ch.k)
         out += [row(b) for b in bars[first:bisect.bisect_left([b[0] for b in bars], s["order_t"])]]
         out.append("  15-minute rows, order time to fill:")
         out += [row(b) for b in q[bisect.bisect_left([b[0] for b in q], s["order_t"]):t["fi"] + 1]]
         if trades is not None:
             out.append("  15-minute rows, after the fill through the exit bar:")
             out += [row(b) for b in q[t["fi"] + 1:t["ei"] + 1]]
-            out.append(f"  Exit {t['t_out']:%Y-%m-%d %H:%M} UTC, price {px(t['exit']):.2f}, ended by {t['how']}, R {t['r']:+.3f} "
+            out.append(f"  Exit {t['t_out']:%Y-%m-%d %H:%M} UTC, price {show(px(t['exit']), 4)}, ended by {t['how']}, R {t['r']:+.3f} "
                        f"(the exit bar is {q[t['ei']][0]:%Y-%m-%d %H:%M})")
     return out
 
@@ -403,6 +414,34 @@ def load_rates(archive):
     return W.load_rates(archive)
 
 
+def key(ts):
+    return [(t["order_t"], t["side"], t["t_in"], t.get("t_out"), t.get("how"), round(t.get("r", 0), 9)) for t in ts]
+
+
+def check(archive):
+    """Spec 2.4: on the real prices and the real monthly sides, the 4-hour settings must give GPF-4 Way 1 trade for trade,
+    in each span. Stops (exit 1) on the first difference."""
+    data, rates, sides = load_bars(archive), load_rates(archive), load_sides(archive)
+    ok, allr = True, []
+    for era in W.ERAS:
+        mine, mc = run(data[era], CHART["H4"], rates, sides[era])
+        theirs, tc = W.run_way(data[era], 1, rates, sides[era])
+        a, b = key(mine), key(theirs)
+        same = a == b
+        print(f"{W.TITLE[era]}: 4-hour settings {len(mine)} trades, average {mean_of([t['r'] for t in mine])}; GPF-4 Way 1 {len(theirs)} trades, "
+              f"average {mean_of([t['r'] for t in theirs])}; same trade for trade: {same and mc == tc}")
+        if not same:
+            n = next((j for j, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+            print(f"  first difference: trade {n + 1}: 4-hour settings {a[n] if n < len(a) else 'none'}; GPF-4 Way 1 {b[n] if n < len(b) else 'none'}")
+        if mc != tc:
+            print(f"  counts differ: 4-hour settings {dict(sorted(mc.items()))}; GPF-4 Way 1 {dict(sorted(tc.items()))}")
+        ok = ok and same and mc == tc
+        allr += [t["r"] for t in mine]
+    if not ok:
+        raise SystemExit("not the same as GPF-4 Way 1: stop here (spec 2.4)")
+    print(f"Both spans the same as GPF-4 Way 1, trade for trade: {len(allr)} trades, average {mean_of(allr)}")
+
+
 def counts(archive):
     data, sides = load_bars(archive), load_sides(archive)
     print("\n".join(count_lines(data, sides) + ["", "Spot checks (most-mode fills, seed 7):"] + spot_lines(data, sides)))
@@ -441,8 +480,8 @@ def full(archive):
 
 
 def main(argv):
-    if len(argv) == 3 and argv[1] in ("counts", "full"):
-        {"counts": counts, "full": full}[argv[1]](argv[2])
+    if len(argv) == 3 and argv[1] in ("check", "counts", "full"):
+        {"check": check, "counts": counts, "full": full}[argv[1]](argv[2])
     else:
         raise SystemExit(__doc__)
 

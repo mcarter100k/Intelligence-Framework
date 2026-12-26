@@ -42,6 +42,20 @@ M = {
     "years counted in 365-day years": ("/ timedelta(days=365.25) for era", "/ timedelta(days=365) for era"),
     "overlap window includes the deadline": ("a <= s[\"order_t\"] < b", "a <= s[\"order_t\"] <= b"),
     "least sells counts buys": ("tot[\"least sells\"] += sum(t[\"side\"] == \"short\"", "tot[\"least sells\"] += sum(t[\"side\"] == \"long\""),
+    # the real-price check
+    "check compares nothing": ("        same = a == b", "        same = True"),
+    "check compares the number of trades only": ("        same = a == b", "        same = len(a) == len(b)"),
+    "check ignores the counts": ("        ok = ok and same and mc == tc", "        ok = ok and same"),
+    "check runs the 1-hour settings": ("mine, mc = run(data[era], CHART[\"H4\"], rates, sides[era])", "mine, mc = run(data[era], CHART[\"H1\"], rates, sides[era])"),
+    "check gives GPF-4 no sides": ("theirs, tc = W.run_way(data[era], 1, rates, sides[era])", "theirs, tc = W.run_way(data[era], 1, rates, None)"),
+    "check key leaves out the result": ("t.get(\"how\"), round(t.get(\"r\", 0), 9)) for t in ts]", "t.get(\"how\")) for t in ts]"),
+    # the spot printout, for the hand check
+    "spot rows from the swing, not the prior swing": ("first = max(0, s[\"A_i\"] - ch.k)", "first = max(0, s[\"level_i\"] - ch.k)"),
+    "spot rows rounded to cents": ("\" \".join(show(x) for x in b[1:5])", "\" \".join(f\"{x:.2f}\" for x in b[1:5])"),
+    "spot Z rounded to cents": ("Z {show(px(t['Z']), 4)}", "Z {px(t['Z']):.2f}"),
+    "prior swing one swing too early": ("s[\"A_i\"] = lows[k] if k >= 0 else None", "s[\"A_i\"] = lows[k - 1] if k >= 1 else None"),
+    # the counts' bars and years
+    "span years from the other span": ("years of setups {span_years[era]:.2f}", "years of setups {span_years[W.ERAS[0]]:.2f}"),
 }
 
 
